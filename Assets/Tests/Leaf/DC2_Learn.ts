@@ -109,7 +109,8 @@ export class DC2_Learn extends Scenario {
       expect(textOf("WordCardEn", cardRoot), "card English").toBe("olives")
       expect(child(cardRoot, "Illustration") === undefined, "no illustration on the compact card").toBe(true)
       expect(textOf("ExampleHu", cardRoot) === null, "no example sentence on the compact card").toBe(true)
-      expect(textOf("ChipLabel", findEnabled("HudModeChip")), "the HUD chip names the mode (the card has none)").toBe("Learn")
+      // 1 Dec: the corner holds only the faint demo stand-ins; the menu names the mode
+      expect(findEnabled("HudModeChip") === undefined, "no mode chip in the corner").toBe(true)
       expect(child(cardRoot, "ModeChip") === undefined, "no mode chip on the card").toBe(true)
       expect(learn.cardPlayCount, "pronunciation played once on open").toBe(1)
       expect(audio.lastVoiceKey, "opening the card plays the word").toBe("w_olivabogyo")

@@ -185,25 +185,25 @@ export interface Panel {
  * on an additive display a dark, mostly opaque panel hides the virtual café behind it and reads as
  * a see-through hole to the real room. A bright tone at 0.8 alpha keeps a tinted view of the café.
  */
-export function panel(host: SceneObject, name: string, w: number, h: number, o?: FlexOpts, solid: boolean = false): Panel {
+export function panel(host: SceneObject, name: string, w: number, h: number, o?: FlexOpts, solid: boolean = false, alpha?: number): Panel {
   const root = obj(host, name)
   root.createComponent("Component.Canvas")
   const plate = root.createComponent(BackPlate.getTypeName()) as BackPlate
   plate.size = new vec2(w, h)
-  tintPanelWhenReady(plate, root, solid || h < SEE_THROUGH_FROM_HEIGHT, currentTone)
+  tintPanelWhenReady(plate, root, solid || h < SEE_THROUGH_FROM_HEIGHT, currentTone, alpha)
   const content = obj(root, "Content", new vec3(0, 0, 0.6))
   const flex = content.createComponent(FlexLayout.getTypeName()) as FlexLayout
   configureFlex(flex, FlexDirection.Column, w, h, o)
   return {root, plate, content, flex}
 }
 
-function tintPanelWhenReady(plate: BackPlate, root: SceneObject, solid: boolean, t: Tone): void {
+function tintPanelWhenReady(plate: BackPlate, root: SceneObject, solid: boolean, t: Tone, alpha?: number): void {
   const apply = (): boolean => {
     if (isNull(root)) return true
     const rect = root.getComponent(RoundedRectangle.getTypeName()) as RoundedRectangle | null
     if (!rect) return false
     rect.gradient = false
-    rect.backgroundColor = shade(t.base, 0, solid ? PANEL_ALPHA_STRIP : PANEL_ALPHA_SEE_THROUGH)
+    rect.backgroundColor = shade(t.base, 0, alpha !== undefined ? alpha : solid ? PANEL_ALPHA_STRIP : PANEL_ALPHA_SEE_THROUGH)
     rect.cornerRadius = solid ? STRIP_RADIUS : PANEL_RADIUS
     return true
   }
@@ -397,6 +397,49 @@ export function styleButton(btn: Button, primary: boolean = false, t: Tone = cur
   }
 }
 
+/** Demo stand-ins (Menu (demo), Said it (demo)): they do not exist in the real app, so they are drawn as
+ *  faintly as possible — a see-through fill and a thin, dim outline; a little brighter only while pointed
+ *  at, so the preview mouse can still find them (1 Dec, learner). */
+export function styleGhostButton(btn: Button, alpha: number = 0.22): void {
+  const t = currentTone // the tone of the panel being built, captured now (apply runs in later frames)
+  const apply = () => {
+    const v = btn.visual as unknown as RoundedRectangleVisual
+    if (!v) return
+    try {
+      const anyV = v as unknown as {[k: string]: unknown}
+      const states: [string, vec4, vec4][] = [
+        ["Default", shade(t.base, 0, alpha), new vec4(1, 1, 1, alpha)],
+        ["Hovered", shade(t.base, 0.1, alpha + 0.25), new vec4(1, 1, 1, 0.6)],
+        ["Triggered", shade(t.base, 0.2, alpha + 0.35), new vec4(1, 1, 1, 0.7)],
+        ["ToggledDefault", shade(t.base, 0, alpha), new vec4(1, 1, 1, alpha)],
+        ["ToggledHovered", shade(t.base, 0.1, alpha + 0.25), new vec4(1, 1, 1, 0.6)],
+        ["ToggledTriggered", shade(t.base, 0.2, alpha + 0.35), new vec4(1, 1, 1, 0.7)],
+        ["Inactive", shade(t.base, 0, alpha * 0.5), new vec4(1, 1, 1, alpha * 0.5)],
+      ]
+      for (const [st, col, border] of states) {
+        const lc = st.charAt(0).toLowerCase() + st.slice(1)
+        anyV["base" + st + "Color"] = col
+        anyV[lc + "BaseType"] = "Gradient"
+        anyV[lc + "Gradient"] = solidGradient(col)
+        anyV["border" + st + "Color"] = border
+        anyV["border" + st + "Gradient"] = solidGradient(border)
+        anyV[lc + "BorderType"] = "Gradient"
+        anyV[lc + "HasBorder"] = true
+        anyV[lc + "BorderSize"] = BUTTON_OUTLINE_SIZE
+      }
+      v.cornerRadius = BUTTON_RADIUS
+    } catch (e) {
+      print("WbwSharedUI: ghost button style not applied: " + e)
+    }
+  }
+  // the regular style is applied on init as well: paint the ghost style after it, for a few frames
+  const ev = btn.createEvent("UpdateEvent")
+  let frames = 0
+  ev.bind(() => {
+    apply()
+    if (++frames > 4) ev.enabled = false
+  })
+}
 /** Paint a button's inactive state a solid colour and make it inactive (e.g. matched = green). */
 export function setInactiveColor(btn: Button, color: vec4): void {
   const apply = () => {

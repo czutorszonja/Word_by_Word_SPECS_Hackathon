@@ -4,16 +4,19 @@
 //       chip above the button names it (HudModeChip) — the one place the mode is named; the cards
 //       and panels only wear its colour. The saved words live in the menu it opens.
 //       30 Nov (learner: "if it is just a demo button… it should be clearly labelled and not right in
-//       front of me"): while the learner is to say a reply, a "Said it (demo)" button sits above the Menu
+//       front of me"): while the learner is to say a reply, a "Said it (demo)" button sits beside the Menu
 //       button, the preview's stand-in for the microphone hearing them. Emits onSaidIt.
+//       1 Dec (learner: "these buttons don't exist in the real app… never in front of the face… small,
+//       see-through, in the corner"): both stand-ins are one small, faint row pinned to the bottom-left
+//       CORNER of the view in every mode, with no mode chip. The offset inputs are no longer used.
 // Must NOT: own saved words or mode (WbwSession does — pushed in via setters), or decide when a reply
 //           is due (WbwMain passes it in with setSaidIt).
 // Stable names: Hud, MenuButton, SaidItButton. SavedBadge and ModeLabel exist with their Text hidden, so tests
 //               can still read the saved count and the mode.
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
-import {button, modeChip, modeChipH, panel, retire, text, textWidthCm, useTone, toneOf} from "./WbwSharedUI"
-import {camLook, camPos, camRightFlat, faceRotation} from "./WbwSpatial"
+import {button, flexBox, panel, retire, styleGhostButton, text, textWidthCm, useTone, toneOf, MUTED} from "./WbwSharedUI"
+import {camLook, camPos, camTransform, faceRotation} from "./WbwSpatial"
 
 const ICON_HAND = requireAsset("../Icons/back_hand.png") as Texture
 /** The button is a stand-in for raising the hand on the glasses. */
@@ -23,6 +26,10 @@ const ICON_SAID = requireAsset("../Icons/check_circle.png") as Texture
 const SAID_LABEL = "Said it (demo)"
 /** Half-width of the Specs view the chip must stay inside (deg): the 16° view minus a 1.5° margin. */
 const VIEW_HALF_W_DEG = 14.5
+/** Half-height of the Specs view the chip must stay inside (deg), with a margin. */
+const VIEW_HALF_H_DEG = 13
+/** Demo stand-ins: small (only the preview mouse needs to hit them) and faint. */
+const GHOST_H = 2.6, GHOST_ICON = 1.4, GHOST_GAP = 0.6, CORNER_MARGIN_CM = 0.8, GHOST_ALPHA = 0.22
 /** Use it live: how much the chip rises (cm) at most when it is pushed in from the left edge. */
 const D2R = Math.PI / 180
 
@@ -119,23 +126,24 @@ export class WbwHudUI extends BaseScriptComponent {
     useTone(toneOf(this.modeLabel))
     // One small button, low at the side of the view: the stand-in for raising the hand. "(demo)" says
     // so. The current mode and the saved words live in the menu it opens, not here.
+    // 1 Dec: the demo stand-ins are not product — one small, faint row in the corner, no mode chip
     const said = this.saidItShown
-    const w = Math.max(this.chipWidthCm, textWidthCm((said ? SAID_LABEL : MENU_LABEL).length, "Button", d, false) + 4), h = Math.max(3.8, this.chipHeightCm)
-    // Once a mode is picked it is named in a small chip above the button (2026-11-25: the ONE place the
-    // mode is named, so the word card and the phrase panel no longer repeat it). The button stays plain.
-    const chipGap = 0.4
-    // 28 Nov: no mode name while talking to someone (compact = at the counter in Use it live): the help
-    // just appears next to the person, it is not "a mode"
-    const withChip = this.hasMode && !this.compact
-    const chipH = withChip ? modeChipH(d) : 0
-    const W = w + 0.6, H = h + 0.6 + (withChip ? chipH + chipGap : 0) + (said ? h + chipGap : 0)
-    const p = panel(this.sceneObject, "Hud", W, H, {padY: 0.3, gap: chipGap, justify: FlexJustify.Center, align: FlexAlign.Center}, true)
+    const bw = (label: string) => textWidthCm(label.length, "Caption", d, false) + GHOST_ICON + 1.6
+    const wMenu = bw(MENU_LABEL), wSaid = said ? bw(SAID_LABEL) : 0
+    const rowW = wMenu + (said ? wSaid + GHOST_GAP : 0)
+    const W = rowW + 0.4, H = GHOST_H + 0.4
+    const p = panel(this.sceneObject, "Hud", W, H, {padX: 0.2, padY: 0.2, justify: FlexJustify.Center, align: FlexAlign.Center}, true, 0)
     this.root = p.root
     this.compactW = W
     this.compactH = H
-    if (withChip) modeChip(p.content, d, "HudModeChip")
-    if (said) button(p.content, "SaidItButton", w, h, SAID_LABEL, d, () => this._onSaidIt.invoke(), {icon: ICON_SAID})
-    button(p.content, "MenuButton", w, h, MENU_LABEL, d, () => this._onMenu.invoke(), {icon: ICON_HAND})
+    const row = flexBox(p.content, "DemoRow", "row", rowW, GHOST_H, {gap: GHOST_GAP, justify: FlexJustify.Start, align: FlexAlign.Center})
+    const ghost = (name: string, w: number, label: string, icon: Texture, onClick: () => void) => {
+      const b = button(row, name, w, GHOST_H, label, d, onClick, {icon: icon, iconSize: GHOST_ICON, role: "Caption", labelColor: MUTED})
+      if (b.icon) b.icon.mainPass.baseColor = MUTED
+      styleGhostButton(b.btn, GHOST_ALPHA)
+    }
+    if (said) ghost("SaidItButton", wSaid, SAID_LABEL, ICON_SAID, () => this._onSaidIt.invoke())
+    ghost("MenuButton", wMenu, MENU_LABEL, ICON_HAND, () => this._onMenu.invoke())
     // saved count + mode stay as (hidden) text objects so their state is still readable by tests
     this.savedText = text(p.root, "SavedBadge", "", "Subheadline", d)
     this.modeText = text(p.root, "ModeLabel", "", "Caption", d)
@@ -185,6 +193,17 @@ export class WbwHudUI extends BaseScriptComponent {
   }
 
   private target(): vec3 {
+    // 1 Dec: pinned to the bottom-left corner of the view (in the view's own plane), in every mode
+    const d = this.followDistanceCm
+    const tr = camTransform()
+    const halfW = d * Math.tan(VIEW_HALF_W_DEG * D2R), halfH = d * Math.tan(VIEW_HALF_H_DEG * D2R)
+    const w = this.compactW > 0 ? this.compactW : 10, h = this.compactH > 0 ? this.compactH : GHOST_H
+    const x = -halfW + w / 2 + CORNER_MARGIN_CM, y = -halfH + h / 2 + CORNER_MARGIN_CM
+    return camPos().add(camLook().uniformScale(d)).add(tr.right.uniformScale(x)).add(tr.up.uniformScale(y))
+  }
+
+  /** The placement before 1 Dec (mid-left / low-left by mode), kept for reference; unused. */
+  private oldTarget(): vec3 {
     const look = camLook()
     // The small button sits at the left edge: low (offsetUpCm) as the brief says, clear of the word
     // card, the practice board and the menu board on the wall; in Use it live (compact) the phrase
@@ -216,7 +235,7 @@ export class WbwHudUI extends BaseScriptComponent {
     }
     up += Math.max(lookRise, pushRise) // the larger of the two, never both (both put it at the top edge)
     return camPos().add(look.uniformScale(this.followDistanceCm))
-      .add(camRightFlat().uniformScale(right))
+      .add(camTransform().right.uniformScale(right))
       .add(new vec3(0, up, 0))
   }
 
@@ -225,7 +244,8 @@ export class WbwHudUI extends BaseScriptComponent {
     const t = this.sceneObject.getTransform()
     const goal = this.target()
     const cur = t.getWorldPosition()
-    const k = snap ? 1 : Math.min(1, getDeltaTime() * this.followSpeed)
+    // corner-pinned: catch up quickly, so it stays in the corner instead of drifting across the view
+    const k = snap ? 1 : Math.min(1, getDeltaTime() * Math.max(this.followSpeed, 14))
     const pos = vec3.lerp(cur, goal, k)
     t.setWorldPosition(pos)
     t.setWorldRotation(faceRotation(pos, camPos()))

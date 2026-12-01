@@ -29,7 +29,7 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     micPulse: false
-    viewDistanceCm: false
+    readDistanceCm: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -39,7 +39,7 @@
   Attachments:
     []
   DefaultScriptInputs:
-    - viewDistanceCm: !<float> 100.000000
+    - readDistanceCm: !<float> 80.000000
       micPulse: 0.450000
   ScriptTypes:
     -
@@ -48,6 +48,6 @@
     - '// @ui {"widget":"label", "label":"WbwSpeakPromptUI – say-it strip (mic indicator + Said it)"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
-    - "// @input float viewDistanceCm = 140 {\"hint\":\"Distance the strip's text is sized for (cm). It lies under the phrase cards / phrase helper on the counter (~125 cm away); sizing for less keeps it compact\", \"widget\":\"slider\", \"min\":60, \"max\":140, \"step\":5}"
+    - "// @input float readDistanceCm = 80 {\"hint\":\"Distance the strip's text is sized for (cm): the bottom of the conversation strip, about this far away\", \"widget\":\"slider\", \"min\":50, \"max\":140, \"step\":5}"
     - "// @input float micPulse = 0.45 {\"hint\":\"How much the mic dot grows with the learner's voice level (0 = it only brightens)\", \"widget\":\"slider\", \"min\":0, \"max\":0.8, \"step\":0.05}"
     - '// @ui {"widget":"group_end"}'

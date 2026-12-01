@@ -191,6 +191,8 @@ export class WbwMain extends BaseScriptComponent {
     this.session.onSavedChanged.add((s) => this.hud.setSaved(s.length))
     this.session.onModeChanged.add((m) => this.applyMode(m))
     this.hud.onMenu.add(() => this.toggleMenu())
+    // the preview's stand-in for the microphone: "Said it (demo)" in the corner, next to Menu (demo)
+    this.hud.onSaidIt.add(() => this.order.saidIt())
     this.modeMenu.onPick.add((m) => this.selectMode(m as Mode))
     this.modeMenu.onClose.add(() => this.modeMenu.hide())
     this.modeMenu.onWords.add(() => this.openWordList())
@@ -211,6 +213,7 @@ export class WbwMain extends BaseScriptComponent {
     // HUD: in Use it live collapse to a small Menu chip (low-left) so it never covers the server or cards
     this.createEvent("UpdateEvent").bind(() => {
       this.hud.setCompact(this.order.active)
+      this.hud.setSaidIt(this.order.active && this.order.saidItDue)
       this.tickArrival()
       this.followOpenPanels()
     })

@@ -228,6 +228,9 @@ export class WbwOrderController extends BaseScriptComponent {
     return this.active && this.phraseHelperVisible &&
       (this.waitingFor === "ready" || (this.waitingFor === "user" && !!this.stepDef && !!this.stepDef.helper))
   }
+  /** A reply is due on screen: a speak turn is open and shown (not the silent wait before help appears).
+   *  WbwMain shows the "Said it (demo)" stand-in in the corner while this is true. */
+  get saidItDue(): boolean { return this.speakTurn !== null && !this.speakTurn.silent }
   /** A speak turn is open: an answer was chosen (or the phrase is ready) and waits to be said. */
   get waitingForSpeech(): boolean { return this.speakTurn !== null }
   /** The last answer was ended by the microphone (voice activity), not by Said it. */

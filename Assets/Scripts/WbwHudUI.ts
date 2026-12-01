@@ -3,8 +3,12 @@
 //       the raise-hand gesture (not testable in Preview). Emits onMenu. Once a mode is picked, a small
 //       chip above the button names it (HudModeChip) — the one place the mode is named; the cards
 //       and panels only wear its colour. The saved words live in the menu it opens.
-// Must NOT: own saved words or mode (WbwSession does — pushed in via setters).
-// Stable names: Hud, MenuButton. SavedBadge and ModeLabel exist with their Text hidden, so tests
+//       30 Nov (learner: "if it is just a demo button… it should be clearly labelled and not right in
+//       front of me"): while the learner is to say a reply, a "Said it (demo)" button sits above the Menu
+//       button, the preview's stand-in for the microphone hearing them. Emits onSaidIt.
+// Must NOT: own saved words or mode (WbwSession does — pushed in via setters), or decide when a reply
+//           is due (WbwMain passes it in with setSaidIt).
+// Stable names: Hud, MenuButton, SaidItButton. SavedBadge and ModeLabel exist with their Text hidden, so tests
 //               can still read the saved count and the mode.
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
@@ -14,6 +18,9 @@ import {camLook, camPos, camRightFlat, faceRotation} from "./WbwSpatial"
 const ICON_HAND = requireAsset("../Icons/back_hand.png") as Texture
 /** The button is a stand-in for raising the hand on the glasses. */
 const MENU_LABEL = "Menu (demo)"
+const ICON_SAID = requireAsset("../Icons/check_circle.png") as Texture
+/** Stand-in for the microphone hearing the learner say their reply (on Specs the mic does it). */
+const SAID_LABEL = "Said it (demo)"
 /** Half-width of the Specs view the chip must stay inside (deg): the 16° view minus a 1.5° margin. */
 const VIEW_HALF_W_DEG = 14.5
 /** Use it live: how much the chip rises (cm) at most when it is pushed in from the left edge. */
@@ -73,6 +80,11 @@ export class WbwHudUI extends BaseScriptComponent {
   private pulseT = -1
   private _onMenu = new Event<void>()
   get onMenu(): PublicApi<void> { return this._onMenu.publicApi() }
+  private _onSaidIt = new Event<void>()
+  /** "Said it (demo)" was pressed. */
+  get onSaidIt(): PublicApi<void> { return this._onSaidIt.publicApi() }
+  /** True while the "Said it (demo)" button is shown. */
+  saidItShown: boolean = false
   get isVisible(): boolean { return this.root !== null }
   /** True while the HUD is collapsed to the small Menu chip (Use it live). */
   get isCompact(): boolean { return this.compact }
@@ -94,13 +106,21 @@ export class WbwHudUI extends BaseScriptComponent {
     if (this.root) this.show()
   }
 
+  /** Show / hide the "Said it (demo)" button above the Menu button (a reply is due). */
+  setSaidIt(on: boolean): void {
+    if (on === this.saidItShown) return
+    this.saidItShown = on
+    if (this.root) this.show()
+  }
+
   show(): void {
     this.hide()
     const d = this.followDistanceCm
     useTone(toneOf(this.modeLabel))
     // One small button, low at the side of the view: the stand-in for raising the hand. "(demo)" says
     // so. The current mode and the saved words live in the menu it opens, not here.
-    const w = Math.max(this.chipWidthCm, textWidthCm(MENU_LABEL.length, "Button", d, false) + 4), h = Math.max(3.8, this.chipHeightCm)
+    const said = this.saidItShown
+    const w = Math.max(this.chipWidthCm, textWidthCm((said ? SAID_LABEL : MENU_LABEL).length, "Button", d, false) + 4), h = Math.max(3.8, this.chipHeightCm)
     // Once a mode is picked it is named in a small chip above the button (2026-11-25: the ONE place the
     // mode is named, so the word card and the phrase panel no longer repeat it). The button stays plain.
     const chipGap = 0.4
@@ -108,12 +128,13 @@ export class WbwHudUI extends BaseScriptComponent {
     // just appears next to the person, it is not "a mode"
     const withChip = this.hasMode && !this.compact
     const chipH = withChip ? modeChipH(d) : 0
-    const W = w + 0.6, H = h + 0.6 + (withChip ? chipH + chipGap : 0)
+    const W = w + 0.6, H = h + 0.6 + (withChip ? chipH + chipGap : 0) + (said ? h + chipGap : 0)
     const p = panel(this.sceneObject, "Hud", W, H, {padY: 0.3, gap: chipGap, justify: FlexJustify.Center, align: FlexAlign.Center}, true)
     this.root = p.root
     this.compactW = W
     this.compactH = H
     if (withChip) modeChip(p.content, d, "HudModeChip")
+    if (said) button(p.content, "SaidItButton", w, h, SAID_LABEL, d, () => this._onSaidIt.invoke(), {icon: ICON_SAID})
     button(p.content, "MenuButton", w, h, MENU_LABEL, d, () => this._onMenu.invoke(), {icon: ICON_HAND})
     // saved count + mode stay as (hidden) text objects so their state is still readable by tests
     this.savedText = text(p.root, "SavedBadge", "", "Subheadline", d)

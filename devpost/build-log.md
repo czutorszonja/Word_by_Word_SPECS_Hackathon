@@ -581,6 +581,13 @@ demo run rewritten (138.1 s), DC1–DC7, TOUR_Story and DEMO_Video passing. Left
 2 s; the strip is placed toward his face, so a learner who looks far off to the side sees it at the edge; the
 TOUR still looks down at the reply cards before tapping them (a test, not the recording).
 
+**Said it (demo), 30 Nov:** the learner asked why "Say it out loud" and a Said it button sat in front of them. Now
+the strip under the reply is a small listening line only, and "Said it (demo)" sits in the corner chip above
+"Menu (demo)" while a reply is due (the chip grows upward, its bottom-left corner stays). Checked facing the
+barista at steps 1 and 2: the chip stays inside the view and clear of the strip, the line is readable; DC3, DC4,
+TOUR_Story pass (1 Dec). DEMO_Video could not run: Lens Studio stopped responding as it started (after five days
+open; "pending message cap (256) reached" in the log), so it needs a restart before the demo is run again.
+
 **Before submitting:**
 7. The learner records more human voice clips, same file names (`audio-recording-list.md`, 145 clips).
 8. Record the demo video (DEMO_Video, about 138.1 s) right after a sign-in refresh (every ~50 min; the log says "Next OAuth

@@ -1,4 +1,8 @@
-// WbwSpeakPromptUI.ts — the "Say it out loud" strip of Use it live (passive view).
+// WbwSpeakPromptUI.ts — the small "listening" line under the reply in Use it live (passive view).
+// 30 Nov: no coaching text and no button in front of the learner. The line only shows what the
+// microphone does ("Listening…", "Hearing you…", "Heard you ✓"); the preview's stand-in for the mic,
+// "Said it (demo)", sits in the corner with "Menu (demo)" (WbwHudUI). saidItInStrip brings the old
+// in-strip button back.
 // Owns: ONE solid strip in the Use it live tone, shown under the answer surface while a speak turn is
 //       open (no mode chip: the HUD names the mode): a mic dot that grows and brightens with the learner's voice level, one
 //       status line ("Say it out loud" → "Heard you…" → "Heard you ✓") and the always-available
@@ -19,12 +23,12 @@ const ICON_SIZE = 2.2 // Said it icon (cm)
 
 // ── Wording, one line per state. The glyphs sit in constants so one can be dropped after the capture
 //    check of the UI font (fallback for HEARD_DONE: "Heard you").
-const SAY_IT = "Say it out loud"                          // guard, calibrating, listening, candidate
-const HEARD_SPEAKING = "Heard you…"                       // speech: the learner is talking
+const SAY_IT = "Listening…"                               // guard, calibrating, listening, candidate
+const HEARD_SPEAKING = "Hearing you…"                     // speech: the learner is talking
 const HEARD_DONE = "Heard you ✓"                          // done: the answer was taken
-const MIC_OFF = "Mic off · tap Said it"                   // nosignal: no microphone signal
-const NUDGE = "Say it, or tap Said it"           // nudge: waited a while, any state but speech / done
-const DETECTION_OFF = "Say it, then tap Said it" // off: voice detection is switched off
+const MIC_OFF = "Mic off"                                 // nosignal: no microphone signal
+const NUDGE = "Listening…"                                // nudge: no coaching text any more
+const DETECTION_OFF = "Mic off"                           // off: voice detection is switched off
 const SAID_IT = "Said it"
 const LONGEST_LINE = [SAY_IT, HEARD_SPEAKING, HEARD_DONE, MIC_OFF, NUDGE, DETECTION_OFF].reduce((n, s) => Math.max(n, s.length), 0)
 
@@ -56,6 +60,10 @@ export class WbwSpeakPromptUI extends BaseScriptComponent {
   @hint("Distance the strip's text is sized for (cm): the bottom of the conversation strip, about this far away")
   @widget(new SliderWidget(50, 140, 5))
   readDistanceCm: number = 80
+
+  @input
+  @hint("Put the Said it button in this strip (the old layout). Off = it is the 'Said it (demo)' button in the corner, next to Menu (demo)")
+  saidItInStrip: boolean = false
 
   @input
   @hint("How much the mic dot grows with the learner's voice level (0 = it only brightens)")
@@ -173,15 +181,16 @@ export class WbwSpeakPromptUI extends BaseScriptComponent {
   private measure(): StripLayout {
     const d = this.readDistanceCm
     // 2026-11-25 readability pass: one larger line, no mode chip (the HUD's chip names the mode)
-    const lineH = lineHeightCm("Headline2", d, false)
-    const dotD = Math.max(0.9, lineH * 0.5)
-    const textW = textWidthCm(LONGEST_LINE, "Headline2", d, false) * WIDTH_FIT + 0.4
+    const lineH = lineHeightCm("Body", d, false)
+    const dotD = Math.max(0.8, lineH * 0.5)
+    const textW = textWidthCm(LONGEST_LINE, "Body", d, false) * WIDTH_FIT + 0.4
     const statusW = dotD + DOT_GAP + textW
     const statusH = lineH
     // icon beside a short label; at least 3.8 cm tall so it stays easy to pinch
-    const btnW = Math.max(9, textWidthCm(SAID_IT.length, "Button", d, false) + ICON_SIZE + 2.1)
-    const btnH = Math.max(3.8, Math.min(4.4, statusH))
-    const innerW = statusW + COL_GAP + btnW, innerH = Math.max(statusH, btnH)
+    const inStrip = this.saidItInStrip
+    const btnW = inStrip ? Math.max(9, textWidthCm(SAID_IT.length, "Button", d, false) + ICON_SIZE + 2.1) : 0
+    const btnH = inStrip ? Math.max(3.8, Math.min(4.4, statusH)) : 0
+    const innerW = statusW + (inStrip ? COL_GAP + btnW : 0), innerH = Math.max(statusH, btnH)
     return {W: innerW + 2 * PAD_X, H: innerH + 2 * PAD_Y, innerW, innerH, statusW, statusH, lineH, textW, dotD, btnW, btnH}
   }
 
@@ -206,10 +215,10 @@ export class WbwSpeakPromptUI extends BaseScriptComponent {
     register(line, item(dotSo, m.dotD, m.dotD))
     this.dot = rr
     this.dotT = dotSo.getTransform()
-    this.label = text(line, "SpeakPromptText", this.stateText, "Headline2", d, {w: m.textW, h: m.lineH, align: "left", onPanel: false})
+    this.label = text(line, "SpeakPromptText", this.stateText, "Body", d, {w: m.textW, h: m.lineH, align: "left", onPanel: false})
     this.label.horizontalOverflow = HorizontalOverflow.Shrink
     // right: the way on that never depends on the microphone
-    this.said = button(row, "SaidItButton", m.btnW, m.btnH, SAID_IT, d, () => this._onSaidIt.invoke(), {icon: ICON_CHECK, iconSize: ICON_SIZE, primary: true})
+    if (this.saidItInStrip) this.said = button(row, "SaidItButton", m.btnW, m.btnH, SAID_IT, d, () => this._onSaidIt.invoke(), {icon: ICON_CHECK, iconSize: ICON_SIZE, primary: true})
     this.iconPulsing = false
     this.builtSize = new vec2(m.W, m.H)
   }

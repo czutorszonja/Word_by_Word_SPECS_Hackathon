@@ -609,5 +609,7 @@ open; "pending message cap (256) reached" in the log), so it needs a restart bef
 - *A LEAF tap on Menu failed once* at the instant the corner pair was rebuilt to add Said it (demo): finish the turn first.
 - *Lens Studio* had been open since 26 Nov and was signed out; it stayed responsive for the whole run. The capture window
   is 3838×2038 now, so the preview crop is x 1966–3286, y 381–1889.
+- *The timeline page* (`devpost/timeline/`) was condensed on 2 Dec: 21 stages and 108 pictures became 11 and 38 (learner: "the information is repeating
+  itself"). Only changes you can see or use stay; every original is still in `development-timeline/`.
 Left open: "Listening…" under a phrase before anyone listens (decide whether to hide it); the one-word and empty
 states of Practice were tested (DC11) but not looked at; `run.sh` unit tests were not re-run on the laptop.

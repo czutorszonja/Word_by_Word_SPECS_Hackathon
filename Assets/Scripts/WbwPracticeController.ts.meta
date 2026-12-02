@@ -53,13 +53,13 @@
     -
       {}
   InputLines:
-    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">WbwPracticeController – matching game with saved words</span>"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">WbwPracticeController – matching with saved words (review)</span>"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"References"}'
     - '// @input AssignableType_1 board {"hint":"Practice board UI module"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
-    - '// @input float pairsPerSet = 4 {"hint":"Pairs per set (brief: 4)", "widget":"slider", "min":2, "max":6, "step":1}'
+    - '// @input float pairsPerSet = 4 {"hint":"Pairs per round when enough saved words exist (brief: 4)", "widget":"slider", "min":2, "max":6, "step":1}'
     - '// @input float boardAboveTableCm = 30 {"hint":"Height of the board centre above the table top (cm)", "widget":"slider", "min":10, "max":60, "step":1}'
     - '// @input float nearTableCm = 250 {"hint":"If the user is farther than this from their table (cm), the board opens in front of them instead", "widget":"slider", "min":100, "max":600, "step":10}'
     - '// @input float tableInViewDeg = 40 {"hint":"The board goes over the table only while the table is within this angle of where the user looks (deg); else in front of them", "widget":"slider", "min":15, "max":90, "step":1}'

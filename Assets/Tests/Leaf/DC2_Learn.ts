@@ -116,7 +116,8 @@ export class DC2_Learn extends Scenario {
       expect(audio.lastVoiceKey, "opening the card plays the word").toBe("w_olivabogyo")
       expect(audio.voicePlayCount, "one voice clip started on open").toBe(plays0 + 1)
       await waitFor(() => textOf("Label", findEnabled("WordCardPlayButton")) === "Listen" && card.playing === "", "Listen button back after the clip", 6000)
-      expect((textOf("Label", findEnabled("WordCardUseLiveButton")) ?? "").indexOf("Use it live") === 0, "Use it live link").toBe(true)
+      // 1 Dec: olives can be asked for, so the card offers "How do I ask?" (not the generic Use it live link)
+      expect(textOf("Label", findEnabled("WordCardAskButton")), "How do I ask? on an orderable thing").toBe("How do I ask?")
 
       // ── Listen again ──
       await t.tap("WordCardPlayButton")

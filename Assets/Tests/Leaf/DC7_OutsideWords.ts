@@ -100,7 +100,7 @@ export class DC7_OutsideWords extends Scenario {
       await waitFor(() => t.card.isVisible && t.card.currentWordId === "pad", "word card for pad")
       await waitFor(() => t.audio.lastVoiceKey === "w_pad", "the card plays w_pad")
       expect(t.card.savedShown, "saved on an earlier outing").toBe(true)
-      expect(t.hasEnabledInteractable("WordCardUseLiveButton"), "no Use it live for a park word").toBe(false)
+      expect(t.hasEnabledInteractable("WordCardAskButton"), "no How do I ask? for a park word").toBe(false)
       await t.tap("WordCardCloseButton")
       await waitFor(() => !t.card.isVisible, "card closed")
       log("DC7 done")

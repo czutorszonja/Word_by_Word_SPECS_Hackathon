@@ -45,6 +45,14 @@ export class SHOTS_Stage27 extends Scenario {
       await t.waitForPhrase("itt_eszem", 8000)
       await sleep(800)
       await hold("phrase-action-takeaway-instead")
+
+      // ── the menu in the middle of the conversation: Practice waits ──
+      await t.tap("MenuButton")
+      await waitFor(() => m.menuOpen, "menu open")
+      await hold("menu-practice-waits")
+      await t.tap("ModeMenuCloseButton")
+      await waitFor(() => !m.menuOpen, "menu closed")
+      await t.waitForPhrase("itt_eszem", 8000)
       await t.sayIt()
 
       // ── "Sit here" on table 8's pop-up: from the counter, then at table distance ──

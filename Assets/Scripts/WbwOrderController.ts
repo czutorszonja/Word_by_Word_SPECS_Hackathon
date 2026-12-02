@@ -191,6 +191,19 @@ export class WbwOrderController extends BaseScriptComponent {
   get someoneListening(): boolean {
     return this.active && this.barista.state !== "idle" && this.barista.state !== "done" && this.waitingFor !== "server"
   }
+  /** The learner is in the middle of a conversation with the person: it has begun, the goodbye is not said yet, and
+   *  they still stand near him (2 Dec: Practice waits meanwhile). Also true while it is paused in Learn; walking
+   *  away from him lifts it, so an abandoned conversation never blocks anything. */
+  get inConversation(): boolean {
+    const st = this.barista.state
+    if (st === "idle" || (st === "done" && this.waitingFor !== "server")) return false
+    return this.nearHim
+  }
+  private nearHim = false // within serverNoticeCm; let go 40 cm further out, so a swaying head does not flip it
+  private tickNear(): void {
+    const d = horizDist(camPos(), this.server.getSceneObject().getTransform().getWorldPosition())
+    this.nearHim = d <= this.serverNoticeCm + (this.nearHim ? 40 : 0)
+  }
   /** A reply is due (a sayable phrase is shown while the person waits): WbwMain shows "Said it (demo)". */
   get saidItDue(): boolean {
     return this.someoneListening && !!this.phrase && !!this.phrase.says
@@ -683,6 +696,7 @@ export class WbwOrderController extends BaseScriptComponent {
   }
 
   private tick(): void {
+    this.tickNear()
     this.tickNotice()
     this.tickTableLook()
     if (this.captionHideAt > 0 && getTime() > this.captionHideAt) {

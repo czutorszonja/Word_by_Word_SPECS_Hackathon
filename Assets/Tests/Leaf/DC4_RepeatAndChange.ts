@@ -14,7 +14,7 @@
 //         SaidItButton in the corner).
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {expect} from "Leaf.lspkg/Utils/common/Expect"
-import {log, textOf, waitFor, WbwTester} from "./WbwLeafHelpers"
+import {findEnabled, log, textOf, waitFor, WbwTester} from "./WbwLeafHelpers"
 
 @component
 export class DC4_RepeatAndChange extends Scenario {
@@ -102,6 +102,15 @@ export class DC4_RepeatAndChange extends Scenario {
       expect(o.barista.order.join(","), "the same order").toBe("forro_csoki")
       await waitFor(() => textOf("CaptionHu") === "Itt fogyasztja vagy elvitelre?", "his question shows again")
 
+      // Practice waits while the conversation is going on (no board in front of the person)
+      expect(o.inConversation, "in a conversation").toBe(true)
+      await t.tap("MenuButton")
+      await waitFor(() => t.main.menuOpen && textOf("Label", findEnabled("ModePracticeButton")) === "Practice after ordering", "Practice waits in the menu")
+      t.main.selectMode("practice")
+      expect(t.main.currentMode, "Practice does not open now").toBe("live")
+      await t.tap("ModeMenuCloseButton")
+      await waitFor(() => !t.main.menuOpen, "menu closed")
+
       // takeaway: no table question
       await t.waitForPhrase("itt_eszem", 8000)
       expect(o.altLabel, "the other answer is one tap away").toBe("Takeaway instead")
@@ -114,6 +123,13 @@ export class DC4_RepeatAndChange extends Scenario {
       expect(o.chosenTable, "no table was needed").toBe(0)
       expect(o.answers.indexOf("nyolcas_asztal") < 0 && o.lastServerLineId === "jo_etvagyat", "no table question").toBe(true)
       expect(a.muted, "all of it with the sound off").toBe(true)
+
+      // the goodbye is said: Practice is there again
+      await waitFor(() => o.waitingFor === "done" && !o.inConversation, "the conversation is over", 8000)
+      await t.tap("MenuButton")
+      await waitFor(() => t.main.menuOpen && textOf("Label", findEnabled("ModePracticeButton")) === "Practice", "Practice may be picked again")
+      await t.tap("ModePracticeButton")
+      await waitFor(() => t.main.currentMode === "practice", "Practice opens")
       log("DC4 done")
     } finally {
       a.setMuted(false)

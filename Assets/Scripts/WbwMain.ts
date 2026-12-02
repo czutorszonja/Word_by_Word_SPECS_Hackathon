@@ -205,6 +205,7 @@ export class WbwMain extends BaseScriptComponent {
     this.hud.onMenu.add(() => this.toggleMenu())
     // the preview's stand-in for the microphone: "Said it (demo)" in the corner, next to Menu (demo)
     this.hud.onSaidIt.add(() => this.order.saidIt())
+    this.modeMenu.onAskWaits = () => this.practiceWaits
     this.modeMenu.onPick.add((m) => this.selectMode(m as Mode))
     this.modeMenu.onClose.add(() => this.modeMenu.hide())
     this.modeMenu.onWords.add(() => this.openWordList())
@@ -478,6 +479,7 @@ export class WbwMain extends BaseScriptComponent {
     this.audio.playSfx("ToastPop")
     if (this.wordList) this.wordList.hide()
     if (this.languages) this.languages.hide()
+    this.modeMenu.setPracticeWaits(this.practiceWaits)
     this.modeMenu.show(this.session.mode, MODE_LABEL[this.session.mode], !this.audio.muted)
     placeFacingUser(this.modeMenu.getSceneObject(), pos)
     this.menuFollowing = false
@@ -532,6 +534,7 @@ export class WbwMain extends BaseScriptComponent {
     this.hud.setSuppressed(viewerOpen) // the viewer's own Back/Close buttons sit where the Menu chip floats
     this.practice.board.setTucked(viewerOpen) // the viewers open at 80 cm, behind a practice board at 65 cm
     if (this.modeMenu.isVisible) {
+      this.modeMenu.setPracticeWaits(this.practiceWaits) // it may be picked as soon as the goodbye is said
       this.menuFollowing = lazyFollowStep(this.modeMenu.getSceneObject(), MENU_DIST, MENU_UP, dt, this.menuFollowing, this.modeMenu.hovered)
     }
     if (this.wordList && this.wordList.isVisible) {
@@ -542,9 +545,19 @@ export class WbwMain extends BaseScriptComponent {
     }
   }
 
+  /** Practice waits while the learner is talking with the person (a board in front of him; 2 Dec). A round already
+   *  open stays. */
+  get practiceWaits(): boolean {
+    return this.session.mode !== "practice" && this.order.inConversation
+  }
+
   /** Switch mode (closes the menu). Saved words are kept across switches. Any mode chosen before the
    *  arrival is over ends it: setup counts as confirmed and the suggestion is not shown. */
   selectMode(m: Mode): void {
+    if (m === "practice" && this.practiceWaits) {
+      print("WbwMain: Practice waits until the conversation is over")
+      return
+    }
     this.modeMenu.hide()
     if (!this.session.setupComplete) this.confirmSetup(true)
     if (this.arrivalPhase !== "done") this.finishArrival()

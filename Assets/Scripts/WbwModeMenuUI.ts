@@ -10,7 +10,7 @@
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {Button} from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
-import {button, flexBox, lineHeightCm, panel, retire, setToggleLater, text, TEXT_SOFT, useTone, Tone, TONE_LEARN, TONE_LIVE, TONE_PRACTICE} from "./WbwSharedUI"
+import {button, ButtonParts, flexBox, lineHeightCm, panel, retire, setTextColor, setToggleLater, text, TEXT_SOFT, useTone, Tone, TONE_LEARN, TONE_LIVE, TONE_PRACTICE} from "./WbwSharedUI"
 
 const ICON_LEARN = requireAsset("../Icons/school.png") as Texture
 const ICON_PRACTICE = requireAsset("../Icons/extension.png") as Texture
@@ -19,6 +19,11 @@ const ICON_CLOSE = requireAsset("../Icons/close.png") as Texture
 const ICON_WORDS = requireAsset("../Icons/bookmark_add.png") as Texture
 const ICON_SOUND = requireAsset("../Icons/volume_up.png") as Texture
 const ICON_LANGUAGES = requireAsset("../Icons/translate.png") as Texture // Material "translate"
+
+/** Practice tile while the learner is in a conversation: named, dim and not pressable (2 Dec, learner: the word
+ *  matching appeared "while talking to someone"). */
+const PRACTICE_WAITS = "Practice after ordering"
+const DIM = 0.65
 
 const MODE_NAMES: {[m: string]: string} = {learn: "Learn", practice: "Practice", live: "Use it live"}
 
@@ -40,6 +45,8 @@ export class WbwModeMenuUI extends BaseScriptComponent {
 
   private root: SceneObject | null = null
   private buttons: {[mode: string]: Button} = {}
+  private practice: ButtonParts | null = null
+  private activeMode = ""
   private activeText: Text | null = null
   private hoverCount = 0
   private _onPick = new Event<string>()
@@ -61,9 +68,50 @@ export class WbwModeMenuUI extends BaseScriptComponent {
   /** True while the pointer is on one of the menu's buttons (the follow pauses then). */
   get hovered(): boolean { return this.hoverCount > 0 }
 
+  /** Asked at the moment of the press (the tile itself is only refreshed once a frame). */
+  onAskWaits: () => boolean = () => this.practiceWaits
+  /** True while the Practice tile waits for the conversation to end. */
+  practiceWaits: boolean = false
+
+  /** Practice waits (or may be picked again). Safe to call every frame. */
+  setPracticeWaits(on: boolean): void {
+    if (on === this.practiceWaits) return
+    this.practiceWaits = on
+    this.paintPractice()
+  }
+
+  private paintPractice(): void {
+    const b = this.practice
+    if (!b || isNull(b.so)) return
+    b.btn.inactive = this.practiceWaits
+    if (this.practiceWaits) this.paintInactiveLater(b.btn)
+    const a = this.practiceWaits ? DIM : 1
+    if (b.label) {
+      b.label.text = this.practiceWaits ? PRACTICE_WAITS : MODE_NAMES.practice
+      const c = b.label.textFill.color
+      setTextColor(b.label, new vec4(c.x, c.y, c.z, a))
+    }
+    if (b.icon) {
+      const c = b.icon.mainPass.baseColor as vec4
+      b.icon.mainPass.baseColor = new vec4(c.x, c.y, c.z, a)
+    }
+  }
+
+  /** UIKit paints a new toggle in its default state on start, whatever `inactive` says: set it again after that. */
+  private paintInactiveLater(btn: Button): void {
+    const ev = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
+    ev.bind(() => {
+      if (isNull(btn) || !this.practiceWaits) return
+      btn.inactive = false
+      btn.inactive = true
+    })
+    ev.reset(0.02)
+  }
+
   /** `activeMode` "learn" | "practice" | "live" | "none"; `activeLabel` its display name. */
   show(activeMode: string, activeLabel: string, soundOn: boolean = true): void {
     this.hide()
+    this.activeMode = activeMode
     const d = this.viewDistanceCm
     const pad = 1.4, gap = 1.2, tileH = 4.4, closeS = 3.4
     const capH = lineHeightCm("Caption", d)
@@ -104,8 +152,10 @@ export class WbwModeMenuUI extends BaseScriptComponent {
       const b = button(p.content, name, inner, tileH, label, d, () => this.pick(mode), {icon: icon, toggle: true, iconSize: 2.4, tone: tn})
       b.btn.isOn = mode === activeMode
       this.buttons[mode] = b.btn
+      if (mode === "practice") this.practice = b
       this.track(b.btn)
     }
+    if (this.practiceWaits) this.paintPractice()
     // one row: the saved words (browsable by category, date added or A–Z) and the language pair, a
     // setting (English → Hungarian in this demo, any pair on a real trip)
     const half = (inner - gap) / 2
@@ -118,11 +168,18 @@ export class WbwModeMenuUI extends BaseScriptComponent {
     retire(this.root, this)
     this.root = null
     this.buttons = {}
+    this.practice = null
     this.activeText = null
     this.hoverCount = 0
   }
 
   private pick(mode: string): void {
+    if (mode === "practice" && this.onAskWaits()) {
+      this.setPracticeWaits(true)
+      // the press flipped the tile itself: show the mode that is really on
+      for (const m in this.buttons) setToggleLater(this.buttons[m], m === this.activeMode, this)
+      return
+    }
     for (const m in this.buttons) this.buttons[m].isOn = m === mode
     // the header changes with the choice
     if (this.activeText && !isNull(this.activeText)) this.activeText.text = MODE_NAMES[mode] ?? mode

@@ -40,6 +40,7 @@ is the learning layer.
 | 12-03 | 27 | Implementation brief (saved vocabulary and review, flexible conversation), written in a cloud session without Lens Studio. Saved words became records with history, per language pair (WbwVocabStore: first saved, visit, last met, reviews, mistakes, next review; versioned, the 1 Dec id list migrated with history "unknown", never cleared); a visit = one Lens session; tests and the demo run use their own profiles ("test", "demo"), so they never touch the wearer's words. Review logic (WbwReviewModel): about 1/3/7/14 days after a successful review, due at once after a mistake, no extra step for a second match in the same visit. Practice: Mixed review (2 new + 2 earlier) / This visit / Earlier saved words ("Mixed review · Change"), 2–4 pairs, a one-word review, empty states with one next action, "4 words reviewed.", no punishing sound, a pool change waits for the next round, New round in the header. Use it live: coming back after Learn/Practice/the menu shows his last question and phrase again (a cut-off line is said again), re-selecting it never restarts a conversation; reading a table number no longer chooses it ("Sit here" on the pop-up does, free/taken labels); "Takeaway instead" and "Without it" as one small action under the phrase; no dead end when he takes nothing from a phrase. The language pair is remembered (setup panel only on the first start). Saved-words viewer: real dates, "date unknown", street/park words tagged "demo sample". Tests: DC3/DC4/DC5/DC8/DC9 updated, DC10_MixedReview, DC11_SmallCollections, DEMO_Prepare (the demo's earlier visit, saved for real) and DEMO_Video rewritten; 13 unit tests for the store and review logic pass (`bash agent/tests/run.sh`). Run on the laptop on 2 Dec: see the next row |
 | 12-02 | 27 | Preview run on the laptop: 0 compile errors, 4 saved words migrated; DC1–DC11, DEMO_Prepare and DEMO_Video (111.2 s) pass. One test fix (DC4 used the pickle id for cucumber). Screenshots (`SHOTS_Stage27`) showed the conversation strip running off the bottom of the view, the demo row lying on the subtitle and a "Sit here" too small from the counter: all fixed. The learner, while it ran: the demo buttons must be practically invisible, no pictures on the matching cards, a smaller practice board: done |
 | 12-02 | 28 | Listening… and the microphone are on only while he listens; practice board at 85 %; the demo sits facing the wall at table 8, not the guests; story screenshots (`SHOTS_Story`) and the timeline page rebuilt around one visit. DC3, DC4, DC5, DC10, DC11 and DEMO_Video (117.4 s) pass |
+| 12-02 | 29 | Practice waits while a conversation is going on (the menu tile says "Practice after ordering"); lifted at the goodbye or when the learner walks away. DC1, DC3, DC4, DC5 and DEMO_Video (117.6 s) pass |
 | 11-28 | 25 | The learner watched DEMO_Video: "I keep looking down at the card when I am ordering… too much talking… it wasn't obvious the Specs recognised a café… it feels like a game". The café visit redesigned: at the door "Looks like you're at Kifli Kávézó. Want help ordering?" (no toast, no mode tiles; the sign says KIFLI KÁVÉZÓ); three replies; the whole conversation in one strip under the server's face; help only after a 2 s pause; the sentence's words kept for Practice; no mode name while talking. Tuned in the preview so his face and the strip fit the Specs view together; the prep card floats above the ingredients. Tests and DEMO_Video rewritten (138.1 s); DC1–DC7, TOUR_Story and DEMO_Video pass |
 
 ## Problems we ran into and how they were solved
@@ -619,10 +620,18 @@ open; "pending message cap (256) reached" in the log), so it needs a restart bef
 - *"Can maybe be on a bigger card":* the practice board is drawn at 85 % (was 70 %).
 - *"I am doing the word matching while talking to someone … is it a bug":* `SHOTS_Stage27` had opened Practice at the
   counter; the demo opens it at table 8. But the demo's seat there faced the guests at table 10, so it now sits round
-  the table's corner, facing the front wall. The menu still opens Practice anywhere; to decide.
+  the table's corner, facing the front wall. The menu still opened Practice anywhere: see stage 29.
 - *"Follow the story on the screenshots":* `SHOTS_Story` plays DEMO_Video and holds each moment (`_28_story_` pictures).
   The timeline page is now 8 building stages and one visit in 6 steps (14 stages, 44 pictures); two pictures whose
   captions were not true of them were replaced.
 - *A LEAF run was cancelled* by starting the next one too early: the preview was slow, so wait for PASSED or FAILED.
 Left open: four rare orders of events in the conversation (listed in `acceptance-checks.md`); the one-word and empty
 states of Practice were tested (DC11) but not looked at; `run.sh` unit tests were not re-run on the laptop.
+
+**Stage 29, 2 Dec (learner: "Yes, make it wait"): done.**
+- `inConversation` in `WbwOrderController`: from the greeting to the end of the goodbye, while the learner is near him
+  (260 cm, let go at 300 cm so a swaying head does not flip it). `WbwMain.selectMode` refuses Practice meanwhile, and
+  the menu tile is dim, not pressable and reads "Practice after ordering"; it comes back while the menu is open.
+- *UIKit:* a toggle button paints itself in its default state on start whatever `inactive` says, so `inactive` is set
+  again 0.02 s later (found by code review, seen fixed in the picture).
+- Not done: a Practice round opened far away stays open if the learner then walks up to him.

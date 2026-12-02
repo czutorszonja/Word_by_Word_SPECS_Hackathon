@@ -21,7 +21,9 @@ become a short matching game.
 
 > **About the café in the preview.** On real glasses the café, the barista and the guests would be real
 > life. The 3D café in this project exists only so the experience can be shown in Lens Studio's preview.
-> The product is the learning layer on top of it: the labels, cards, phrase help and practice.
+> The product is the learning layer on top of it: the labels, cards, phrase help, saved words and practice.
+> The café's objects carry their words in advance; that shows the interaction, not recognition of any food
+> or place. The barista is scripted, and the microphone only notices *that* you spoke.
 
 ---
 
@@ -32,8 +34,8 @@ front of you. On glasses:
 
 - **The word is on the thing.** Labels and cards sit next to the real object, so the word links to what
   you see.
-- **Your eyes stay up.** The barista's words show as a subtitle next to him, and the sentence you are
-  about to say sits on the counter between you.
+- **Your eyes stay up.** The barista's words show as a subtitle just below his face, and the one phrase
+  you might say sits right under it.
 - **Your hands stay free.** A small pinch selects. No waving, no typing.
 
 The idea behind it is vocabulary-first learning, the way children learn: many words linked to real things
@@ -45,9 +47,10 @@ and the Lens around them stays the same.
 ## What you can do
 
 ### Arrive
-You start on the pavement outside the café and choose your languages (*I speak English*, *I'm learning
-Hungarian* in the demo). A small "Café detected (demo)" note stands in for location recognition, and the
-app suggests what to do here: **Learn**, **Practice** or **Use it live**. Nothing starts by itself.
+You start on the pavement outside the café. The first time, you choose your languages (*I speak
+English*, *I'm learning Hungarian* in the demo); after that the pair is remembered and stays in the menu's
+**Languages**. At the door one polite card asks *"Looks like you're at Kifli Kávézó. Want help
+ordering?"* (location is simulated in the demo). Nothing starts by itself.
 
 Before you go in, the street and park around you still answer to pointing: the tram stop, the post office
 across the road, the fountain in the park. These are words you saved on earlier outings, so the street
@@ -80,8 +83,16 @@ help with the one thing you need next.
   ("You could say"). If you answer by yourself, nothing appears.
 - **Didn't catch it?** **Repeat?** on the subtitle shows how to ask them to say it again: *"Elnézést,
   megismételné?"*
-- **Your table number.** When asked *"Hányas asztalnál ül?"*, glance at your table's number and the reply
-  fills in (*"A nyolcas asztalnál ülök."*).
+- **Here or takeaway.** After a pause, *"Itt eszem."* ("I'll eat here.") appears with one small action,
+  **Takeaway instead** (*"Elvitelre, kérem."*). Takeaway ends the order without asking for a table.
+- **Your table number.** When asked *"Hányas asztalnál ül?"*, look towards the tables: free ones say
+  *szabad · free*, taken ones *foglalt · taken*. Looking at (or tapping) a number only translates it
+  (*"8 = nyolc"*); **Sit here** on its pop-up chooses that table, and the reply fills in (*"A nyolcas
+  asztalnál ülök."*). You can look at other tables or change your choice.
+- **Without it.** For a sandwich filling, the phrase has one small action, **Without it**: *"Uborka
+  nélkül, kérem."*
+- **Step away and come back.** Opening Learn, Practice or the menu pauses the conversation. Coming back
+  shows the person's last question again, with the phrase that was up.
 - **One phrase at a time**, the person's face clear above it. Sound is optional: the menu's sound toggle
   turns it off and everything still works as text.
 
@@ -92,16 +103,33 @@ stands in for him hearing you.
 ![The barista's line as a subtitle: "Jó napot! Mit kér?"](docs/readme/use-it-live-subtitle.jpg)
 
 ### Practice
-Optional, whenever you like: open the menu and choose **Practice**. It uses only words you saved, two to
-four pairs with pictures and their meanings, shuffled. Match the pairs; each correct match plays the word.
-Leave halfway and the set is still there when you come back.
+Optional, whenever you like: open the menu and choose **Practice**. It opens straight on a small matching
+board of words **you saved**, on this visit and on earlier ones.
+
+- **Mixed review** (the default): about two words from this visit and two saved earlier. A small
+  **Mixed review · Change** switches to **This visit** or **Earlier saved words**. Earlier saved words work
+  even if you saved nothing today.
+- Four pairs when there are enough words, two or three otherwise. With one word you get that word, its
+  meaning and Listen; with none, a short note on how to save words. The demo's sample words never fill a
+  board.
+- A correct match turns green, plays the word and records a review. A wrong pair says *Try again*,
+  quietly, and those words come back sooner. The end says *"4 words reviewed."*, never "learned".
+- Matched words stay in your collection and come back later: a simple schedule brings a word back after
+  about 1, 3, 7 and 14 days (a starting guess, adjustable). Earlier words that are due, or were in a
+  mistake, come first. Matching a word again on the same visit is recorded but does not count as a
+  later review.
+- Close the board when your order arrives; reopen Practice and the same round is back, cards in the same
+  places. **New round** (the arrow at the top) starts another.
 
 ![The matching board at the table](docs/readme/practice-matching.jpg)
 
 ### Saved words
 One step at a time: first choose how to look at them (**By category**, **By date added**, **A to Z**),
 then the category or time range, then the words. Tap any word to hear it. Saved words are kept when you
-close and reopen the Lens.
+close and reopen the Lens, each with its history: when it was first saved, on which visit, when you last
+met it, its reviews and mistakes, and when it is due again. Words saved before this history existed keep
+their place and say *date unknown*; no date is made up. The street and park words in the demo are a
+labelled *demo sample*, not anyone's real history.
 
 ### Languages
 The menu's **Languages** shows the pair you chose, *I speak* and *I'm learning*, and lets you pick
@@ -146,7 +174,8 @@ not do.
 
 | Area | Files |
 |---|---|
-| Orchestration | `WbwMain.ts` (start-up, arrival, menu, mode switching), `WbwSession.ts` (saved words, mode) |
+| Orchestration | `WbwMain.ts` (start-up, arrival, menu, mode switching), `WbwSession.ts` (mode, visit, saved words) |
+| Vocabulary | `WbwVocabStore.ts` (saved words and their history, per language pair, versioned storage and migration, isolated test and demo profiles), `WbwReviewModel.ts` (review schedule, which words a round uses) |
 | Modes | `WbwLearnController.ts`, `WbwOrderController.ts` (Use it live: the help), `WbwPracticeController.ts` |
 | Asking | `WbwAskModel.ts` ("How do I ask?", repeat, the replies), `WbwDemoBarista.ts` (the scripted stand-in barista, separate from the help) |
 | Pointing | `WbwPointing.ts` (the single hover arbiter, pointer reach), `WbwNameLabelUI.ts` (labels beside objects) |
@@ -168,29 +197,55 @@ not do.
 ### Tests
 
 Open the **LEAF** panel in Lens Studio and run a scenario. Each one matches a done criterion in the design
-brief:
+brief. Every scenario works in its own vocabulary profile (`test`, or `demo` for the demo run), so tests
+never read or change your own saved words.
 
 | Scenario | Checks |
 |---|---|
 | `DC1_ModeMenu` | menu, mode switching, saved words kept, the step-by-step saved-words viewer, Languages |
 | `DC2_Learn` | brackets, silent hover labels, word card, listen, save |
-| `DC3_CoffeeOnly` | a coffee-only order: How do I ask? for a latte, help after a pause, the table, no sandwich questions |
-| `DC4_RepeatAndChange` | sound off; Repeat? and the barista repeating; changing an espresso to a hot chocolate |
-| `DC5_Practice` | Practice at a table with saved words |
+| `DC3_CoffeeOnly` | a coffee-only order: How do I ask? for a latte, help after a pause, reading table numbers without choosing, Sit here, no sandwich questions |
+| `DC4_RepeatAndChange` | sound off; Without it on a filling; Repeat? and the barista repeating; changing an espresso to a hot chocolate; Learn mid-conversation and back; takeaway with no table question |
+| `DC5_Practice` | Practice at a table: four pairs, calm wrong pairs, "4 words reviewed.", reviews recorded |
 | `DC6_Entrance` | arrival outside, the door, NYITVA / ZÁRVA |
 | `DC7_OutsideWords` | street and park words outside, pointer reach |
-| `DC8_SaveForRestart` then `DC9_SavedAfterRestart` | a saved word survives the Lens restarting; Practice with only saved words, two pairs, progress kept |
-| `DEMO_Video` | not a test: the demo video's shot list played hands-free in under three minutes (see below) |
+| `DC8_SaveForRestart` then `DC9_SavedAfterRestart` | a saved word survives the Lens restarting with its history; one-word review; Mixed review with one new and one earlier word; a paused round comes back unchanged |
+| `DC10_MixedReview` | Mixed review two + two, a mistake and a match recorded, a pool change waits for the next round, close and reopen keeps the round, Earlier saved words only, review timing with a test clock |
+| `DC11_SmallCollections` | no words, earlier words only, an empty pool with its "Practise … words" action, one word |
+| `DEMO_Prepare` then `DEMO_Video` | not tests: the earlier visit for the demo, then the demo video's shot list played hands-free (see below) |
 | `SHOTS_*` | scripted camera tours used for the screenshots |
 
 ### Recording the demo
 
-`DEMO_Video` plays the whole visit like a person doing it, at a pace to talk over: the setup outside, the
-street words, the offer at the door, saving two words and asking how to ask for a latte, the barista's
-greeting, asking him to repeat, the order with help only after a pause, reading the table number,
-practising the two saved words at the table, the saved words and the language settings. Run it alone from the LEAF panel with the Preview large and the mouse off the Preview; it hides
-the test tool's own overlay and prints `DEMO beat <name> at <seconds>` for each shot, so a voice-over can
-be timed to the log.
+The demo shows one ordinary visit: discover two words at the counter, get help using them, choose where to
+sit, and review new and earlier words while waiting.
+
+1. Run **`DEMO_Prepare`** from the LEAF panel. It is the earlier visit: in a separate `demo` profile it
+   saves the pretzel and the savoury scone through the real word card (and confirms the languages, so the
+   pair is remembered). Your own saved words are not touched.
+2. Run **`DEMO_Video`** right after it, alone, with the Preview large, the mouse off the Preview and the
+   Preview mic off. LEAF restarts the Lens first, so this is a later visit and the two words are
+   genuinely earlier saved words.
+3. The run: the offer at the door (Not now), Menu → Learn; point at the ham and the olives, hear and save
+   them; How do I ask? on the olives, then on the latte (the phrase changes); the barista's greeting with
+   the latte phrase under it; Repeat?; "here or takeaway?" with help after a pause; table 4's number read,
+   then table 8's, **Sit here**; the table reply; at table 8, Practice in Mixed review (the two new words
+   and the two earlier ones); two pairs, the board closed when the order arrives and reopened with the
+   same round; the last two pairs, "4 words reviewed."
+4. It hides the test tool's own overlay and prints `DEMO beat <name> at <seconds>` for each shot, so a
+   voice-over can be timed to the log. To record again, run `DEMO_Prepare` again first (the run saves two
+   words in the demo profile).
+
+A coffee-only visit (`DC3_CoffeeOnly`), takeaway (`DC4_RepeatAndChange`) and a restart (`DC8` then `DC9`)
+are checked separately.
+
+### Unit tests (no Lens Studio)
+
+The vocabulary store and the review logic are plain TypeScript and have their own tests:
+
+```bash
+bash agent/tests/run.sh
+```
 
 ## Project documents
 
@@ -201,6 +256,8 @@ be timed to the log.
 - [`devpost/development-timeline/`](devpost/development-timeline/): dated screenshots of every stage
   ([`devpost/timeline/index.html`](devpost/timeline/index.html) shows them as a visual timeline).
 - [`devpost/audio-recording-list.md`](devpost/audio-recording-list.md): every voice clip and its file name.
+- [`devpost/acceptance-checks.md`](devpost/acceptance-checks.md): the 3 Dec acceptance checks, what does
+  each one and how far it has been verified.
 
 ## Credits and licences
 

@@ -19,6 +19,7 @@ import {findSceneObjectByName, findSceneObjectsByName, nextFrame, sleep, withTim
 import {WbwMain} from "../../Scripts/WbwMain"
 import {WbwTableCardUI} from "../../Scripts/WbwTableCardUI"
 import {CAFE_NAME} from "../../Scripts/WbwVocab"
+import {KeyValueStore, USER_PROFILE, VocabStore} from "../../Scripts/WbwVocabStore"
 
 const D2R = Math.PI / 180
 
@@ -125,11 +126,18 @@ export class WbwTester {
   private disabledTracking: DeviceTracking | null = null
   private mice: Interactor[] = []
 
-  /** `keepSaved`: keep the saved words from storage (the restart check); otherwise every scenario starts
-   *  with none (1 Dec: saved words survive reopening the Lens, so a run would see the last run's words). */
-  constructor(opts?: {keepSaved?: boolean}) {
+  /** Every scenario works in its own vocabulary profile ("test" unless `profile` says otherwise), so it never
+   *  reads or changes the wearer's own saved words (3 Dec). `keepSaved`: keep that profile's words from
+   *  storage (the restart checks); otherwise the scenario starts with none. The language setup panel is
+   *  shown even when the pair was remembered on an earlier start, because the scenarios drive it. */
+  constructor(opts?: {keepSaved?: boolean; profile?: string; keepSetup?: boolean}) {
     this.main = getMain()
-    if (!opts || !opts.keepSaved) this.main.getSession().clearSaved()
+    const session = this.main.getSession()
+    session.useProfile(opts && opts.profile ? opts.profile : "test")
+    session.setTestClockOffsetDays(0)
+    // `keepSetup` (the demo run): a remembered language pair skips the setup panel, as for the wearer
+    if (!opts || !opts.keepSetup) this.main.showSetupAgain()
+    if (!opts || !opts.keepSaved) session.clearSaved()
     this.interactor = new DefaultLeafInteractor("WbwLeafInteractor")
     this.pointer = new WbwPointer("WbwLeafPointer")
     this.quietMouse()
@@ -407,6 +415,31 @@ export class WbwTester {
     await this.tap("WordCardAskButton")
     await waitFor(() => !!this.order.phrase && (this.order.phrase.id === `ask_${id}` || this.order.phrase.id === `change_${id}`),
       `the phrase to ask for '${id}'`, 5000)
+  }
+
+  /** Test fixture, isolated profiles only: words saved in an EARLIER visit `daysAgo` days back, written
+   *  through the real store (as a previous Lens session would have), then loaded again by the session.
+   *  Never writes the wearer's own collection. */
+  seedEarlierWords(ids: string[], daysAgo: number): void {
+    const s = this.main.getSession()
+    if (s.profile === USER_PROFILE) throw new Error("fixtures never write the wearer's own collection")
+    const kv = global.persistentStorageSystem.store as unknown as KeyValueStore
+    const at = s.now() - daysAgo * 24 * 60 * 60 * 1000
+    const earlier = new VocabStore(kv, s.profile, s.pair, s.visit - 1, () => at)
+    for (const id of ids) earlier.save(id)
+    const prof = s.profile
+    s.useProfile(`${prof}_reload`)
+    s.useProfile(prof)
+    for (const id of ids) if (!s.isSaved(id) || s.isThisVisit(id)) throw new Error(`fixture: '${id}' not loaded as an earlier word`)
+  }
+
+  /** Practice: match the pair of `id` (Hungarian card, then its English card). */
+  async matchPair(id: string): Promise<void> {
+    const n = this.practice.pairsMatched
+    await this.tap(`PracticeHu_${id}`)
+    await waitFor(() => this.practice.selected === `hu:${id}`, `hu:${id} selected`)
+    await this.tap(`PracticeEn_${id}`)
+    await waitFor(() => this.practice.pairsMatched === n + 1, `pair ${id} matched`)
   }
 
   /** Wait until no Lens sound plays. voicePlayCount grows once per clip PART, so compare it only after this. */

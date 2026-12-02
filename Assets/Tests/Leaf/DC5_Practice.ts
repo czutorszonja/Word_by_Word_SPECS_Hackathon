@@ -5,6 +5,8 @@
 //  checkmarks, play the word, become inactive and update 'x / 4 pairs'. Wrong pairs show
 //  'Try again' and become clickable again. After all four I see a completion state and can start
 //  another set or close the board, then return to another mode through the menu."
+// 3 Dec: a wrong pair has no punishing sound; completion says "4 words reviewed."; every match is
+// recorded in the review history and the words stay saved (the ones in a wrong pair come back sooner).
 // Drives: real SIK triggers to save 4 words in Learn, head pose to walk to table 8, menu →
 //         ModePracticeButton, PracticeHu_<id> / PracticeEn_<id> cards, PracticeNewSetButton,
 //         PracticeCloseButton, then menu → ModeLearnButton.
@@ -77,7 +79,7 @@ export class DC5_Practice extends Scenario {
       expect(textOf("PracticeFeedback"), "feedback text visible").toBe("Try again")
       expect(p.selected, "selection cleared after wrong pair").toBe("")
       expect(p.pairsMatched, "nothing matched").toBe(0)
-      expect(a.lastSfxKey, "wrong sound").toBe("MatchWrong")
+      expect(a.lastSfxKey !== "MatchWrong", "no punishing sound for a wrong pair (3 Dec)").toBe(true)
       // clickable again
       await t.tap(`PracticeEn_${wrong}`)
       await waitFor(() => p.selected === `en:${wrong}`, "wrong card clickable again after 'Try again'")
@@ -116,8 +118,20 @@ export class DC5_Practice extends Scenario {
       // ── completion state ──
       await waitFor(() => p.complete && b.state === "complete", "completion state after 4 pairs", 8000)
       expect(b.progressText, "progress 4 / 4").toBe("4 / 4 pairs")
-      expect(textOf("Bravo"), "completion message").toBe("Szuper! All pairs matched.")
-      expect(t.hasEnabledInteractable("PracticeNewSetButton"), "New set button").toBe(true)
+      expect(textOf("Bravo"), "completion message: reviewed, never 'learned'").toBe("4 words reviewed.")
+      expect(t.hasEnabledInteractable("PracticeNewSetButton"), "New round button").toBe(true)
+      // ── every match was recorded as a review; the words stay saved for later ──
+      const s = m.getSession()
+      for (const id of p.leftIds) {
+        const r = s.record(id)!
+        expect(!!r && r.matchCount >= 1, `${id}: the match is recorded`).toBe(true)
+        if (p.mistakeIds.indexOf(id) >= 0) {
+          expect(r.recentMistakes >= 1 && r.reviewCount === 0, `${id}: in a wrong pair, so it comes back sooner`).toBe(true)
+        } else {
+          expect(r.reviewCount === 1 && r.nextReviewAt !== null && r.nextReviewAt > s.now(), `${id}: reviewed, due again later`).toBe(true)
+        }
+      }
+      expect(m.savedCount, "matched words stay in the collection").toBe(4)
       expect(t.hasEnabledInteractable("PracticeDoneButton"), "Close (done) button").toBe(true)
 
       // ── another set ──

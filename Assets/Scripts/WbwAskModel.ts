@@ -7,6 +7,7 @@
 // Grammar: a sandwich filling uses the phrase model's forms ("Kérek uborkát a szendvicsembe."); a pastry,
 //       a drink or the table uses the vocabulary's request sentence ("Egy tejeskávét kérek."). A phrase
 //       without a voice clip is still shown: audio is optional.
+//       3 Dec: a sandwich filling also has "Without it" ("Uborka nélkül, kérem.") as one contextual action.
 // Must NOT: play audio, touch the scene, or know about the demo script.
 import {PHRASES, wordById, WordEntry} from "./WbwVocab"
 import {canUseInPhrase, PhraseHelperModel} from "./WbwPhraseHelperModel"
@@ -14,6 +15,7 @@ import {canUseInPhrase, PhraseHelperModel} from "./WbwPhraseHelperModel"
 /** What a phrase means, for whoever hears it. */
 export type Utterance =
   | {kind: "request"; itemId: string; change: boolean}
+  | {kind: "without"; itemId: string}
   | {kind: "repeat"}
   | {kind: "here"}
   | {kind: "takeaway"}
@@ -83,6 +85,24 @@ export function askPhrase(id: string, change: boolean = false): AskPhrase | null
     audio = ""
   }
   return {id: (change ? "change_" : "ask_") + id, hu, en, audio, says: kind === "table" ? null : {kind: "request", itemId: id, change}}
+}
+
+/**
+ * "Without it" for a sandwich filling (3 Dec: kept as one simple contextual action on the phrase card, never
+ * a sentence to assemble): "Uborka nélkül, kérem." Null for anything that is not a filling.
+ */
+export function withoutPhrase(id: string): AskPhrase | null {
+  if (itemKind(id) !== "filling") return null
+  const m = new PhraseHelperModel()
+  if (!m.useWord(id)) return null
+  m.setPattern("without")
+  const b = m.build()
+  return {id: "without_" + id, hu: b.hu, en: b.en, audio: b.audioKey, says: {kind: "without", itemId: id}}
+}
+
+/** True if a "Without it" alternative exists for this item. */
+export function canAskWithout(id: string): boolean {
+  return itemKind(id) === "filling"
 }
 
 /** "Sorry, could you say that again?" (no clip: shown only). */

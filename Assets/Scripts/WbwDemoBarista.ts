@@ -10,6 +10,7 @@
 //         → "Itt fogyasztja vagy elvitelre?" → here → "Hányas asztalnál ül?" → a table → "Jó étvágyat!"
 //         (takeaway → "Jó étvágyat!"). At any point "Elnézést, megismételné?" makes him say his last line
 //         again, and asking for something else changes the order (he asks "here or takeaway?" again).
+//         3 Dec: "… nélkül, kérem." answers "Mit kér bele?" (order gets "-<id>"); said later it only notes it.
 // Must NOT: touch the scene, play audio, or decide what the learner should say.
 import {itemKind, Utterance} from "./WbwAskModel"
 import {lineById, ServerLine} from "./WbwVocab"
@@ -68,6 +69,16 @@ export class WbwDemoBarista {
       }
       if (kind === "food" || kind === "drink" || kind === "filling") {
         this.replaceOrAdd(u)
+        this.state = "askHere"
+        return this.say("itt_vagy_elvitel")
+      }
+      return null
+    }
+    if (u.kind === "without") {
+      // "Uborka nélkül, kérem." answers "Mit kér bele?"; later it only changes the sandwich
+      const tag = "-" + u.itemId
+      if (this.order.indexOf(tag) < 0) this.order.push(tag)
+      if (this.state === "askFilling") {
         this.state = "askHere"
         return this.say("itt_vagy_elvitel")
       }

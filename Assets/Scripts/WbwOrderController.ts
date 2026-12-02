@@ -12,8 +12,16 @@
 // to decide what to show; it reacts to the line he just said and to what the learner asks for. He
 // "hears" the learner only through the preview's stand-in for that ("Said it (demo)", in the corner):
 // voice activity alone shows "You spoke" and never counts as understanding.
+// 3 Dec (implementation brief): leaving Use it live (Learn, Practice, the menu) pauses the conversation;
+// coming back shows the person's last question again with the phrase that was up (or help after a pause),
+// and a line cut off mid-way is said again. Reading a table number (look or tap) only translates it;
+// "Sit here" on its pop-up chooses the table, and the reply uses the chosen number (it can be changed).
+// One small contextual action may sit under the phrase: "Takeaway instead" / "Eat here instead", and for
+// a sandwich filling "Without it" / "With it". If the demo person takes nothing from what was said, the
+// help for his current question comes back (no dead end).
 // Owns: the conversation strip (subtitle, the one phrase, the small listening line) and where it goes;
-//       when the demo person notices the learner; reading the table number the learner looks at.
+//       when the demo person notices the learner; reading the table number the learner looks at, and the
+//       table the learner chose.
 // Expects: init(session, audio, learn?, vad?) from WbwMain; @inputs for caption, phrase card, hint,
 //          server and the seating root (Table_<n>/TableCard_<n> children).
 // Must NOT: build UI itself, save words (saving is the learner's choice on the word card), or treat
@@ -30,7 +38,7 @@ import {WbwVoiceActivity} from "./WbwVoiceActivity"
 import {WbwSession} from "./WbwSession"
 import {WbwLearnController} from "./WbwLearnController"
 import {ServerLine, tableByNum} from "./WbwVocab"
-import {AskPhrase, askPhrase, canAsk, herePhrase, itemKind, repeatPhrase, requestBlank, tableBlank, tablePhrase, Utterance} from "./WbwAskModel"
+import {AskPhrase, askPhrase, canAsk, canAskWithout, herePhrase, itemKind, repeatPhrase, requestBlank, tableBlank, tablePhrase, takeawayPhrase, Utterance, withoutPhrase} from "./WbwAskModel"
 import {WbwDemoBarista} from "./WbwDemoBarista"
 import {PICTURES} from "./WbwIllustrations"
 import {wordById} from "./WbwVocab"
@@ -159,8 +167,14 @@ export class WbwOrderController extends BaseScriptComponent {
   answers: string[] = []
   /** True once the microphone heard the learner speak during the current phrase (never moves anything on). */
   learnerSpoke: boolean = false
-  /** Table read (looked at or tapped); 0 = none. */
+  /** Table the learner chose with "Sit here"; 0 = none. Reading a number never sets it. */
   chosenTable: number = 0
+  /** Table whose number was read last (looked at or tapped); 0 = none. Not a choice. */
+  inspectedTable: number = 0
+  /** Times a paused conversation was picked up again (coming back to Use it live). */
+  resumeCount: number = 0
+  /** Label of the contextual action under the phrase ("" = none). */
+  get altLabel(): string { return this.phrases.altLabel }
   /** Last table number card tapped or read; 0 = none. */
   lastTableTapped: number = 0
   /** How the last table number was read: "look" | "tap" ("" = none yet). */
@@ -190,6 +204,12 @@ export class WbwOrderController extends BaseScriptComponent {
   private placedFrom: vec3 | null = null
   /** The learner's own request made before the person asked (shown in front, then the reply). */
   private prepared: string = ""
+  /** The prompt over the phrase shown now. */
+  private phrasePrompt: string = ""
+  /** What was on screen when Use it live was left, to show again on return. */
+  private pausedPhrase: {p: AskPhrase; source: string; prompt: string} | null = null
+  /** The person was speaking (or about to) when Use it live was left: he says it again on return. */
+  private interrupted = false
 
   init(session: WbwSession, audio: WbwAudioController, learn?: WbwLearnController, vad?: WbwVoiceActivity | null): void {
     this.session = session
@@ -197,6 +217,7 @@ export class WbwOrderController extends BaseScriptComponent {
     this.learn = learn ?? null
     this.vad = vad ?? null
     this.phrases.onPick.add((id) => this.onPhraseTap(id))
+    this.phrases.onAlt.add((a) => this.onAlt(a))
     this.caption.onRepeat.add(() => this.askToRepeat())
     if (this.speakPrompt) this.speakPrompt.onSaidIt.add(() => this.saidIt())
     for (let i = 0; i < this.seating.getChildrenCount(); i++) {
@@ -206,6 +227,7 @@ export class WbwOrderController extends BaseScriptComponent {
         if (ui) {
           this.tableCards[ui.tableNumber] = ui
           ui.onSelected.add((n) => this.readTable(n, "tap"))
+          ui.onChosen.add((n) => this.chooseTable(n))
         }
       }
     }
@@ -221,8 +243,12 @@ export class WbwOrderController extends BaseScriptComponent {
       this.vad?.setMicActive(true)
       const e = this.session.takeLiveEntry()
       if (this.barista.state === "idle" || this.barista.state === "done") this.enterPrep()
+      else this.resumeConversation()
       if (e.wordId) this.askFor(e.wordId)
     } else {
+      // pause: keep what was on screen and whether he was mid-line, to pick up from there on return
+      this.pausedPhrase = this.phrase ? {p: this.phrase, source: this.phraseSource, prompt: this.phrasePrompt} : null
+      this.interrupted = this.waitingFor === "server"
       this.hidePhrase()
       this.caption.hide()
       this.server.setSpeaking(false)
@@ -233,6 +259,38 @@ export class WbwOrderController extends BaseScriptComponent {
     }
   }
 
+  /** True when a new conversation may start (none yet, or the last one ended). */
+  get canStartOver(): boolean {
+    return this.barista.state === "idle" || this.barista.state === "done"
+  }
+
+  /** Back in Use it live mid-conversation: his last question again, with the phrase that was up. */
+  private resumeConversation(): void {
+    const line = this.barista.lastLine
+    if (!line) {
+      this.enterPrep()
+      return
+    }
+    this.resumeCount++
+    const paused = this.pausedPhrase
+    this.pausedPhrase = null
+    if (this.interrupted) {
+      // he was cut off (or about to answer): he says it again
+      this.interrupted = false
+      this.speak(line)
+      return
+    }
+    this.caption.show(line.hu, line.en)
+    this.captionHideAt = -1
+    if (paused) {
+      this.showPhrase(paused.p, paused.source, paused.prompt)
+      this.placeStrip()
+      return
+    }
+    this.lineEnded(line)
+    this.placeStrip()
+  }
+
   /** Before the person notices the learner: nothing on screen unless the learner asked how to ask for something. */
   enterPrep(): void {
     if (!this.active) return
@@ -241,8 +299,10 @@ export class WbwOrderController extends BaseScriptComponent {
     this.orderStep = 0
     this.waitingFor = "ready"
     this.answers = []
-    this.chosenTable = 0
+    // the chosen table is kept: the learner still sits there
     this.prepared = ""
+    this.pausedPhrase = null
+    this.interrupted = false
     this.hesitating = false
     this.lastServerLine = ""
     this.lastServerLineId = ""
@@ -292,7 +352,11 @@ export class WbwOrderController extends BaseScriptComponent {
     this.hidePhrase()
     if (heard.kind === "request") this.prepared = ""
     const line = this.barista.hear(heard)
-    if (!line) return
+    if (!line) {
+      // he took nothing from it: the help for his current question comes back
+      if (this.barista.lastLine && this.barista.state !== "done") this.lineEnded(this.barista.lastLine)
+      return
+    }
     const ep = ++this.epoch
     this.waitingFor = "server"
     const ev = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
@@ -383,13 +447,38 @@ export class WbwOrderController extends BaseScriptComponent {
   }
 
   // ── the one phrase ──
+  /** The one small contextual action for a phrase (or none). */
+  private altFor(p: AskPhrase): {id: string; label: string} | undefined {
+    const u = p.says
+    if (!u) return undefined
+    if (u.kind === "here") return {id: "takeaway", label: "Takeaway instead"}
+    if (u.kind === "takeaway") return {id: "here", label: "Eat here instead"}
+    if (u.kind === "request" && !u.change && canAskWithout(u.itemId)) return {id: "without:" + u.itemId, label: "Without it"}
+    if (u.kind === "without") return {id: "with:" + u.itemId, label: "With it"}
+    return undefined
+  }
+
+  /** The contextual action under the phrase: swap it for its alternative (never builds a sentence). */
+  private onAlt(a: string): void {
+    if (!this.active || !this.phrase) return
+    this.audio.playSfx("UiClick")
+    const [kind, id] = a.split(":")
+    let p: AskPhrase | null = null
+    if (kind === "takeaway") p = takeawayPhrase()
+    else if (kind === "here") p = herePhrase()
+    else if (kind === "without") p = withoutPhrase(id)
+    else if (kind === "with") p = askPhrase(id)
+    if (p) this.showPhrase(p, this.phraseSource, this.phrasePrompt)
+  }
+
   private showPhrase(p: AskPhrase, source: string, prompt: string): void {
     this.phrase = p
+    this.phrasePrompt = prompt
     this.phraseSource = source
     this.hesitating = false
     this.learnerSpoke = false
     const w = p.says && p.says.kind === "request" ? wordById(p.says.itemId) : null
-    const card: PhraseCardData = {id: p.id, hu: p.hu, en: p.en, picture: w ? PICTURES[w.picture] ?? null : null, chosen: false, blank: !!p.blank}
+    const card: PhraseCardData = {id: p.id, hu: p.hu, en: p.en, picture: w ? PICTURES[w.picture] ?? null : null, chosen: false, blank: !!p.blank, alt: this.altFor(p)}
     this.phrases.show([card], prompt)
     if (p.says && this.speakPrompt && this.vad && this.voiceDetection) this.speakPrompt.show()
     else this.speakPrompt?.hide()
@@ -415,25 +504,37 @@ export class WbwOrderController extends BaseScriptComponent {
   }
 
   // ── tables ──
-  /** An empty table's number was read (looked at while the person asks, or tapped): "8 = nyolc" + audio. */
+  /** A table's number was read (looked at while the person asks, or tapped): "8 = nyolc" + audio. It only
+   *  translates: a free table's pop-up offers "Sit here", and only that chooses it. */
   private readTable(n: number, by: string): void {
     const info = tableByNum(n)
     if (!info || !info.empty) return
     this.tableReadBy = by
     this.lastTableTapped = n
-    this.chosenTable = n
+    this.inspectedTable = n
     const card = this.tableCards[n]
-    if (card) card.showTranslation(`${n} = ${info.hu}`)
+    if (card) card.showTranslation(`${n} = ${info.hu}`, this.chosenTable !== n)
     if (this.audio.has(info.audio)) this.audio.playVoice(info.audio)
-    if (this.active && this.lastServerLineId === "hanyas_asztal" && (this.waitingFor === "table" || this.waitingFor === "user")) {
-      this.waitingFor = "user"
-      const ep = this.epoch
-      const ev = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
-      ev.bind(() => {
-        if (ep === this.epoch && this.active) this.showPhrase(tablePhrase(n, info.phraseId), "suggest", SUGGEST)
-      })
-      ev.reset(1.0)
-    }
+  }
+
+  /** "Sit here": the learner chose this table (may change it). The table reply uses the chosen number. */
+  chooseTable(n: number): void {
+    const info = tableByNum(n)
+    if (!info || !info.empty) return
+    this.audio.playSfx("UiClick")
+    this.chosenTable = n
+    for (const k in this.tableCards) this.tableCards[k].setMine(this.tableCards[k].tableNumber === n)
+    const card = this.tableCards[n]
+    if (card) card.hideTranslation()
+    const asked = this.active && this.lastServerLineId === "hanyas_asztal" && this.barista.state === "askTable"
+    if (!asked) return
+    this.waitingFor = "user"
+    const ep = this.epoch
+    const ev = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
+    ev.bind(() => {
+      if (ep === this.epoch && this.active) this.showPhrase(tablePhrase(n, info.phraseId), "suggest", SUGGEST)
+    })
+    ev.reset(0.6)
   }
 
   // ── placement ──
@@ -512,9 +613,9 @@ export class WbwOrderController extends BaseScriptComponent {
     }
   }
 
-  /** "Which table?": the empty table number the learner keeps looking at is read like a tap. */
+  /** "Which table?": the empty table number the learner keeps looking at is read like a tap (not chosen). */
   private tickTableLook(): void {
-    if (!this.active || this.waitingFor !== "table") return
+    if (!this.active || this.barista.state !== "askTable") return
     const cam = camPos(), look = camLook()
     let best = 0, bestAng = this.tableLookDeg
     for (const k in this.tableCards) {
@@ -532,6 +633,11 @@ export class WbwOrderController extends BaseScriptComponent {
       return
     }
     if (!best) return
+    // read once: while its pop-up (with "Sit here") is up, looking on does not read it again
+    if (this.tableCards[best] && this.tableCards[best].popupText) {
+      this.lookT = 0
+      return
+    }
     this.lookT += getDeltaTime()
     if (this.lookT >= this.tableLookSec) {
       this.lookT = 0

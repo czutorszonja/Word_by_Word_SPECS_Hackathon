@@ -6,8 +6,8 @@
 //         WordCardSaveButton, WordCardCloseButton, MenuButton, ModeLearnButton / ModePracticeButton /
 //         ModeUseLiveButton, ModeMenuCloseButton, the saved-words steps (WordsView*, WordsCategory_*, WordsPeriod_*, WordsBackButton)
 //         and the language settings (LanguagesButton, LanguagesLearn, Language_de, Language_hu, LanguagesCloseButton).
-// Use it live opens in its prep state (phrase helper shown, the server waits): a saved word never
-// fills the phrase, and nothing is ordered until "Ready to order".
+// Use it live opens quietly (the person has not noticed the learner; nothing is shown and there is no
+// sentence-building panel); facing him starts his greeting. Saved words are kept across every switch.
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {expect} from "Leaf.lspkg/Utils/common/Expect"
 import {Button} from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button"

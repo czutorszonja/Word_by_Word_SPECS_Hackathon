@@ -345,6 +345,8 @@ export class WbwLearnController extends BaseScriptComponent {
     const earlier = !!earlierWordById(w.id)
     // "How do I ask?" only for things you can ask for (coffee, pastries, sandwich fillings, the table…)
     this.wordCard.show({id: w.id, hu: w.hu, en: w.en, saved: earlier || this.session.isSaved(w.id), live: !earlier && canAsk(w.id)})
+    // a saved word met again: its history notes the encounter (3 Dec); nothing is reset
+    if (!earlier) this.session.encounter(w.id)
     this.activeCardWordId = w.id
     this.activeCardWord = w.hu
     this.cardPlayCount = 0

@@ -6,9 +6,12 @@
 //       Emits onPick(phraseId) on every card press, also on the card that is already chosen
 //       (= listen again). Choosing is not answering: the controller records an answer only once the
 //       learner has said it.
+//       3 Dec: a card may carry ONE small contextual action under it ("Takeaway instead", "Without it"):
+//       it swaps the phrase for its alternative (the controller decides); it never builds a sentence.
+//       Emits onAlt(actionId).
 // Must NOT: decide which phrases to offer, advance the order, play audio, or place itself.
 // Stable names: PhraseChoices, Head / Prompt, Cards, PhraseCard_<phraseId>
-//               (e.g. PhraseCard_szendvicset) with Face / Picture and Words / Hu / En.
+//               (e.g. PhraseCard_szendvicset) with Face / Picture and Words / Hu / En; PhraseAltButton.
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {Button} from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
@@ -25,6 +28,8 @@ export interface PhraseCardData {
   chosen: boolean
   /** A reply with a gap still to fill: shown as plain text, not a button. */
   blank?: boolean
+  /** One small contextual action under the card (e.g. {id: "takeaway", label: "Takeaway instead"}). */
+  alt?: {id: string; label: string}
 }
 
 @component
@@ -63,6 +68,11 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
   private _onPick = new Event<string>()
   /** A card was pressed (arg: its phrase id). Fires on every press, also on the chosen card. */
   get onPick(): PublicApi<string> { return this._onPick.publicApi() }
+  private _onAlt = new Event<string>()
+  /** The small contextual action under the card was pressed (arg: its action id). */
+  get onAlt(): PublicApi<string> { return this._onAlt.publicApi() }
+  /** Label of the contextual action shown now ("" = none). */
+  altLabel: string = ""
 
   /** Phrase ids currently offered (empty when hidden). */
   offeredIds: string[] = []
@@ -110,9 +120,12 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
     const promptH = lineHeightCm("Caption", d, false, enBoost)
     const promptW = textWidthCm(prompt.length, "Caption", d, false, enBoost) + 0.6
     // The prompt has to fit the panel as well: a single short card ("Köszönöm!") is narrower than it.
-    const innerW = Math.max(rowW, promptW)
+    const alt = cards.length === 1 && cards[0].alt ? cards[0].alt : null
+    const altH = alt ? 3.8 : 0
+    const altW = alt ? textWidthCm(alt.label.length, "Caption", d, false, enBoost) + 2.6 : 0
+    const innerW = Math.max(rowW, promptW, altW)
     const W = innerW + 2 * pad
-    const H = 2 * pad + promptH + 0.4 + ch
+    const H = 2 * pad + promptH + 0.4 + ch + (alt ? 0.4 + altH : 0)
     this.lastSizeCm = new vec2(W, H)
     useTone(TONE_LIVE)
     const p = panel(this.sceneObject, "PhraseChoices", W, H, {gap: 0.4, padX: pad, padY: pad, justify: FlexJustify.Center, align: FlexAlign.Center})
@@ -130,6 +143,25 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
       if (c.chosen) chosen = c.id
     })
     if (chosen) this.setChosen(chosen)
+    this.altLabel = ""
+    if (alt) {
+      const altRow = flexBox(p.content, "Alt", "row", innerW, altH, {gap: 0, justify: FlexJustify.Center, align: FlexAlign.Center})
+      this.altButton(altRow, alt.id, alt.label, altW, altH, d, enBoost)
+      this.altLabel = alt.label
+    }
+  }
+
+  /** The small contextual action: a quiet button with a short label. */
+  private altButton(parent: SceneObject, id: string, label: string, w: number, h: number, d: number, boost: number): void {
+    const so = obj(parent, "PhraseAltButton", new vec3(0, 0, 0.1))
+    const btn = so.createComponent(Button.getTypeName()) as Button
+    btn.size = new vec3(w, h, 1)
+    styleWhenReady(btn)
+    const face = flexBox(so, "Face", "row", w, h, {gap: 0, justify: FlexJustify.Center, align: FlexAlign.Center})
+    face.getTransform().setLocalPosition(new vec3(0, 0, 0.08))
+    text(face, "Label", label, "Caption", d, {w: w - 0.8, h: Math.min(h, 2.6), onPanel: false, boost: boost})
+    register(parent, item(so, w, h))
+    btn.onTriggerUp.add(() => this._onAlt.invoke(id))
   }
 
   hide(): void {
@@ -138,6 +170,7 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
     this.cards = {}
     this.chosenId = ""
     this.offeredIds = []
+    this.altLabel = ""
   }
 
   /** Single select: `id` becomes the chosen (selected) card and every other card is deselected; "" = none. */

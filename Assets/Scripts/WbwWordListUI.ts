@@ -43,6 +43,9 @@ export interface WordListEntry {
   daysAgo: number
   /** Order within the same day (larger = saved later). */
   order: number
+  /** Shown instead of "today" / "3 days ago" when set: "date unknown" (saved before dates were kept) or
+   *  "demo sample" (the demo's street and park words, not the wearer's own history). */
+  tag?: string
 }
 
 /** Hungarian alphabet order, so "ö" sorts after "o" and "sz" words sit under S. */
@@ -374,7 +377,7 @@ export class WbwWordListUI extends BaseScriptComponent {
     const en = text(col, "En", e.en, "Body", d, {w: tw, h: enH, align: "left", color: TEXT_SOFT, onPanel: false})
     en.horizontalOverflow = HorizontalOverflow.Shrink
     if (this.view === "date") {
-      const tag = text(col, "Tag", whenText(e.daysAgo), "Caption", d, {w: tw, h: capH * 0.85, align: "left", color: TEXT_SOFT, onPanel: false})
+      const tag = text(col, "Tag", e.tag ?? whenText(e.daysAgo), "Caption", d, {w: tw, h: capH * 0.85, align: "left", color: TEXT_SOFT, onPanel: false})
       tag.size = tag.size * 0.85
       tag.horizontalOverflow = HorizontalOverflow.Shrink
     }

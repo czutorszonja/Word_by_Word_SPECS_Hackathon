@@ -1,48 +1,65 @@
 // DEMO_Video.ts — LEAF scenario "DEMO_Video". Not a test: plays the demo video's shot list hands-free, the
-// way a person would live through it, at a pace to talk over, in under three minutes (as Small Wins'
-// demo scenario). TOUR_Story stays the end-to-end check; this is the recording.
-// 2 Dec story (second opinion: help with what you actually want to say, no fixed sandwich sequence, no
-// sentence building, one phrase at a time, audio optional, the scripted barista separate from the help):
-//   outside   choose the languages, Start; glance at the tram stop: a word saved on an earlier outing
-//   arrive    walk up to the door: "Looks like you're at Kifli Kávézó. Want help ordering?" → Yes
-//   look      at the counter, pointing names things: a cocoa roll is opened, heard and saved; the latte on
-//             the menu board is saved, then "How do I ask?" shows ONE phrase: "Egy tejeskávét kérek."
-//   order     look up at the barista: his greeting as a subtitle under his face, the learner's own phrase
-//             right under it. "Repeat?" → "Elnézést, megismételné?" → he says it again. The latte is asked
-//             for; "here or takeaway?" gets help only after a pause ("Itt eszem."); the table reply fills
-//             in from a glance at table 8's number; "Jó étvágyat!"
-//   practice  walk to table 8, sit, Menu → Practice: a two-pair set of the two words just saved
-//   words     Menu → Words saved → By category → Café, a word plays
-//   languages Menu → Languages: I'm learning Hungarian, and German, Spanish… a pack away
-//   end       stand up, the café
+// way a person would live through it, at a pace to talk over, in under three minutes.
+// 3 Dec story (implementation brief: "I discover useful words at the counter, get help using them in an
+// ordinary interaction, choose where to sit, and review a mixture of new and previously saved vocabulary
+// while waiting"):
+//   arrive    the language pair is already set (remembered); at the door the offer → Not now; Menu → Learn
+//   discover  point at the ham and the olives (labels before any click), open each card, hear it, Save
+//   use       How do I ask? on the olives: "Kérek olívabogyót a szendvicsembe."; then on the latte: the phrase
+//             changes to "Egy tejeskávét kérek." (one phrase at a time, never a stale one)
+//   order     look up at the barista: his greeting as a subtitle under his face, the latte phrase under it;
+//             Repeat? → "Elnézést, megismételné?" → he says it again; the latte is asked for; "here or
+//             takeaway?" gets help only after a pause ("Itt eszem.")
+//   table     turn to the tables: table 4's number is read ("4 = négy"), then table 8's; "Sit here" on 8;
+//             back to him: "A nyolcas asztalnál ülök."; "Jó étvágyat!"
+//   practice  walk to table 8, sit, Menu → Practice: Mixed review with the two words just saved and two
+//             saved on the earlier visit; two pairs matched
+//   pause     the order arrives: the board is closed; reopened, the same round with its two pairs is back
+//   finish    the last two pairs: "4 words reviewed."; close
+// The earlier words are real: run DEMO_Prepare first (it saves the pretzel and the savoury scone in the
+// separate "demo" profile, in an earlier Lens session). The wearer's own collection is never touched.
 // The demo stand-ins ("Menu (demo)", "Said it (demo)") are the small faint row in the corner.
-// Run it ALONE from the LEAF panel, Preview large, mouse off the Preview, Preview mic off. It hides the
-// test tool's own overlay and prints "DEMO beat <name> at <s> s" for timing a voice-over.
+// Run DEMO_Prepare, then DEMO_Video, each ALONE from the LEAF panel, Preview large, mouse off the Preview,
+// Preview mic off. It hides the test tool's own overlay and prints "DEMO beat <name> at <s> s" for timing a
+// voice-over.
 // Test-only: camera moves are runtime-only and undone by the Lens reset LEAF performs before each scenario.
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {findSceneObjectByName, sleep} from "Leaf.lspkg/Utils/common/Utils"
 import {log, tableCard, waitFor, WbwTester} from "./WbwLeafHelpers"
 import {setTourPace, Tour} from "./StoryTour"
+import {DEMO_EARLIER} from "./DEMO_Prepare"
 
 const D2R = Math.PI / 180
 /** Seconds of the whole video, as a guard: the beats print their times, the end says if it ran long. */
 const TARGET_SEC = 180
+/** The two café words saved during the recording. */
+const DEMO_NEW = ["sonka", "olivabogyo"]
 
 @component
 export class DEMO_Video extends Scenario {
   private t0 = 0
 
   async run(): Promise<void> {
-    const t = new WbwTester()
+    const t = new WbwTester({profile: "demo", keepSaved: true, keepSetup: true})
     const tour = new Tour(t)
-    const m = t.main, o = t.order, a = t.audio
-    setTourPace(0.85) // the tour's glides and reading pauses a little quicker than TOUR_Story, to land under 3:00
+    const m = t.main, o = t.order, s = m.getSession()
+    setTourPace(0.85)
     this.t0 = getTime()
     try {
-      await waitFor(() => m.setupPanel.isVisible && t.hasEnabledInteractable("SetupConfirmButton"), "setup panel visible", 15000)
+      // the earlier visit must exist (DEMO_Prepare), and today's words must not be saved yet
+      const saved = s.saved
+      const ready = DEMO_EARLIER.every((id) => saved.indexOf(id) >= 0 && !s.isThisVisit(id)) && DEMO_NEW.every((id) => saved.indexOf(id) < 0)
+      if (!ready) throw new Error(`demo profile not prepared (saved: '${saved.join(",")}'): run DEMO_Prepare, then DEMO_Video`)
+      // the pair is remembered, so no setup panel; if it shows anyway (not remembered), go through it quickly
+      await waitFor(() => m.arrivalPhase === "walkIn" || (m.setupPanel.isVisible && t.hasEnabledInteractable("SetupConfirmButton")), "start", 15000)
       t.quietMouse()
       t.quietMic()
       this.hideTestOverlay()
+      if (m.setupPanel.isVisible) {
+        log("demo: the language pair was not remembered; confirming it")
+        await t.tap("SetupConfirmButton")
+        await waitFor(() => m.setupComplete, "setup complete")
+      }
       const cafeT = m.cafe.getSceneObject().getTransform()
       /** Café-local point (x, z, height above the café floor) in world space: the café is turned
        *  around the user for the outside start, so every pose goes through its transform. */
@@ -57,194 +74,169 @@ export class DEMO_Video extends Scenario {
         await tour.glide({at: W(x, z, h), look: ahead(x, z, h, yaw, pitch)}, secs, "inOut", turn)
       }
 
-      // ════════ outside: the languages, Start, a street word ════════
-      this.mark("outside")
-      const eye0 = t.camPos()
-      await tour.start(eye0, 0, -4) // the café starts turned so the door is ahead (DC6)
-      await sleep(2400) // room to introduce the app; the café finishes aligning under the user
-      await tour.point("SetupSpeakEnglish", 0.9)
-      await tour.point("SetupLearnHungarian", 1.4)
-      await tour.unpoint()
-      await sleep(600)
-      await tour.tap("SetupConfirmButton")
-      await waitFor(() => m.setupComplete && !m.setupPanel.isVisible, "setup complete")
-      await sleep(800)
-      await tour.glide({look: "Learnable_megallo", dPitch: 2}, 1.6, "inOut")
-      await tour.point("Learnable_megallo", 2.0)
-      await tour.tap("Learnable_megallo") // a pinch says the word, no card
-      await waitFor(() => a.lastVoiceKey === "w_megallo", "the tram stop says 'megálló'", 4000)
-      await t.waitAudioIdle()
-      await sleep(500)
-      await tour.unpoint()
-
-      // ════════ arrive: at the door the glasses recognise the café ════════
+      // ════════ arrive: the pair is already set; the offer at the door; Menu → Learn ════════
       this.mark("arrive")
-      await go(-760, 20, -90, -2, 1.6) // face the door
-      await go(-712, 20, -90, -2, 1.4) // a step toward it
-      await waitFor(() => m.suggestionVisible && t.hasEnabledInteractable("SuggestLiveButton"), "the offer at the door", 8000)
+      await tour.start(t.camPos(), 0, -4)
+      await sleep(1200)
+      await go(-760, 20, -90, -2, 1.4) // face the door
+      await go(-712, 20, -90, -2, 1.2)
+      await waitFor(() => m.suggestionVisible && t.hasEnabledInteractable("SuggestLaterButton"), "the offer at the door", 8000)
       await tour.glide({look: "SuggestionPanel", dPitch: 0}, 0.8)
-      await sleep(2600) // "Looks like you're at Kifli Kávézó. Want help ordering?"
-      await tour.point("SuggestLiveButton", 1.0)
-      await tour.tap("SuggestLiveButton")
-      await waitFor(() => m.currentMode === "live", "Yes: help with ordering", 5000)
+      await sleep(1800) // "Looks like you're at Kifli Kávézó. Want help ordering?"
+      await tour.point("SuggestLaterButton", 0.8)
+      await tour.tap("SuggestLaterButton") // not yet: look around first
       await tour.unpoint()
-      await go(-640, 20, -90, -2, 1.8)  // the door swings open
-      await go(-420, 22, -90, -4, 2.4)
-      await go(-150, 30, -40, -10, 2.6)
+      await go(-640, 20, -90, -2, 1.6) // the door swings open
+      await go(-420, 22, -90, -4, 2.2)
+      await go(-150, 30, -40, -10, 2.4)
+      await go(0, 0, 0, -18, 1.6)
+      await tour.tap("MenuButton")
+      await waitFor(() => m.menuOpen, "the menu: Learn, Use it live, Practice")
+      await sleep(1600)
+      await tour.tap("ModeLearnButton")
+      await waitFor(() => m.currentMode === "learn", "Learn")
 
-      // ════════ look: pointing names things; save two; How do I ask? ════════
-      this.mark("look")
-      await go(0, 0, 0, -20, 1.8)
-      await tour.glide({look: "Learnable_kakaos_csiga", dPitch: 4}, 1.0)
-      await tour.point("Learnable_kakaos_csiga", 1.4) // the label: kakaós csiga · cocoa roll (silent)
-      await tour.tap("Learnable_kakaos_csiga")
-      await waitFor(() => t.card.isVisible && t.card.currentWordId === "kakaos_csiga", "the cocoa roll's card", 4000)
-      await t.waitAudioIdle()
-      await sleep(500)
-      await tour.tap("WordCardSaveButton")
-      await waitFor(() => t.card.savedShown, "cocoa roll saved")
-      await sleep(700)
-      await tour.unpoint()
-      await tour.tap("WordCardCloseButton")
-      await sleep(300)
-      await tour.glide({look: "Learnable_tejeskave", dPitch: 0}, 1.4) // the menu board above the counter
-      await tour.point("Learnable_tejeskave", 1.2)
+      // ════════ discover: point, open, hear, save ════════
+      this.mark("discover")
+      for (const id of DEMO_NEW) {
+        await tour.glide({look: `Learnable_${id}`, dPitch: 4}, 1.0)
+        await tour.point(`Learnable_${id}`, 1.6) // the label first, silent
+        await tour.tap(`Learnable_${id}`)
+        await waitFor(() => t.card.isVisible && t.card.currentWordId === id, `${id}: the card`, 4000)
+        await t.waitAudioIdle()
+        await sleep(500)
+        await tour.tap("WordCardSaveButton")
+        await waitFor(() => t.card.savedShown, `${id} saved`)
+        await sleep(700)
+        await tour.unpoint()
+        if (id !== "olivabogyo") {
+          await tour.tap("WordCardCloseButton")
+          await sleep(300)
+        }
+      }
+
+      // ════════ use: How do I ask? for the olives, then the latte ════════
+      this.mark("use")
+      await tour.tap("WordCardAskButton") // on the olives' card: Use it live with that thing
+      await waitFor(() => m.currentMode === "live" && !!o.phrase && o.phrase.id === "ask_olivabogyo", "'Kérek olívabogyót a szendvicsembe.'", 5000)
+      await sleep(2600)
+      await tour.glide({look: "Learnable_tejeskave", dPitch: 0}, 1.4) // the menu board
+      await tour.point("Learnable_tejeskave", 1.0)
       await tour.tap("Learnable_tejeskave")
       await waitFor(() => t.card.isVisible && t.card.currentWordId === "tejeskave", "the latte's card", 4000)
       await t.waitAudioIdle()
-      await tour.tap("WordCardSaveButton")
-      await waitFor(() => t.card.savedShown, "latte saved")
-      await sleep(600)
       await tour.unpoint()
       await tour.tap("WordCardAskButton")
-      await waitFor(() => !!o.phrase && o.phrase.id === "ask_tejeskave", "How do I ask? → 'Egy tejeskávét kérek.'", 4000)
-      await sleep(2000)
+      await waitFor(() => !!o.phrase && o.phrase.id === "ask_tejeskave", "the phrase changes: 'Egy tejeskávét kérek.'", 4000)
+      await sleep(2200)
 
       // ════════ the order: everything under his face ════════
       this.mark("order")
       const face = o.server.getSceneObject().getTransform().getWorldPosition().add(new vec3(0, o.server.heightCm - 12, 0))
       const lookAtHim = async (secs: number) => { await tour.glide({look: face}, secs) }
       await lookAtHim(1.0)
-      o.serverNotices = true // held back while the learner looked around the counter
+      o.serverNotices = true
       await waitFor(() => o.lastServerLineId === "mit_ker", "the barista notices and greets", 6000)
       o.serverNotices = false
-      await waitFor(() => !!o.phrase && o.phrase.id === "ask_tejeskave" && o.waitingFor === "user", "the learner's own phrase under his greeting", 8000)
-      await sleep(1600)
-      // didn't catch it: Repeat?
-      await tour.tap("CaptionRepeatButton")
+      await waitFor(() => !!o.phrase && o.phrase.id === "ask_tejeskave" && o.waitingFor === "user", "the latte phrase under his greeting", 8000)
+      await sleep(1400)
+      await tour.tap("CaptionRepeatButton") // didn't catch it
       await waitFor(() => !!o.phrase && o.phrase.id === "repeat", "'Elnézést, megismételné?'", 3000)
-      await sleep(1800)
+      await sleep(1600)
       await t.sayIt()
       await waitFor(() => o.barista.repeats === 1 && o.lastServerLineId === "mit_ker" && o.waitingFor === "user", "he says it again", 8000)
       await waitFor(() => !!o.phrase && o.phrase.id === "ask_tejeskave", "the latte phrase again", 3000)
-      await sleep(1400)
+      await sleep(1200)
       await t.sayIt()
-      // here or takeaway: help only after a pause
       await waitFor(() => o.lastServerLineId === "itt_vagy_elvitel" && o.waitingFor === "user", "'Itt fogyasztja vagy elvitelre?'", 10000)
       await waitFor(() => !!o.phrase && o.phrase.id === "itt_eszem", "after a pause: 'Itt eszem.'", 8000)
-      await sleep(1600)
-      await t.sayIt()
-
-      // ════════ the table number, read by a glance ════════
-      this.mark("table")
-      await waitFor(() => o.lastServerLineId === "hanyas_asztal" && o.waitingFor !== "server", "'Hányas asztalnál ül?'", 12000)
-      await sleep(1200)
-      const lookSec = o.tableLookSec
-      o.tableLookSec = 60 // the turn sweeps past other tables; read only once the head rests on 8
-      await go(0, 0, 180, -8, 2.0, "left")
-      await tour.glide({look: "TableNumberButton_8"}, 1.0)
-      o.tableLookSec = lookSec
-      try {
-        await waitFor(() => tableCard(8).popupText === "8 = nyolc", "a glance at table 8 reads it", 3500)
-      } catch (e) {
-        log("demo: the glance did not read table 8; tapping it instead")
-        await tour.tap("TableNumberButton_8")
-        await waitFor(() => tableCard(8).popupText === "8 = nyolc", "table 8 read", 3000)
-      }
-      await sleep(1000)
-      await lookAtHim(2.2)
-      await waitFor(() => !!o.phrase && o.phrase.id === "nyolcas_asztal", "the table reply, filled in", 6000)
       await sleep(1400)
       await t.sayIt()
-      await waitFor(() => o.waitingFor === "done", "'Jó étvágyat!' ends it", 12000)
-      await sleep(1600)
 
-      // ════════ practice at table 8 ════════
+      // ════════ choose a table: reading a number is not choosing ════════
+      this.mark("table")
+      await waitFor(() => o.lastServerLineId === "hanyas_asztal" && o.waitingFor !== "server", "'Hányas asztalnál ül?'", 12000)
+      await sleep(1000)
+      const lookSec = o.tableLookSec
+      o.tableLookSec = 60 // the turn sweeps past other tables; read only once the head rests on one
+      await go(0, 0, 180, -8, 2.0, "left")
+      await tour.glide({look: "TableNumberButton_4"}, 0.9)
+      await tour.tap("TableNumberButton_4")
+      await waitFor(() => tableCard(4).popupText === "4 = négy", "table 4 read: '4 = négy'", 3000)
+      await sleep(1500)
+      await tour.glide({look: "TableNumberButton_8"}, 0.9)
+      await tour.tap("TableNumberButton_8")
+      await waitFor(() => tableCard(8).offersChoice, "table 8 read, with Sit here", 3000)
+      o.tableLookSec = lookSec
+      await sleep(1200)
+      await tour.point(`TableChooseButton_8`, 0.6)
+      await tour.tap("TableChooseButton_8")
+      await waitFor(() => o.chosenTable === 8, "table 8 chosen", 3000)
+      await tour.unpoint()
+      await sleep(600)
+      await lookAtHim(2.0)
+      await waitFor(() => !!o.phrase && o.phrase.id === "nyolcas_asztal", "'A nyolcas asztalnál ülök.'", 6000)
+      await sleep(1300)
+      await t.sayIt()
+      await waitFor(() => o.waitingFor === "done", "'Jó étvágyat!' ends it", 12000)
+      await sleep(1400)
+
+      // ════════ practise while waiting: Mixed review ════════
       this.mark("practice")
       // café-local layout: row 1 tables at z 220 (table 2 x -315, chairs x -365/-265; table 4 x -105,
       // chairs -155/-55), row 2 at z 410 (table 8 x -200, its one chair x -250). Walk along the open floor
       // in front of the counter, up the aisle between tables 2 and 4 (x -210), then round to the chair.
       const t8 = cafeT.getInvertedWorldTransform().multiplyPoint(tour.posOf("Table_8"))
-      const table = W(t8.x + 60, t8.z, t8.y + 105) // eyes on the table while walking to it
+      const table = W(t8.x + 60, t8.z, t8.y + 105)
       await go(-60, 60, 120, -8, 1.0, "left")
       await tour.glide({at: W(-210, 120), look: table}, 1.8, "inOut", "left")
       await tour.glide({at: W(-210, 320), look: table}, 1.9)
-      await tour.glide({at: W(-305, 355), look: table}, 1.3) // round the chair
-      // the free chair on table 8's counter side: sit (eye about 120 cm above the table's base)
+      await tour.glide({at: W(-305, 355), look: table}, 1.3)
       await tour.glide({at: W(t8.x - 57, t8.z, t8.y + 120), look: W(t8.x + 300, t8.z, t8.y + 56)}, 1.6, "inOut", "left")
-      await sleep(800)
+      await sleep(600)
       await tour.tap("MenuButton")
-      await sleep(900)
+      await sleep(800)
       await tour.tap("ModePracticeButton")
-      const p = t.practice
-      await waitFor(() => p.active && t.board.state === "board" && p.pairsTotal === 2, "a two-pair set of the words just saved", 5000)
-      log(`demo: practice set ${p.leftIds.join(",")}`)
-      await sleep(1500)
-      let matched = 0
-      for (const id of p.leftIds.slice()) {
+      const p = t.practice, b = t.board
+      await waitFor(() => p.active && b.state === "board" && p.pairsTotal === 4, "a four-pair Mixed review", 5000)
+      log(`demo: round ${p.leftIds.join(",")} — this visit ${p.visitIdsInRound.join(",")}, earlier ${p.earlierIdsInRound.join(",")}`)
+      if (p.visitIdsInRound.length !== 2 || p.earlierIdsInRound.length !== 2) log("demo: WARNING the round is not two new + two earlier")
+      await sleep(2200) // "Mixed review": two words from today, two from an earlier visit
+      const order = [p.visitIdsInRound[0], p.earlierIdsInRound[0], p.visitIdsInRound[1], p.earlierIdsInRound[1]].filter((x) => !!x)
+      const matchOne = async (id: string) => {
+        const n = p.pairsMatched
         await tour.tap(`PracticeHu_${id}`)
         await sleep(450)
         await tour.tap(`PracticeEn_${id}`)
-        matched++
-        await waitFor(() => p.pairsMatched === matched, `pair ${id}`)
+        await waitFor(() => p.pairsMatched === n + 1, `pair ${id}`)
         await t.waitAudioIdle()
         await sleep(300)
       }
-      await waitFor(() => p.complete, "all pairs matched", 8000)
-      await sleep(1500)
-      await tour.tap("PracticeDoneButton") // done: the board closes (else it would stay over the table)
-      await sleep(500)
+      await matchOne(order[0])
+      await matchOne(order[1])
 
-      // ════════ the saved words ════════
-      this.mark("words")
+      // ════════ the order arrives: close; reopen: the same round ════════
+      this.mark("pause")
+      const layout = p.leftIds.join(",") + "|" + p.rightIds.join(",")
+      await tour.tap("PracticeCloseButton")
+      await waitFor(() => !b.isVisible, "the view clears")
+      await sleep(2600)
       await tour.tap("MenuButton")
-      await sleep(900)
-      await tour.tap("WordsSavedButton")
-      await waitFor(() => m.wordListOpen, "saved words")
-      await sleep(1000)
-      await tour.tap("WordsViewCategory")
-      await sleep(1000)
-      await tour.tap("WordsCategory_Café")
       await sleep(700)
-      await tour.tap("WordTile_tejeskave")
-      await t.waitAudioIdle()
-      await sleep(900)
-      await tour.tap("WordsCloseButton")
-      await sleep(500)
+      await tour.tap("ModePracticeButton")
+      await waitFor(() => b.state === "board" && p.pairsMatched === 2, "the same round, two pairs still matched", 5000)
+      if (p.leftIds.join(",") + "|" + p.rightIds.join(",") !== layout) log("demo: WARNING the cards moved")
+      await sleep(1600)
 
-      // ════════ languages: the pair is a setting ════════
-      this.mark("languages")
-      await tour.tap("MenuButton")
-      await sleep(800)
-      await tour.tap("LanguagesButton")
-      await waitFor(() => m.languagesOpen, "Languages")
+      // ════════ finish ════════
+      this.mark("finish")
+      for (const id of order.slice(2)) await matchOne(id)
+      await waitFor(() => p.complete, "'4 words reviewed.'", 8000)
+      await sleep(2200)
+      await tour.tap("PracticeDoneButton")
       await sleep(1200)
-      await tour.tap("LanguagesLearn")
-      await sleep(1200)
-      await tour.point("Language_de", 0.6)
-      await tour.tap("Language_de") // "Deutsch is not in this demo yet…"
-      await sleep(2000)
-      await tour.unpoint()
-      await tour.tap("LanguagesCloseButton")
-      await sleep(400)
-
-      // ════════ stand up: the café ════════
-      this.mark("end")
-      // stand and turn the short way (left) back toward the counter; a forced right turn spun 270°
-      await tour.glide({at: W(t8.x - 45, t8.z, t8.y + 160), look: ahead(t8.x - 45, t8.z, t8.y + 160, 0, -3)}, 1.8, "inOut")
-      await sleep(2500) // hold the last shot; after "DEMO done" the camera jumps back to the start pose
       const total = getTime() - this.t0
-      log(`DEMO done in ${total.toFixed(1)} s${total > TARGET_SEC ? ` (over ${TARGET_SEC} s: shorten the sleeps)` : ""}`)
+      log(`DEMO done in ${total.toFixed(1)} s${total > TARGET_SEC ? ` (over ${TARGET_SEC} s: shorten the sleeps)` : ""}; saved now: ${s.saved.join(",")}`)
     } finally {
       await tour.unpoint()
       t.restoreHead()

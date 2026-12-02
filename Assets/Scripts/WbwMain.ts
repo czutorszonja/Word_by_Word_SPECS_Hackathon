@@ -4,8 +4,12 @@
 //       Want help ordering?" (28 Nov: replaces the "Café detected (demo)" toast and the mode tiles);
 //       no mode starts by itself), the mode menu (opened from the "✋ Menu" stand-in), mode switching, the
 //       saved-words viewer and the language settings (both opened from the menu), the
-//       hand-off of a word card's "Use it live →" word, and the WbwSession instance. Exposes
+//       hand-off of a word card's "How do I ask?" word, and the WbwSession instance. Exposes
 //       readable session and arrival state for tests.
+//       3 Dec: the chosen language pair is remembered, so the setup panel shows only on the first start
+//       (the pair stays in the menu's Languages); re-selecting Use it live never restarts a conversation in
+//       progress; the saved-words viewer shows the real save dates ("date unknown" for words saved before
+//       dates were kept, "demo sample" for the demo's street and park words).
 // Expects @inputs: the UI modules (setup, toast, HUD, mode menu), the café builder, the three
 //       mode controllers and the audio controller — all wired by the scene bootstrap. Optional:
 //       the arrival suggestion panel (created at start if empty) and a Microphone Audio asset
@@ -94,6 +98,10 @@ export class WbwMain extends BaseScriptComponent {
   @input
   @hint("Skip the setup panel, the walk-in and the suggestion (handy while iterating): toast, then the first mode")
   skipSetup: boolean = false
+
+  @input
+  @hint("Remember the chosen language pair: the setup panel shows only on the first start (change it in the menu's Languages)")
+  rememberLanguages: boolean = true
   @ui.group_end
   @ui.group_start("Arrival")
   @input
@@ -165,6 +173,10 @@ export class WbwMain extends BaseScriptComponent {
   walkedSinceStartCm: number = 0
   /** The "say it out loud" detector, created at start (null if it could not be created). */
   vad: WbwVoiceActivity | null = null
+  /** True when this start skipped the setup panel because the pair was remembered. */
+  setupSkippedAsRemembered: boolean = false
+  private forceSetupPanel = false
+  private started = false
 
   getSession(): WbwSession { return this.session }
 
@@ -229,12 +241,36 @@ export class WbwMain extends BaseScriptComponent {
       this.createEvent("UpdateEvent").bind(() => this.checkRaisedHand())
     }
     print(`WbwMain: camera start at ${camPos()} looking ${camLook()}`)
+    this.started = true
     if (this.skipSetup) {
       this.confirmSetup(true)
       return
     }
+    // 3 Dec: the pair was chosen on an earlier start: no welcome panel, straight to the walk-in
+    if (this.rememberLanguages && this.session.setupRemembered && !this.forceSetupPanel) {
+      this.setupSkippedAsRemembered = true
+      print("WbwMain: language pair remembered (English → Hungarian); setup panel skipped")
+      this.confirmSetup()
+      return
+    }
+    this.showSetupPanel()
+  }
+
+  private showSetupPanel(): void {
     this.setupPanel.show()
     placeFacingUser(this.setupPanel.getSceneObject(), inView(this.setupDistanceCm, -7))
+  }
+
+  /** Tests: show the language setup at start even if the pair was remembered (the scenarios drive it). If
+   *  the start already skipped it, it comes back now, before anything else has happened. */
+  showSetupAgain(): void {
+    this.forceSetupPanel = true
+    if (!this.started || !this.setupSkippedAsRemembered || this.session.mode !== "none") return
+    if (this.arrivalPhase !== "walkIn") return
+    this.setupSkippedAsRemembered = false
+    this.session.setupComplete = false
+    this.arrivalPhase = "setup"
+    this.showSetupPanel()
   }
 
   // ── runtime views and the voice detector ──
@@ -299,6 +335,7 @@ export class WbwMain extends BaseScriptComponent {
   private confirmSetup(skipArrival: boolean = false): void {
     if (this.session.setupComplete) return
     this.session.setupComplete = true
+    this.session.rememberSetup()
     this.audio.playSfx("ToastPop")
     this.setupPanel.hide()
     if (skipArrival || !this.arrivalSuggestion || !this.suggestion) {
@@ -467,15 +504,23 @@ export class WbwMain extends BaseScriptComponent {
     this.languagesFollowing = false
   }
 
-  /** Words saved in this session (category Café, today) plus the words saved on earlier outings. */
+  /** The wearer's saved words (with their real save dates) plus the demo's street and park sample words. */
   wordEntries(): WordListEntry[] {
     const out: WordListEntry[] = []
+    const now = this.session.now()
+    const dayStart = (t: number) => Math.floor(t / 86400000)
     this.session.saved.forEach((id, i) => {
       const w = wordById(id)
-      if (w) out.push({id: w.id, hu: w.hu, en: w.en, audio: w.audio, picture: PICTURES[w.picture] ?? null, category: CAFE_CATEGORY, daysAgo: 0, order: i})
+      if (!w) return
+      const r = this.session.record(id)
+      const at = r ? r.firstSavedAt : null
+      // unknown date (saved before dates were kept): listed as the oldest, labelled, never given a made-up date
+      const daysAgo = at === null ? 9999 : Math.max(0, dayStart(now) - dayStart(at))
+      out.push({id: w.id, hu: w.hu, en: w.en, audio: w.audio, picture: PICTURES[w.picture] ?? null, category: CAFE_CATEGORY, daysAgo, order: i,
+                tag: at === null ? "date unknown" : undefined})
     })
     for (const e of EARLIER_WORDS) {
-      out.push({id: e.id, hu: e.hu, en: e.en, audio: e.audio, picture: WORD_ICONS[e.icon] ?? null, category: e.category, daysAgo: e.daysAgo, order: 0})
+      out.push({id: e.id, hu: e.hu, en: e.en, audio: e.audio, picture: WORD_ICONS[e.icon] ?? null, category: e.category, daysAgo: e.daysAgo, order: 0, tag: "demo sample"})
     }
     return out
   }
@@ -514,10 +559,12 @@ export class WbwMain extends BaseScriptComponent {
   private applyMode(m: Mode, restart: boolean = false): void {
     this.modeSwitches++
     if (restart) {
+      // Practice resumes a paused round (New round on the board starts another one)
       if (m === "practice") this.practice.setActive(false)
       if (m === "learn") this.learn.setActive(false)
-      // Use it live starts over in its prep state: the phrase helper, until the server notices the learner at the counter
-      if (m === "live") this.order.enterPrep()
+      // 3 Dec: re-selecting Use it live never restarts a conversation in progress; only a finished (or not
+      // yet started) one goes back to waiting for the person
+      if (m === "live" && this.order.canStartOver) this.order.enterPrep()
     }
     // 1 Dec: pointing reveals a thing's word (with Listen, Save and How do I ask?) in Learn AND in Use it live
     this.learn.setActive(m === "learn" || m === "live")

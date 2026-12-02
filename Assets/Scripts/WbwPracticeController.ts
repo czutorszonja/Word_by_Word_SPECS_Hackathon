@@ -1,35 +1,40 @@
-// WbwPracticeController.ts — Practice mode: match 4 saved Hungarian words with their English.
-// Owns: set selection from saved words (today's café words first, then words saved on earlier
-//       outings, so a set can always be made), shuffling, selection, match judging, progress,
-//       completion, and placing the board upright just above the user's table when that table is in
-//       front of them, else in front of the user (26 Nov: it opened over a table behind the learner,
-//       so "nothing opened").
+// WbwPracticeController.ts — Practice mode: match saved Hungarian words with their English.
+// Owns: the round (which words, their card positions, selection, match judging, progress, completion), the
+//       review pool (Mixed review by default; This visit; Earlier saved words), recording each match and
+//       mistake in the review history, the one-word and empty states, keeping a paused round, and placing
+//       the board upright just above the user's table when that table is in front of them, else in front of
+//       the user (26 Nov: it opened over a table behind the learner, so "nothing opened").
+//       3 Dec (implementation brief): rounds come from WbwReviewModel.pickRound — about two words saved this
+//       visit and two saved earlier, earlier words that are due or were in mistakes first; 2–4 pairs, one
+//       word = a short review of that word, none = a short explanation. Only real saved words: the demo's
+//       street and park samples never fill a board. A correct match records a review (the word stays in the
+//       collection and comes back later); a wrong pair records a mistake for both words (they come back
+//       sooner); no punishing sound. A paused round keeps its words, positions and matched pairs; a pool
+//       change applies to the next round once a pair of this one is matched; New round starts another.
 // Expects: init(session, audio, cafe, order) from WbwMain; @input board.
-// Must NOT: own saved words (WbwSession) or build UI.
+// Must NOT: own saved words or their history (WbwSession / WbwVocabStore), or build UI.
 import {WbwPracticeBoardUI, PracticeLeft, PracticePick, PracticeRight} from "./WbwPracticeBoardUI"
 import {WbwAudioController} from "./WbwAudioController"
 import {WbwCafeBuilder} from "./WbwCafeBuilder"
 import {WbwOrderController} from "./WbwOrderController"
 import {WbwSession} from "./WbwSession"
-import {EARLIER_WORDS, earlierWordById, learnableWord, wordById} from "./WbwVocab"
+import {earlierWordById, learnableWord, wordById} from "./WbwVocab"
 import {PICTURES} from "./WbwIllustrations"
 import {WORD_ICONS} from "./WbwWordIcons"
 import {camLookFlat, camPos, flat, horizDist, inView, placeFacingUser} from "./WbwSpatial"
 import {TABLES} from "./WbwVocab"
-
-/** Smallest set Practice offers. */
-const MIN_PAIRS = 2
+import {pickRound, POOL_LABEL, ReviewPool, RoundPick, shuffle} from "./WbwReviewModel"
 
 @component
 export class WbwPracticeController extends BaseScriptComponent {
-  @ui.label('<span style="color: #60A5FA;">WbwPracticeController – matching game with saved words</span>')
+  @ui.label('<span style="color: #60A5FA;">WbwPracticeController – matching with saved words (review)</span>')
   @ui.separator
   @ui.group_start("References")
   @input @hint("Practice board UI module") board!: WbwPracticeBoardUI
   @ui.group_end
   @ui.group_start("Settings")
   @input
-  @hint("Pairs per set (brief: 4)")
+  @hint("Pairs per round when enough saved words exist (brief: 4)")
   @widget(new SliderWidget(2, 6, 1))
   pairsPerSet: number = 4
 
@@ -56,9 +61,9 @@ export class WbwPracticeController extends BaseScriptComponent {
 
   // ── readable state for tests ──
   active: boolean = false
-  /** Pairs matched in the current set. */
+  /** Pairs matched in the current round. */
   pairsMatched: number = 0
-  /** Pairs in the current set (0 when no set). */
+  /** Pairs in the current round (0 when no round). */
   pairsTotal: number = 0
   /** Word ids in the left (Hungarian) column, top to bottom. */
   leftIds: string[] = []
@@ -68,20 +73,34 @@ export class WbwPracticeController extends BaseScriptComponent {
   matchedIds: string[] = []
   /** Currently selected card, e.g. "hu:sonka" ("" if none). */
   selected: string = ""
-  /** True when the current set is complete. */
+  /** True when the current round is complete. */
   complete: boolean = false
-  /** Wrong attempts in the current set. */
+  /** Wrong attempts in the current round. */
   wrongAttempts: number = 0
   /** Where the board was placed: "table" or "front". */
   placedAt: string = ""
   /** Table the board was placed above (0 if in front of the user). */
   boardTable: number = 0
+  /** The pool the next round is taken from (the learner's choice; Mixed review by default). */
+  pool: ReviewPool = "mixed"
+  /** The pool the round on the board came from. */
+  roundPool: ReviewPool = "mixed"
+  /** The last pick (counts and reason), null before the first round. */
+  lastPick: RoundPick | null = null
+  /** Words of the current round first saved this visit / before it. */
+  get visitIdsInRound(): string[] { return this.leftIds.filter((id) => this.session.isThisVisit(id)) }
+  get earlierIdsInRound(): string[] { return this.leftIds.filter((id) => !this.session.isThisVisit(id)) }
+  /** The one word shown in the one-word review ("" otherwise). */
+  singleId: string = ""
+  /** Ids in a wrong pair during this round (their match then does not count as a spaced review). */
+  mistakeIds: string[] = []
 
   private session!: WbwSession
   private audio!: WbwAudioController
   private cafe!: WbwCafeBuilder
   private order!: WbwOrderController
   private lastSet: string[] = []
+  private emptyAction: ReviewPool | "" = ""
   private _onCloseRequested: (() => void) | null = null
 
   init(session: WbwSession, audio: WbwAudioController, cafe: WbwCafeBuilder, order: WbwOrderController, onClose: () => void): void {
@@ -93,17 +112,22 @@ export class WbwPracticeController extends BaseScriptComponent {
     this.board.onCardPick.add((p) => this.onPick(p))
     this.board.onNewSet.add(() => this.newSet())
     this.board.onClose.add(() => { if (this._onCloseRequested) this._onCloseRequested() })
+    this.board.onChangePool.add(() => this.toggleChoosing())
+    this.board.onPickPool.add((p) => this.choosePool(p as ReviewPool))
+    this.board.onListen.add(() => this.listenSingle())
+    this.board.onAction.add(() => { if (this.emptyAction) this.choosePool(this.emptyAction) })
   }
 
   setActive(on: boolean): void {
     this.active = on
     if (on) {
       this.place()
-      // 1 Dec: a set left half-done is still there when Practice opens again
-      if (this.canResume()) this.resumeSet()
+      // 1 Dec: a round left half-done is still there when Practice opens again (same words, same places)
+      if (this.canResume()) this.render()
       else this.newSet()
     } else {
       this.board.hide()
+      this.board.choosingPool = false
       if (this.selected) {
         const [side, id] = this.selected.split(":")
         this.board.setSelected(side as "hu" | "en", id, false)
@@ -112,54 +136,115 @@ export class WbwPracticeController extends BaseScriptComponent {
     }
   }
 
-  /** True while a set was started, is not complete, and its words are all still saved. */
+  /** True while a round was started, is not complete, and its words are all still saved. */
   get paused(): boolean { return !this.active && this.canResume() }
 
   private canResume(): boolean {
     return this.pairsTotal > 0 && !this.complete && this.leftIds.length > 0 && this.leftIds.every((id) => this.session.isSaved(id))
   }
 
-  /** Show the paused set again with the pairs already matched. */
-  private resumeSet(): void {
-    const left: PracticeLeft[] = this.leftIds.map((id) => ({id: id, hu: learnableWord(id)!.hu, picture: this.pictureOf(id)}))
-    const right: PracticeRight[] = this.rightIds.map((id) => ({id: id, en: learnableWord(id)!.en}))
-    this.board.showSet(left, right, this.pairsMatched, this.pairsTotal)
-    for (const id of this.matchedIds) this.board.markMatched(id)
-    this.board.setProgress(this.pairsMatched, this.pairsTotal)
-  }
-
-  /** Start a fresh set from saved words (or show the "save more words" state). */
+  /** Start a new round from the chosen pool (or show the one-word / empty state). */
   newSet(): void {
     this.pairsMatched = 0
     this.matchedIds = []
+    this.mistakeIds = []
     this.selected = ""
     this.complete = false
     this.wrongAttempts = 0
-    // 1 Dec: only words the learner saved (this visit or an earlier one, kept in storage); a set can be
-    // smaller than four pairs, and with fewer than two saved words Practice says so
-    const today = this.session.saved.filter((id) => !!learnableWord(id))
-    const earlier: string[] = []
-    const saved = today
-    if (saved.length < MIN_PAIRS) {
-      this.pairsTotal = 0
-      this.leftIds = []
-      this.rightIds = []
-      this.board.showNeedWords(saved.length, MIN_PAIRS)
+    this.singleId = ""
+    this.emptyAction = ""
+    this.board.choosingPool = false
+    this.board.poolNote = ""
+    // only real saved words with a word entry (the demo's street and park samples are never saved records)
+    const records = this.session.records().filter((r) => !!learnableWord(r.id))
+    const pick = pickRound(records, this.pool, this.session.visit, this.session.now(), this.lastSet, this.pairsPerSet)
+    this.lastPick = pick
+    this.roundPool = this.pool
+    this.leftIds = []
+    this.rightIds = []
+    this.pairsTotal = 0
+    if (pick.ids.length === 1) {
+      this.singleId = pick.ids[0]
+      this.session.encounter(this.singleId)
+    } else if (pick.ids.length >= 2) {
+      this.lastSet = pick.ids.slice()
+      // stable positions for the whole round, shuffled so the pairs never line up
+      this.leftIds = shuffle(pick.ids)
+      this.rightIds = shuffle(pick.ids)
+      for (let i = 0; i < 6 && this.rightIds.some((id, k) => id === this.leftIds[k]) && pick.ids.length > 1; i++) {
+        this.rightIds.push(this.rightIds.shift()!)
+      }
+      this.pairsTotal = pick.ids.length
+    }
+    print(`WbwPracticeController: new round (${POOL_LABEL[this.pool]}): ${pick.ids.join(", ") || "none"} — this visit ${pick.visitCount}, earlier ${pick.earlierCount}${pick.reason ? `, ${pick.reason}` : ""}`)
+    this.render()
+  }
+
+  /** Draw the current state (a round keeps its positions and matched pairs). */
+  private render(): void {
+    if (!this.active) return
+    this.board.poolLabel = POOL_LABEL[this.roundPool]
+    this.board.poolId = this.pool
+    const pick = this.lastPick
+    if (this.pairsTotal >= 2) {
+      if (this.complete) {
+        this.board.showComplete(this.pairsTotal)
+        return
+      }
+      const left: PracticeLeft[] = this.leftIds.map((id) => ({id: id, hu: learnableWord(id)!.hu, picture: this.pictureOf(id)}))
+      const right: PracticeRight[] = this.rightIds.map((id) => ({id: id, en: learnableWord(id)!.en}))
+      this.board.showSet(left, right, this.pairsMatched, this.pairsTotal)
+      for (const id of this.matchedIds) this.board.markMatched(id)
+      this.board.setProgress(this.pairsMatched, this.pairsTotal)
+      if (this.selected) {
+        const [side, id] = this.selected.split(":")
+        this.board.setSelected(side, id, true)
+      }
       return
     }
-    // prefer today's words, then words not used in the previous set
-    const fresh = (ids: string[]) => this.shuffle(ids.filter((w) => this.lastSet.indexOf(w) < 0))
-    const old = (ids: string[]) => this.shuffle(ids.filter((w) => this.lastSet.indexOf(w) >= 0))
-    const pick = fresh(today).concat(fresh(earlier), old(today), old(earlier)).slice(0, this.pairsPerSet)
-    this.lastSet = pick
-    this.leftIds = this.shuffle(pick)
-    this.rightIds = this.shuffle(pick)
-    // never show the columns in the same order
-    if (this.rightIds.join() === this.leftIds.join()) this.rightIds.push(this.rightIds.shift()!)
-    this.pairsTotal = pick.length
-    const left: PracticeLeft[] = this.leftIds.map((id) => ({id: id, hu: learnableWord(id)!.hu, picture: this.pictureOf(id)}))
-    const right: PracticeRight[] = this.rightIds.map((id) => ({id: id, en: learnableWord(id)!.en}))
-    this.board.showSet(left, right, 0, this.pairsTotal)
+    if (this.singleId) {
+      const w = learnableWord(this.singleId)!
+      this.board.showSingle(w.hu, w.en, this.pictureOf(this.singleId), "Save one more word to match pairs.")
+      return
+    }
+    // nothing in this pool
+    if (pick && pick.reason === "noEarlier") {
+      this.emptyAction = pick.visitCount > 0 ? "visit" : ""
+      this.board.showEmpty("No earlier saved words yet", "Words you save today are here next time.", this.emptyAction ? "Practise this visit's words" : "")
+    } else if (pick && pick.reason === "noVisit") {
+      this.emptyAction = pick.earlierCount > 0 ? "earlier" : ""
+      this.board.showEmpty("No words saved this visit yet", "Menu → Learn, then Save.", this.emptyAction ? "Practise earlier words" : "")
+    } else {
+      this.emptyAction = ""
+      this.board.showEmpty("No saved words yet", "Menu → Learn, then Save.", "")
+    }
+  }
+
+  // ── the pool control ──
+  private toggleChoosing(): void {
+    this.audio.playSfx("UiClick")
+    this.board.choosingPool = !this.board.choosingPool
+    this.render()
+  }
+
+  /** The learner chose a pool. A round with matched pairs is not reshuffled: the choice applies next round. */
+  choosePool(p: ReviewPool): void {
+    if (p !== "mixed" && p !== "visit" && p !== "earlier") return
+    this.audio.playSfx("UiClick")
+    this.pool = p
+    this.board.choosingPool = false
+    const inProgress = this.pairsTotal >= 2 && !this.complete && this.pairsMatched > 0
+    if (inProgress) {
+      this.board.poolNote = p === this.roundPool ? "" : `Next round: ${POOL_LABEL[p]}`
+      this.render()
+      return
+    }
+    this.newSet()
+  }
+
+  private listenSingle(): void {
+    const w = this.singleId ? learnableWord(this.singleId) : null
+    if (w) this.audio.playVoice(w.audio)
   }
 
   /** Programmatic pick (same as pinching a card) — handy for tests. */
@@ -192,16 +277,25 @@ export class WbwPracticeController extends BaseScriptComponent {
       this.board.setProgress(this.pairsMatched, this.pairsTotal)
       const w = learnableWord(id)!
       this.board.setFeedback(`${w.hu} = ${w.en}`, true)
+      this.session.recordMatch(id, this.mistakeIds.indexOf(id) >= 0)
       this.audio.playSfx("MatchCorrect")
-      this.audio.playVoice(w.audio, () => {
-        if (this.pairsMatched >= this.pairsTotal && this.active && !this.complete) this.completeSet()
-      })
+      this.audio.playVoice(w.audio)
+      if (this.pairsMatched >= this.pairsTotal) {
+        // after the word has been heard; never waits on the clip itself (sound off or a missing clip)
+        const ev = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
+        ev.bind(() => { if (this.pairsMatched >= this.pairsTotal && this.active && !this.complete) this.completeSet() })
+        ev.reset(Math.max(0.6, Math.min(2.5, this.audio.durationOf(w.audio))))
+      }
     } else {
       this.wrongAttempts++
       this.board.setSelected(side, id, false)
       this.board.setSelected(p.side, p.id, false)
+      // calm: a short line, no punishing sound; both words come back sooner
       this.board.setFeedback("Try again", false)
-      this.audio.playSfx("MatchWrong")
+      for (const w of [id, p.id]) {
+        if (this.mistakeIds.indexOf(w) < 0) this.mistakeIds.push(w)
+        this.session.recordMistake(w)
+      }
     }
   }
 
@@ -251,16 +345,5 @@ export class WbwPracticeController extends BaseScriptComponent {
     if (w) return PICTURES[w.picture] ?? null
     const e = earlierWordById(id)
     return e ? WORD_ICONS[e.icon] ?? null : null
-  }
-
-  private shuffle<T>(a: T[]): T[] {
-    const r = a.slice()
-    for (let i = r.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1))
-      const t = r[i]
-      r[i] = r[j]
-      r[j] = t
-    }
-    return r
   }
 }

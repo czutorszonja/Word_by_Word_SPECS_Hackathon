@@ -267,3 +267,42 @@ Given the principles in section 6, the constraints in section 3 and the feedback
 make Word by Word feel like real-life help rather than a game?** Please give a moment-by-moment walkthrough of a
 café visit as it should feel, the list of features to cut, keep and add, and how to show it in a demo under
 3 minutes.
+
+---
+
+## 11. What changed after the second opinion (2 Dec)
+
+The second opinion (ChatGPT) said the help should answer what the person actually wants to say, not walk them
+through a fixed sandwich order. These changes were built on 2 Dec and tried in the preview on the designer's
+laptop. The design brief (`devpost/design-brief.md`) now describes the app this way.
+
+- **Pointing is the same everywhere.** Pointing at a thing shows its word in Learn and in Use it live. The word
+  card has Listen, Save and, for anything you can ask for, **How do I ask?**. It replaced "Use it live →".
+- **One phrase, not a sentence to build.** "How do I ask?" shows one phrase for that item, for example
+  *"Egy tejeskávét kérek."* ("A latte, please."). It works for drinks, pastries, sandwich fillings and the
+  table, with the grammar kept (*uborka → uborkát*). Changing your mind gives *"Inkább egy forró csokit
+  kérek."* The pattern switch and the "Use this word" / "+ és" buttons are gone.
+- **The scripted barista is separate from the help.** He only stands in for a real person. He reacts to what
+  he hears: greeting → your request → here or takeaway → the table → "Jó étvágyat!". A coffee-only order never
+  meets the sandwich questions. **Repeat?** on his subtitle shows *"Elnézést, megismételné?"* and he says his
+  line again.
+- **Help only after a pause, one phrase at a time.** His words show as a subtitle under his face. A reply
+  appears under it only after a 2-second pause, or at once if you already asked how to ask for something.
+- **The microphone only shows "You spoke".** It never pretends to understand, and it never moves the
+  conversation on. In the preview "Said it (demo)" stands in for the barista hearing you.
+- **Sound is optional.** The menu has a sound toggle. Every phrase is shown as text, and nothing waits for a
+  clip.
+- **Practice uses only saved words.** Two to four pairs. With fewer than two saved words it asks you to save
+  another. A half-done set is still there when you come back.
+- **Saved words are kept** in the Lens's persistent storage, so they survive closing and reopening the Lens.
+- **The demo stand-ins are faint and in the corner.** "Menu (demo)" and "Said it (demo)" are one small row in
+  the bottom-left corner, with no mode chip.
+
+**Tests.** New: `DC3_CoffeeOnly` (a latte only, no sandwich questions), `DC4_RepeatAndChange` (sound off,
+Repeat?, a change of mind) and `DC8_SaveForRestart` then `DC9_SavedAfterRestart` (a saved word survives a
+restart; Practice with saved words only). Retired: `TOUR_Story` and the old DC3 / DC4. `DEMO_Video` was
+rewritten for the new story. On 2 Dec DC1–DC4, DC8 and DC9 passed in the preview; DC5–DC7 and `DEMO_Video`
+are still to run.
+
+**Still open.** Whether this now feels like real help rather than a game is for the designer to judge after
+watching the new demo run.

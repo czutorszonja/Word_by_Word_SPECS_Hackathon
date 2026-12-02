@@ -205,10 +205,17 @@ export class WbwMain extends BaseScriptComponent {
     this.setupPanel.onConfirm.add(() => this.confirmSetup())
     // "Use it live →" on a word card: carry the word, then switch mode (the order controller reads it once).
     // The label's "Use this word" / "Add" buttons need no wiring here: order.init() subscribes learn.onUse / onAdd.
+    // "How do I ask?" on a word card: in Use it live the help shows the phrase at once; from Learn it
+    // opens Use it live with that thing (1 Dec: contextual, not a generic hand-off)
     this.learn.onUseLive.add((id) => {
+      if (this.session.mode === "live") {
+        this.order.askFor(id)
+        return
+      }
       this.session.setLiveEntry("card", id)
       this.selectMode("live")
     })
+    this.modeMenu.onSound.add((on) => this.audio.setMuted(!on))
     if (this.suggestion) this.suggestion.onPick.add((o) => this.onSuggestionPick(o))
     // HUD: in Use it live collapse to a small Menu chip (low-left) so it never covers the server or cards
     this.createEvent("UpdateEvent").bind(() => {
@@ -434,7 +441,7 @@ export class WbwMain extends BaseScriptComponent {
     this.audio.playSfx("ToastPop")
     if (this.wordList) this.wordList.hide()
     if (this.languages) this.languages.hide()
-    this.modeMenu.show(this.session.mode, MODE_LABEL[this.session.mode])
+    this.modeMenu.show(this.session.mode, MODE_LABEL[this.session.mode], !this.audio.muted)
     placeFacingUser(this.modeMenu.getSceneObject(), pos)
     this.menuFollowing = false
   }
@@ -512,11 +519,12 @@ export class WbwMain extends BaseScriptComponent {
       // Use it live starts over in its prep state: the phrase helper, until the server notices the learner at the counter
       if (m === "live") this.order.enterPrep()
     }
-    this.learn.setActive(m === "learn")
+    // 1 Dec: pointing reveals a thing's word (with Listen, Save and How do I ask?) in Learn AND in Use it live
+    this.learn.setActive(m === "learn" || m === "live")
     // pointing labels: Learn (select opens the card) and Use it live (phrase buttons); set before the order
     // controller activates, so the live slots it pushes are styled in the new mode
     // none = review: only the street / park words outside answer (label; a pinch says the word)
-    this.learn.setPointMode(m === "learn" ? "learn" : m === "live" ? "live" : m === "none" ? "review" : "off")
+    this.learn.setPointMode(m === "learn" || m === "live" ? "learn" : m === "none" ? "review" : "off")
     this.order.setActive(m === "live")
     this.practice.setActive(m === "practice")
     this.hud.setMode(MODE_LABEL[m])

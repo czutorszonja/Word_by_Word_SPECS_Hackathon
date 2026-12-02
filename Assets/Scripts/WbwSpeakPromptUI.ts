@@ -25,7 +25,7 @@ const ICON_SIZE = 2.2 // Said it icon (cm)
 //    check of the UI font (fallback for HEARD_DONE: "Heard you").
 const SAY_IT = "Listening…"                               // guard, calibrating, listening, candidate
 const HEARD_SPEAKING = "Hearing you…"                     // speech: the learner is talking
-const HEARD_DONE = "Heard you ✓"                          // done: the answer was taken
+const HEARD_DONE = "You spoke"                            // done: the mic heard speech (not understanding)
 const MIC_OFF = "Mic off"                                 // nosignal: no microphone signal
 const NUDGE = "Listening…"                                // nudge: no coaching text any more
 const DETECTION_OFF = "Mic off"                           // off: voice detection is switched off

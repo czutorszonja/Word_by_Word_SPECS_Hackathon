@@ -1,20 +1,21 @@
 // DEMO_Video.ts — LEAF scenario "DEMO_Video". Not a test: plays the demo video's shot list hands-free, the
 // way a person would live through it, at a pace to talk over, in under three minutes (as Small Wins'
 // demo scenario). TOUR_Story stays the end-to-end check; this is the recording.
-// 28 Nov story (after the learner watched the first cut: "I keep looking down… too much talking… it was
-// not obvious the Specs recognised a café… it feels like a game"):
+// 2 Dec story (second opinion: help with what you actually want to say, no fixed sandwich sequence, no
+// sentence building, one phrase at a time, audio optional, the scripted barista separate from the help):
 //   outside   choose the languages, Start; glance at the tram stop: a word saved on an earlier outing
 //   arrive    walk up to the door: "Looks like you're at Kifli Kávézó. Want help ordering?" → Yes
-//   prepare   at the counter, the sentence is built by pointing: the labels name the things; Use this
-//             word (salami), + és (tomato); the card floats above the ingredients, not on the counter
-//   order     look up at the barista: everything sits under his face. His greeting; after a pause ONE
-//             suggestion appears and is said; the prepared sentence is the second reply; the table
-//             number is read by a glance; "Jó étvágyat!" ends it
-//   practice  walk to table 8, sit, Menu → Practice: the words just used are in the set
-//   learn     Menu → Learn at the table: the menu board's coffee line is named and saved
+//   look      at the counter, pointing names things: a cocoa roll is opened, heard and saved; the latte on
+//             the menu board is saved, then "How do I ask?" shows ONE phrase: "Egy tejeskávét kérek."
+//   order     look up at the barista: his greeting as a subtitle under his face, the learner's own phrase
+//             right under it. "Repeat?" → "Elnézést, megismételné?" → he says it again. The latte is asked
+//             for; "here or takeaway?" gets help only after a pause ("Itt eszem."); the table reply fills
+//             in from a glance at table 8's number; "Jó étvágyat!"
+//   practice  walk to table 8, sit, Menu → Practice: a two-pair set of the two words just saved
 //   words     Menu → Words saved → By category → Café, a word plays
 //   languages Menu → Languages: I'm learning Hungarian, and German, Spanish… a pack away
 //   end       stand up, the café
+// The demo stand-ins ("Menu (demo)", "Said it (demo)") are the small faint row in the corner.
 // Run it ALONE from the LEAF panel, Preview large, mouse off the Preview, Preview mic off. It hides the
 // test tool's own overlay and prints "DEMO beat <name> at <s> s" for timing a voice-over.
 // Test-only: camera moves are runtime-only and undone by the Lens reset LEAF performs before each scenario.
@@ -22,7 +23,6 @@ import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {findSceneObjectByName, sleep} from "Leaf.lspkg/Utils/common/Utils"
 import {log, tableCard, waitFor, WbwTester} from "./WbwLeafHelpers"
 import {setTourPace, Tour} from "./StoryTour"
-import {ORDER_DONE} from "../../Scripts/WbwVocab"
 
 const D2R = Math.PI / 180
 /** Seconds of the whole video, as a guard: the beats print their times, the end says if it ran long. */
@@ -86,53 +86,69 @@ export class DEMO_Video extends Scenario {
       await sleep(2600) // "Looks like you're at Kifli Kávézó. Want help ordering?"
       await tour.point("SuggestLiveButton", 1.0)
       await tour.tap("SuggestLiveButton")
-      await waitFor(() => m.currentMode === "live" && o.phraseHelperVisible, "Yes: help with ordering", 5000)
+      await waitFor(() => m.currentMode === "live", "Yes: help with ordering", 5000)
       await tour.unpoint()
       await go(-640, 20, -90, -2, 1.8)  // the door swings open
       await go(-420, 22, -90, -4, 2.4)
       await go(-150, 30, -40, -10, 2.6)
 
-      // ════════ prepare the sentence by pointing ════════
-      this.mark("prepare")
-      await go(0, 0, 0, -26, 2.0)
-      await sleep(900) // the card glides in above the ingredients: "Point at an ingredient…"
-      await tour.point("Learnable_uborka_friss", 1.4) // the labels name the things (silent)
-      await tour.point("Learnable_szalami", 1.0)
-      await waitFor(() => t.hasEnabledInteractable("UseThisWordButton"), "Use this word", 2000)
-      await tour.tap("UseThisWordButton")
-      await tour.unpoint()
+      // ════════ look: pointing names things; save two; How do I ask? ════════
+      this.mark("look")
+      await go(0, 0, 0, -20, 1.8)
+      await tour.glide({look: "Learnable_kakaos_csiga", dPitch: 4}, 1.0)
+      await tour.point("Learnable_kakaos_csiga", 1.4) // the label: kakaós csiga · cocoa roll (silent)
+      await tour.tap("Learnable_kakaos_csiga")
+      await waitFor(() => t.card.isVisible && t.card.currentWordId === "kakaos_csiga", "the cocoa roll's card", 4000)
       await t.waitAudioIdle()
       await sleep(500)
-      await tour.point("Learnable_paradicsom", 0.9)
-      await waitFor(() => t.hasEnabledInteractable("AddWordButton"), "+ és", 2000)
-      await tour.tap("AddWordButton")
+      await tour.tap("WordCardSaveButton")
+      await waitFor(() => t.card.savedShown, "cocoa roll saved")
+      await sleep(700)
       await tour.unpoint()
-      await waitFor(() => o.phraseSlotIds.join(",") === "szalami,paradicsom", "salami and tomato in the sentence")
-      await t.waitAudioIdle(14000)
-      await sleep(900)
+      await tour.tap("WordCardCloseButton")
+      await sleep(300)
+      await tour.glide({look: "Learnable_tejeskave", dPitch: 0}, 1.4) // the menu board above the counter
+      await tour.point("Learnable_tejeskave", 1.2)
+      await tour.tap("Learnable_tejeskave")
+      await waitFor(() => t.card.isVisible && t.card.currentWordId === "tejeskave", "the latte's card", 4000)
+      await t.waitAudioIdle()
+      await tour.tap("WordCardSaveButton")
+      await waitFor(() => t.card.savedShown, "latte saved")
+      await sleep(600)
+      await tour.unpoint()
+      await tour.tap("WordCardAskButton")
+      await waitFor(() => !!o.phrase && o.phrase.id === "ask_tejeskave", "How do I ask? → 'Egy tejeskávét kérek.'", 4000)
+      await sleep(2000)
 
       // ════════ the order: everything under his face ════════
       this.mark("order")
-      // the learner looks at his face; the conversation sits just under it
       const face = o.server.getSceneObject().getTransform().getWorldPosition().add(new vec3(0, o.server.heightCm - 12, 0))
       const lookAtHim = async (secs: number) => { await tour.glide({look: face}, secs) }
       await lookAtHim(1.0)
-      o.serverNotices = true // held back while the sentence was prepared at the counter
-      await waitFor(() => o.orderStep === 1, "the barista notices and greets", 6000)
+      o.serverNotices = true // held back while the learner looked around the counter
+      await waitFor(() => o.lastServerLineId === "mit_ker", "the barista notices and greets", 6000)
       o.serverNotices = false
-      // nothing shows after his question; the learner hesitates and ONE suggestion appears
-      await waitFor(() => o.hesitating, "a silent moment after his question", 10000)
-      await t.waitForUserTurn(1)
-      await sleep(2400) // the one suggestion, readable before it is said
-      await tour.sayIt(1) // said straight away (Said it stands in for the voice)
-      await t.waitForUserTurn(2)
-      await sleep(1600) // his question gives way to the learner's own sentence
-      await tour.sayIt(2)
+      await waitFor(() => !!o.phrase && o.phrase.id === "ask_tejeskave" && o.waitingFor === "user", "the learner's own phrase under his greeting", 8000)
+      await sleep(1600)
+      // didn't catch it: Repeat?
+      await tour.tap("CaptionRepeatButton")
+      await waitFor(() => !!o.phrase && o.phrase.id === "repeat", "'Elnézést, megismételné?'", 3000)
+      await sleep(1800)
+      await t.sayIt()
+      await waitFor(() => o.barista.repeats === 1 && o.lastServerLineId === "mit_ker" && o.waitingFor === "user", "he says it again", 8000)
+      await waitFor(() => !!o.phrase && o.phrase.id === "ask_tejeskave", "the latte phrase again", 3000)
+      await sleep(1400)
+      await t.sayIt()
+      // here or takeaway: help only after a pause
+      await waitFor(() => o.lastServerLineId === "itt_vagy_elvitel" && o.waitingFor === "user", "'Itt fogyasztja vagy elvitelre?'", 10000)
+      await waitFor(() => !!o.phrase && o.phrase.id === "itt_eszem", "after a pause: 'Itt eszem.'", 8000)
+      await sleep(1600)
+      await t.sayIt()
 
       // ════════ the table number, read by a glance ════════
       this.mark("table")
-      await waitFor(() => o.orderStep === 3 && o.waitingFor === "table", "'Hányas asztalnál ül?'", 15000)
-      await sleep(1600) // "A … asztalnál ülök." waits with its blank
+      await waitFor(() => o.lastServerLineId === "hanyas_asztal" && o.waitingFor !== "server", "'Hányas asztalnál ül?'", 12000)
+      await sleep(1200)
       const lookSec = o.tableLookSec
       o.tableLookSec = 60 // the turn sweeps past other tables; read only once the head rests on 8
       await go(0, 0, 180, -8, 2.0, "left")
@@ -145,18 +161,12 @@ export class DEMO_Video extends Scenario {
         await tour.tap("TableNumberButton_8")
         await waitFor(() => tableCard(8).popupText === "8 = nyolc", "table 8 read", 3000)
       }
-      await sleep(1300)
+      await sleep(1000)
       await lookAtHim(2.2)
-      await t.waitForUserTurn(3, 10000)
-      await sleep(1200)
-      // the reply is picked by pointing, head still on him (nobody looks down to order any more)
-      await tour.point("PhraseCard_nyolcas_asztal", 0.6)
-      await tour.tap("PhraseCard_nyolcas_asztal")
-      await tour.unpoint()
-      await waitFor(() => a.lastVoiceKey === "p_nyolcas_asztal", "the reply plays")
-      await t.waitAudioIdle()
-      await tour.sayIt(3)
-      await waitFor(() => o.orderStep === ORDER_DONE, "'Jó étvágyat!' ends the order", 12000)
+      await waitFor(() => !!o.phrase && o.phrase.id === "nyolcas_asztal", "the table reply, filled in", 6000)
+      await sleep(1400)
+      await t.sayIt()
+      await waitFor(() => o.waitingFor === "done", "'Jó étvágyat!' ends it", 12000)
       await sleep(1600)
 
       // ════════ practice at table 8 ════════
@@ -177,8 +187,8 @@ export class DEMO_Video extends Scenario {
       await sleep(900)
       await tour.tap("ModePracticeButton")
       const p = t.practice
-      await waitFor(() => p.active && t.board.state === "board" && p.pairsTotal === 4, "the practice board", 5000)
-      log(`demo: practice set ${p.leftIds.join(",")} (kept from the order: ${o.keptFromOrder.join(",")})`)
+      await waitFor(() => p.active && t.board.state === "board" && p.pairsTotal === 2, "a two-pair set of the words just saved", 5000)
+      log(`demo: practice set ${p.leftIds.join(",")}`)
       await sleep(1500)
       let matched = 0
       for (const id of p.leftIds.slice()) {
@@ -195,25 +205,6 @@ export class DEMO_Video extends Scenario {
       await tour.tap("PracticeDoneButton") // done: the board closes (else it would stay over the table)
       await sleep(500)
 
-      // ════════ learn: a word from where you sit ════════
-      this.mark("learn")
-      await tour.tap("MenuButton")
-      await sleep(800)
-      await tour.tap("ModeLearnButton")
-      await waitFor(() => m.currentMode === "learn", "Learn from the menu")
-      await tour.glide({look: "Learnable_tejeskave", dPitch: 0}, 1.8, "inOut") // the menu board over the counter
-      await tour.point("Learnable_tejeskave", 1.6) // its name: tejeskávé / coffee with milk (silent)
-      await tour.tap("Learnable_tejeskave")
-      await waitFor(() => t.card.isVisible && t.card.currentWordId === "tejeskave", "the word card", 4000)
-      await t.waitAudioIdle()
-      await sleep(600)
-      await tour.tap("WordCardSaveButton")
-      await waitFor(() => t.card.savedShown, "saved")
-      await sleep(900)
-      await tour.unpoint()
-      await tour.tap("WordCardCloseButton")
-      await sleep(500)
-
       // ════════ the saved words ════════
       this.mark("words")
       await tour.tap("MenuButton")
@@ -225,7 +216,7 @@ export class DEMO_Video extends Scenario {
       await sleep(1000)
       await tour.tap("WordsCategory_Café")
       await sleep(700)
-      await tour.tap("WordTile_szalami")
+      await tour.tap("WordTile_tejeskave")
       await t.waitAudioIdle()
       await sleep(900)
       await tour.tap("WordsCloseButton")

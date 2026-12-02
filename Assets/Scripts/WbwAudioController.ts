@@ -127,6 +127,15 @@ export class WbwAudioController extends BaseScriptComponent {
     if (this.voice.isPlaying()) this.voice.stop(false)
     this.pendingDone = onDone ?? null
     const myToken = this.token
+    if (this.muted) {
+      // silent: finish after the clip's length, as if it had played
+      const evm = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
+      evm.bind(() => {
+        if (myToken === this.token && this.pendingDone) this.voiceFinished()
+      })
+      evm.reset(Math.max(0.3, this.durationOf(key)))
+      return
+    }
     this.voice.audioTrack = track
     this.voice.volume = this.voiceVolume
     this.voice.play(1)
@@ -136,6 +145,16 @@ export class WbwAudioController extends BaseScriptComponent {
       if (myToken === this.token && this.pendingDone) this.voiceFinished()
     })
     ev.reset(Math.max(0.6, this.voice.duration + 0.5))
+  }
+
+  /** Sound off: nothing plays, but every clip still "takes" its length, so callbacks and timing stay the same. */
+  muted: boolean = false
+  setMuted(on: boolean): void {
+    this.muted = on
+    if (on) {
+      if (this.voice && this.voice.isPlaying()) this.voice.stop(false)
+      for (const a of this.sfx) if (a.isPlaying()) a.stop(false)
+    }
   }
 
   stopVoice(): void {
@@ -148,7 +167,7 @@ export class WbwAudioController extends BaseScriptComponent {
     this.sfxPlayCount++
     const track = AUDIO[key]
     this.lastSfxKey = key
-    if (!track) return
+    if (!track || this.muted) return
     const a = this.sfx[this.sfxIdx]
     this.sfxIdx = (this.sfxIdx + 1) % this.sfx.length
     if (a.isPlaying()) a.stop(false)

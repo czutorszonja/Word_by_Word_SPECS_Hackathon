@@ -60,37 +60,48 @@ doubles as a quick review.
 - **Point** at something and its name appears beside it, silently: the word you are learning, large, and
   its meaning in your language under it.
 - **Pinch** and a calm word card opens with the word and its meaning, and plays the pronunciation.
-  **Listen** replays it, **Save** keeps it, **Use it live →** takes it to the counter.
+  **Listen** replays it, **Save** keeps it, and for anything you can order (a coffee, a pastry, a sandwich
+  filling, the table) **How do I ask?** shows the one phrase to ask for it.
+- Pointing works the same way in Use it live, so you can look something up mid-conversation.
 - The demo has 36 café words: ingredients on the sandwich counter, pastries, drinks, the menu board,
   the door's *NYITVA / ZÁRVA* (open / closed) sign and more, all voiced by a Hungarian neural voice.
 
-### Use it live: real-life conversation help
-Use it live does not order for you. You order out loud, from a real person; the glasses only help.
+### Use it live: help with what you actually want to say
+Use it live does not order for you and does not follow a script. You talk to a real person; the glasses
+help with the one thing you need next.
 
-1. **Prepare your sentence** while you queue. Point at ingredients and tap **Use this word** to build one
-   reusable sentence: *"Kérek szalámit és paradicsomot a szendvicsembe."* ("I'd like salami and tomato in
-   my sandwich."). One tap switches to leaving something out: *"Savanyú uborka nélkül, kérem."*
-   **Listen** plays it.
-2. **Walk up to the counter.** When you face the barista he greets you. His words appear as a subtitle,
-   in his language with yours underneath.
-3. **"You could say".** Each reply is offered as a suggestion you can hear first, then say yourself. The
-   microphone notices when you have spoken (in the preview, a **Said it** button stands in).
-4. **Your table number.** When he asks *"Hányas asztalnál ül?"*, the reply *"A … asztalnál ülök."* waits
-   with a gap. Glance at your table's number and the glasses read it (*8 = nyolc*) and complete the
-   sentence.
+- **Ask for what you want.** Point at the latte on the menu board and tap **How do I ask?**: one phrase
+  appears, *"Egy tejeskávét kérek."* ("A latte, please."). It works for every drink, pastry and sandwich
+  filling, using the language's grammar (*uborka → uborkát*). Changed your mind? Ask for something else
+  and the phrase becomes *"Inkább egy forró csokit kérek."* ("Actually, a hot chocolate.")
+- **Understand what you're asked.** When the person speaks, their words appear as a subtitle just below
+  their face, with the meaning underneath, so you never look away from them.
+- **Help only when you need it.** If you hesitate after a question, one reply appears under the subtitle
+  ("You could say"). If you answer by yourself, nothing appears.
+- **Didn't catch it?** **Repeat?** on the subtitle shows how to ask them to say it again: *"Elnézést,
+  megismételné?"*
+- **Your table number.** When asked *"Hányas asztalnál ül?"*, glance at your table's number and the reply
+  fills in (*"A nyolcas asztalnál ülök."*).
+- **One phrase at a time**, the person's face clear above it. Sound is optional: the menu's sound toggle
+  turns it off and everything still works as text.
+
+The microphone only shows that you spoke; it never pretends to understand you. In the preview the barista
+is a scripted stand-in, kept separate from the help, and a small faint **Said it (demo)** in the corner
+stands in for him hearing you.
 
 ![The barista's line as a subtitle: "Jó napot! Mit kér?"](docs/readme/use-it-live-subtitle.jpg)
 
 ### Practice
-At your table, open the menu and choose **Practice**: four words with pictures and their four meanings,
-shuffled. Match the pairs; each correct match plays the word. Today's words come first,
-and words from earlier outings fill up the set.
+Optional, whenever you like: open the menu and choose **Practice**. It uses only words you saved, two to
+four pairs with pictures and their meanings, shuffled. Match the pairs; each correct match plays the word.
+Leave halfway and the set is still there when you come back.
 
 ![The matching board at the table](docs/readme/practice-matching.jpg)
 
 ### Saved words
 One step at a time: first choose how to look at them (**By category**, **By date added**, **A to Z**),
-then the category or time range, then the words. Tap any word to hear it.
+then the category or time range, then the words. Tap any word to hear it. Saved words are kept when you
+close and reopen the Lens.
 
 ### Languages
 The menu's **Languages** shows the pair you chose, *I speak* and *I'm learning*, and lets you pick
@@ -99,7 +110,8 @@ other languages are listed and say they are not in this demo, rather than preten
 
 ### The menu
 On Specs, raising an open hand opens the menu next to your palm: Learn, Practice, Use it live, Words
-saved and Languages. In the preview a small **✋ Menu (demo)** button stands in for the gesture.
+saved, Languages and a sound toggle. In the preview a small, faint **Menu (demo)** in the corner of the
+view stands in for the gesture.
 
 ---
 
@@ -135,7 +147,8 @@ not do.
 | Area | Files |
 |---|---|
 | Orchestration | `WbwMain.ts` (start-up, arrival, menu, mode switching), `WbwSession.ts` (saved words, mode) |
-| Modes | `WbwLearnController.ts`, `WbwOrderController.ts` (Use it live), `WbwPracticeController.ts` |
+| Modes | `WbwLearnController.ts`, `WbwOrderController.ts` (Use it live: the help), `WbwPracticeController.ts` |
+| Asking | `WbwAskModel.ts` ("How do I ask?", repeat, the replies), `WbwDemoBarista.ts` (the scripted stand-in barista, separate from the help) |
 | Pointing | `WbwPointing.ts` (the single hover arbiter, pointer reach), `WbwNameLabelUI.ts` (labels beside objects) |
 | Sentences | `WbwPhraseHelperModel.ts` (the demo language's grammar, e.g. Hungarian *uborka → uborkát*, "és", "nélkül"), `WbwPhraseHelperUI.ts`, `WbwPhraseChoicesUI.ts` |
 | Views | `WbwWordCardUI.ts`, `WbwWordListUI.ts`, `WbwLanguagesUI.ts`, `WbwSetupPanelUI.ts`, `WbwPracticeBoardUI.ts`, `WbwHudUI.ts`, `WbwModeMenuUI.ts`, `WbwSuggestionUI.ts`, `WbwSpeakPromptUI.ts`, `WbwServerCaptionUI.ts`, `WbwSharedUI.ts` (type scale, panels, buttons) |
@@ -161,21 +174,21 @@ brief:
 |---|---|
 | `DC1_ModeMenu` | menu, mode switching, saved words kept, the step-by-step saved-words viewer, Languages |
 | `DC2_Learn` | brackets, silent hover labels, word card, listen, save |
-| `DC3_OrderingAtCounter` | preparing the sentence, the barista noticing you, every reply up to the table question |
-| `DC4_TableNumber` | reading a table number by looking, the matching reply, the end of the conversation |
-| `DC5_Practice` | the matching game at a table |
+| `DC3_CoffeeOnly` | a coffee-only order: How do I ask? for a latte, help after a pause, the table, no sandwich questions |
+| `DC4_RepeatAndChange` | sound off; Repeat? and the barista repeating; changing an espresso to a hot chocolate |
+| `DC5_Practice` | Practice at a table with saved words |
 | `DC6_Entrance` | arrival outside, the door, NYITVA / ZÁRVA |
 | `DC7_OutsideWords` | street and park words outside, pointer reach |
-| `TOUR_Story` | the whole story as one end-to-end check, from arrival to practice |
+| `DC8_SaveForRestart` then `DC9_SavedAfterRestart` | a saved word survives the Lens restarting; Practice with only saved words, two pairs, progress kept |
 | `DEMO_Video` | not a test: the demo video's shot list played hands-free in under three minutes (see below) |
 | `SHOTS_*` | scripted camera tours used for the screenshots |
 
 ### Recording the demo
 
 `DEMO_Video` plays the whole visit like a person doing it, at a pace to talk over: the setup outside, the
-street words, walking in, learning and saving words at the counter, ordering from the barista with the
-prepared sentence, reading the table number, practising at the table, the saved words and the language
-settings. Run it alone from the LEAF panel with the Preview large and the mouse off the Preview; it hides
+street words, the offer at the door, saving two words and asking how to ask for a latte, the barista's
+greeting, asking him to repeat, the order with help only after a pause, reading the table number,
+practising the two saved words at the table, the saved words and the language settings. Run it alone from the LEAF panel with the Preview large and the mouse off the Preview; it hides
 the test tool's own overlay and prints `DEMO beat <name> at <seconds>` for each shot, so a voice-over can
 be timed to the log.
 

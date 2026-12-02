@@ -28,8 +28,8 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    readDistanceCm: false
     showEnglish: false
-    viewDistanceCm: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -39,7 +39,7 @@
   Attachments:
     []
   DefaultScriptInputs:
-    - viewDistanceCm: !<float> 150.000000
+    - readDistanceCm: !<float> 80.000000
       showEnglish: true
   ScriptTypes:
     -
@@ -48,6 +48,6 @@
     - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">WbwServerCaptionUI – server speech caption (HU + EN)</span>"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
-    - '// @input float viewDistanceCm = 150 {"hint":"Viewing distance the text is sized for (cm) — the server is ~150 cm away", "widget":"slider", "min":80, "max":250, "step":5}'
+    - '// @input float readDistanceCm = 80 {"hint":"Distance the text is sized for (cm): the conversation strip sits about this far away", "widget":"slider", "min":50, "max":250, "step":5}'
     - '// @input bool showEnglish = true {"hint":"Show the English translation under the Hungarian line"}'
     - '// @ui {"widget":"group_end"}'

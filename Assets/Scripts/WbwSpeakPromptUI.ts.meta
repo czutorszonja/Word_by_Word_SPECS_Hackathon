@@ -30,6 +30,7 @@
   ScriptInputsHidden:
     micPulse: false
     readDistanceCm: false
+    saidItInStrip: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -40,6 +41,7 @@
     []
   DefaultScriptInputs:
     - readDistanceCm: !<float> 80.000000
+      saidItInStrip: false
       micPulse: 0.450000
   ScriptTypes:
     -
@@ -49,5 +51,6 @@
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
     - "// @input float readDistanceCm = 80 {\"hint\":\"Distance the strip's text is sized for (cm): the bottom of the conversation strip, about this far away\", \"widget\":\"slider\", \"min\":50, \"max\":140, \"step\":5}"
+    - "// @input bool saidItInStrip {\"hint\":\"Put the Said it button in this strip (the old layout). Off = it is the 'Said it (demo)' button in the corner, next to Menu (demo)\"}"
     - "// @input float micPulse = 0.45 {\"hint\":\"How much the mic dot grows with the learner's voice level (0 = it only brightens)\", \"widget\":\"slider\", \"min\":0, \"max\":0.8, \"step\":0.05}"
     - '// @ui {"widget":"group_end"}'

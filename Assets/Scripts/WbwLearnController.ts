@@ -20,6 +20,7 @@ import {WbwWordCardUI} from "./WbwWordCardUI"
 import {markerTint, NameLabelLiveState, WbwNameLabelUI} from "./WbwNameLabelUI"
 import {WbwHoverArbiter, extendPointerReach} from "./WbwPointing"
 import {canUseInPhrase, MAX_SLOTS} from "./WbwPhraseHelperModel"
+import {canAsk} from "./WbwAskModel"
 import {WbwAudioController} from "./WbwAudioController"
 import {WbwHudUI} from "./WbwHudUI"
 import {Learnable} from "./WbwCafeBuilder"
@@ -342,7 +343,8 @@ export class WbwLearnController extends BaseScriptComponent {
     }
     // a word from an earlier outing (outside) is saved already and is not part of ordering: no Use it live link
     const earlier = !!earlierWordById(w.id)
-    this.wordCard.show({id: w.id, hu: w.hu, en: w.en, saved: earlier || this.session.isSaved(w.id), live: !earlier})
+    // "How do I ask?" only for things you can ask for (coffee, pastries, sandwich fillings, the table…)
+    this.wordCard.show({id: w.id, hu: w.hu, en: w.en, saved: earlier || this.session.isSaved(w.id), live: !earlier && canAsk(w.id)})
     this.activeCardWordId = w.id
     this.activeCardWord = w.hu
     this.cardPlayCount = 0
@@ -417,7 +419,7 @@ export class WbwLearnController extends BaseScriptComponent {
     if (wasOpen && this.nameLabel) this.nameLabel.refresh({card: null})
   }
 
-  /** "Use it live" on the card: close it and hand the word to WbwMain, which switches the mode. */
+  /** "How do I ask?" on the card: close it and hand the word to WbwMain (the help shows how to ask for it). */
   private useLiveFromCard(): void {
     const id = this.activeCardWordId
     this.closeCard()

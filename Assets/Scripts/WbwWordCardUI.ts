@@ -29,7 +29,8 @@ const LISTEN_LABEL = "Listen"
 const PLAYING_LABEL = "Playing…"
 const SAVE_LABEL = "Save"
 const SAVED_LABEL = "Saved ✓"
-const USE_LIVE_LABEL = "Use it live →"
+/** 1 Dec: the contextual "How do I ask for this?" replaces the generic "Use it live →" hand-off. */
+const USE_LIVE_LABEL = "How do I ask?"
 
 export interface WordCardData {
   id: string
@@ -128,7 +129,7 @@ export class WbwWordCardUI extends BaseScriptComponent {
       if (!this.savedShown) this._onSave.invoke()
     }, {icon: data.saved ? ICON_CHECK : ICON_SAVE, labelColor: data.saved ? GREEN : TEXT_LIGHT, primary: !data.saved, column: true, iconSize: ICON_SIZE})
     // the way into Use it live wears that mode's tone, so the link names where it leads
-    if (withLive) button(row, "WordCardUseLiveButton", liveW, btnH, USE_LIVE_LABEL, d, () => this._onUseLive.invoke(), {icon: ICON_LIVE, column: true, iconSize: ICON_SIZE, tone: TONE_LIVE})
+    if (withLive) button(row, "WordCardAskButton", liveW, btnH, USE_LIVE_LABEL, d, () => this._onUseLive.invoke(), {icon: ICON_LIVE, column: true, iconSize: ICON_SIZE, tone: TONE_LIVE})
     this.cardSize = new vec2(W, H)
     this.playing = ""
     this.statusText = LISTEN_LABEL

@@ -10,13 +10,14 @@
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {Button} from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
-import {button, flexBox, lineHeightCm, panel, retire, text, TEXT_SOFT, useTone, Tone, TONE_LEARN, TONE_LIVE, TONE_PRACTICE} from "./WbwSharedUI"
+import {button, flexBox, lineHeightCm, panel, retire, setToggleLater, text, TEXT_SOFT, useTone, Tone, TONE_LEARN, TONE_LIVE, TONE_PRACTICE} from "./WbwSharedUI"
 
 const ICON_LEARN = requireAsset("../Icons/school.png") as Texture
 const ICON_PRACTICE = requireAsset("../Icons/extension.png") as Texture
 const ICON_LIVE = requireAsset("../Icons/local_cafe.png") as Texture
 const ICON_CLOSE = requireAsset("../Icons/close.png") as Texture
 const ICON_WORDS = requireAsset("../Icons/bookmark_add.png") as Texture
+const ICON_SOUND = requireAsset("../Icons/volume_up.png") as Texture
 const ICON_LANGUAGES = requireAsset("../Icons/translate.png") as Texture // Material "translate"
 
 const MODE_NAMES: {[m: string]: string} = {learn: "Learn", practice: "Practice", live: "Use it live"}
@@ -43,6 +44,11 @@ export class WbwModeMenuUI extends BaseScriptComponent {
   private hoverCount = 0
   private _onPick = new Event<string>()
   private _onWords = new Event<void>()
+  private _onSound = new Event<boolean>()
+  /** The sound toggle changed (arg: sound on). */
+  get onSound(): PublicApi<boolean> { return this._onSound.publicApi() }
+  /** The sound toggle's state as last shown. */
+  soundOn: boolean = true
   private _onLanguages = new Event<void>()
   private _onClose = new Event<void>()
   get onPick(): PublicApi<string> { return this._onPick.publicApi() }
@@ -56,7 +62,7 @@ export class WbwModeMenuUI extends BaseScriptComponent {
   get hovered(): boolean { return this.hoverCount > 0 }
 
   /** `activeMode` "learn" | "practice" | "live" | "none"; `activeLabel` its display name. */
-  show(activeMode: string, activeLabel: string): void {
+  show(activeMode: string, activeLabel: string, soundOn: boolean = true): void {
     this.hide()
     const d = this.viewDistanceCm
     const pad = 1.4, gap = 1.2, tileH = 4.4, closeS = 3.4
@@ -73,9 +79,19 @@ export class WbwModeMenuUI extends BaseScriptComponent {
     this.root = p.root
     // header: which mode is on now (named, never colour alone), and close
     const head = flexBox(p.content, "Header", "row", inner, headH, {gap: 1, justify: FlexJustify.SpaceBetween, align: FlexAlign.Center})
-    const col = flexBox(head, "Current", "column", inner - closeS - 1, headH, {gap: 0, justify: FlexJustify.Center, align: FlexAlign.Start})
-    text(col, "CurrentCaption", "Current mode", "Caption", d, {w: inner - closeS - 1, h: capH, align: "left", color: TEXT_SOFT})
-    this.activeText = text(col, "ActiveLabel", activeLabel === "—" ? "None yet" : activeLabel, "Headline2", d, {w: inner - closeS - 1, h: nameH, align: "left"})
+    const colW = inner - 2 * closeS - 2
+    const col = flexBox(head, "Current", "column", colW, headH, {gap: 0, justify: FlexJustify.Center, align: FlexAlign.Start})
+    text(col, "CurrentCaption", "Current mode", "Caption", d, {w: colW, h: capH, align: "left", color: TEXT_SOFT})
+    this.activeText = text(col, "ActiveLabel", activeLabel === "—" ? "None yet" : activeLabel, "Headline2", d, {w: colW, h: nameH, align: "left"})
+    // sound is optional (1 Dec): on = toggled; muting never stops the help from working
+    this.soundOn = soundOn
+    const snd = button(head, "SoundToggleButton", closeS, closeS, "", d, () => {
+      this.soundOn = !this.soundOn
+      setToggleLater(snd.btn, this.soundOn, this)
+      this._onSound.invoke(this.soundOn)
+    }, {icon: ICON_SOUND, iconSize: 1.9, toggle: true})
+    snd.btn.isOn = soundOn
+    this.track(snd.btn)
     this.track(button(head, "ModeMenuCloseButton", closeS, closeS, "", d, () => this._onClose.invoke(), {icon: ICON_CLOSE, iconSize: 1.9}).btn)
     // each mode button wears its own mode colour, so the colours become learnable
     const entries: [string, string, string, Texture, Tone][] = [

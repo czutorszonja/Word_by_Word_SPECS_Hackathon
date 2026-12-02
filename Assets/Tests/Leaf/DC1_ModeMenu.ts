@@ -61,12 +61,11 @@ export class DC1_ModeMenu extends Scenario {
       await t.tap("ModeUseLiveButton")
       await waitFor(() => m.currentMode === "live", "mode = live")
       expect(t.order.active, "order controller active").toBe(true)
-      await waitFor(() => t.order.waitingFor === "ready" && t.order.phraseHelperVisible, "Use it live opens with the phrase helper; the server waits")
-      expect(t.order.orderStep, "nothing is ordered before Ready to order").toBe(0)
-      expect(t.order.phraseSlotIds.length, "a saved word never fills the phrase").toBe(0) // olives were saved, not carried
-      expect(t.order.phraseHu, "empty phrase").toBe("Kérek … a szendvicsembe.")
+      await waitFor(() => t.order.waitingFor === "ready", "Use it live opens quietly; the person has not noticed the learner yet")
+      expect(t.order.phrase === null, "nothing is shown before anyone speaks or the learner asks (1 Dec)").toBe(true)
+      expect(findEnabled("PhraseHelper") === undefined, "no sentence-building panel").toBe(true)
       await t.startOrdering()
-      expect(t.order.orderStep, "Ready to order starts the scripted order at step 1").toBe(1)
+      expect(t.order.lastServerLine, "facing the person starts his greeting").toBe("Jó napot! Mit kér?")
       await waitFor(() => textOf("ModeLabel") === "Mode: Use it live", "HUD shows 'Mode: Use it live'")
       expect(m.savedCount, "saved words kept after switching to Use it live").toBe(1)
 

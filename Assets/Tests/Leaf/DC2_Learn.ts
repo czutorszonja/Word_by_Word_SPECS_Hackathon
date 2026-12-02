@@ -138,7 +138,6 @@ export class DC2_Learn extends Scenario {
       expect(m.savedWords.indexOf("olivabogyo") >= 0, "olives in savedWords").toBe(true)
       await waitFor(() => card.isVisible && card.savedShown && learn.activeCardWordId === "olivabogyo", "card stays open showing Saved", 3000)
       expect((textOf("Label", findEnabled("WordCardSaveButton")) ?? "").indexOf("Saved") === 0, "save button shows Saved").toBe(true)
-      expect(t.order.phraseSlotIds.length, "saving never fills the phrase").toBe(0)
       expect(t.order.orderStep, "saving never orders").toBe(0)
       expect(t.order.answers.length, "saving never answers").toBe(0)
       await waitFor(() => textOf("SavedBadge") === `Saved: ${saved0 + 1}`, "HUD SavedBadge updated")

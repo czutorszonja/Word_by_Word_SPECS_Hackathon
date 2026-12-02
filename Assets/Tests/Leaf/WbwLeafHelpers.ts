@@ -125,8 +125,11 @@ export class WbwTester {
   private disabledTracking: DeviceTracking | null = null
   private mice: Interactor[] = []
 
-  constructor() {
+  /** `keepSaved`: keep the saved words from storage (the restart check); otherwise every scenario starts
+   *  with none (1 Dec: saved words survive reopening the Lens, so a run would see the last run's words). */
+  constructor(opts?: {keepSaved?: boolean}) {
     this.main = getMain()
+    if (!opts || !opts.keepSaved) this.main.getSession().clearSaved()
     this.interactor = new DefaultLeafInteractor("WbwLeafInteractor")
     this.pointer = new WbwPointer("WbwLeafPointer")
     this.quietMouse()
@@ -363,44 +366,47 @@ export class WbwTester {
     await waitFor(() => !this.card.isVisible, "word card closed")
   }
 
-  /** Use it live: wait until the server has finished `step` and the answer surface is up
-   *  (phrase cards, or the phrase helper at step 2). */
-  async waitForUserTurn(step: number, timeoutMs: number = 25000): Promise<void> {
-    await waitFor(() => this.order.orderStep === step && this.order.waitingFor === "user" && (this.phrases.isVisible || this.order.phraseHelperVisible),
-      `order step ${step} waiting for the user (got step ${this.order.orderStep}, waitingFor '${this.order.waitingFor}')`, timeoutMs)
+  /** Use it live: wait until the person has said `lineId` and its line has ended. */
+  async waitForLine(lineId: string, timeoutMs: number = 15000): Promise<void> {
+    await waitFor(() => this.order.lastServerLineId === lineId && this.order.waitingFor !== "server",
+      `the person said '${lineId}' (got '${this.order.lastServerLineId}', waitingFor '${this.order.waitingFor}')`, timeoutMs)
   }
 
-  /** Use it live: the learner faces the server at the counter and he notices them; his greeting has
-   *  started (step 1). There is no Ready to order button (26 Nov). */
+  /** Use it live: wait until the one phrase shown is `phraseId`. */
+  async waitForPhrase(phraseId: string, timeoutMs: number = 8000): Promise<void> {
+    await waitFor(() => !!this.order.phrase && this.order.phrase.id === phraseId,
+      `phrase '${phraseId}' shown (got '${this.order.phrase ? this.order.phrase.id : "none"}')`, timeoutMs)
+  }
+
+  /** Use it live: the learner faces the person at the counter and he notices them: "Jó napot! Mit kér?". */
   async startOrdering(): Promise<void> {
-    await waitFor(() => this.order.active && this.order.waitingFor === "ready" && this.order.phraseHelperVisible,
-      "Use it live prep state (the server has not noticed the learner yet)", 6000)
-    if (this.order.orderStep !== 0) throw new Error(`prep must keep orderStep 0, got ${this.order.orderStep}`)
+    await waitFor(() => this.order.active && this.order.waitingFor === "ready", "Use it live: the person has not noticed the learner yet", 6000)
     const eye = this.camPos()
     const server = this.order.server.getSceneObject().getTransform().getWorldPosition()
     await this.setHead(eye, this.yawToward(eye, server), -12)
     this.order.serverNotices = true
-    await waitFor(() => this.order.orderStep === 1 && this.order.waitingFor !== "ready", "facing the server at the counter starts his greeting (step 1)", 6000)
+    await waitFor(() => this.order.lastServerLineId === "mit_ker", "facing the person at the counter starts his greeting", 6000)
     this.order.serverNotices = false // a later prep (menu → Use it live again) waits for the scenario again
   }
 
-  /** Answer the open speak turn with the Said it button (the Preview stand-in for speaking). */
+  /** "Said it (demo)": the preview's stand-in for the person hearing the phrase shown. */
   async sayIt(): Promise<void> {
     this.quietMic()
-    const step = this.order.orderStep, n = this.order.answers.length
-    await waitFor(() => this.order.waitingForSpeech && this.hasEnabledInteractable("SaidItButton"), `step ${step} waits for the learner to say it`, 12000)
+    const n = this.order.answers.length
+    const id = this.order.phrase ? this.order.phrase.id : "?"
+    await waitFor(() => this.order.saidItDue && this.hasEnabledInteractable("SaidItButton"), `'${id}' can be said (Said it (demo) in the corner)`, 12000)
     await this.tap("SaidItButton")
-    await waitFor(() => !this.order.waitingForSpeech && this.order.answers.length === n + 1, `step ${step}: Said it accepted`, 4000)
+    await waitFor(() => this.order.answers.length === n + 1, `'${id}' heard by the demo person`, 4000)
   }
 
-  /** Use it live: point at an ingredient and press Use this word (or "+ és" when add = true). */
-  async useWord(id: string, add: boolean = false): Promise<void> {
-    const btn = add ? "AddWordButton" : "UseThisWordButton"
-    await this.pointHold(id)
-    await waitFor(() => this.hasEnabledInteractable(btn), `${btn} for ${id}`, 2000)
-    await this.tap(btn)
-    await waitFor(() => this.order.phraseSlotIds.indexOf(id) >= 0, `${id} in the phrase`, 2000)
-    await this.pointRelease()
+  /** "How do I ask?": select a thing, press the card's How do I ask?, wait for its phrase. */
+  async askFor(id: string): Promise<void> {
+    await this.tap(`Learnable_${id}`)
+    await waitFor(() => this.card.isVisible && this.card.currentWordId === id, `word card for '${id}'`)
+    await waitFor(() => this.hasEnabledInteractable("WordCardAskButton"), `How do I ask? on '${id}'`, 3000)
+    await this.tap("WordCardAskButton")
+    await waitFor(() => !!this.order.phrase && (this.order.phrase.id === `ask_${id}` || this.order.phrase.id === `change_${id}`),
+      `the phrase to ask for '${id}'`, 5000)
   }
 
   /** Wait until no Lens sound plays. voicePlayCount grows once per clip PART, so compare it only after this. */

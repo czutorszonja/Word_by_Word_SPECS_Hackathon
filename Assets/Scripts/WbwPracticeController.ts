@@ -17,6 +17,9 @@ import {WORD_ICONS} from "./WbwWordIcons"
 import {camLookFlat, camPos, flat, horizDist, inView, placeFacingUser} from "./WbwSpatial"
 import {TABLES} from "./WbwVocab"
 
+/** Smallest set Practice offers. */
+const MIN_PAIRS = 2
+
 @component
 export class WbwPracticeController extends BaseScriptComponent {
   @ui.label('<span style="color: #60A5FA;">WbwPracticeController – matching game with saved words</span>')
@@ -96,12 +99,33 @@ export class WbwPracticeController extends BaseScriptComponent {
     this.active = on
     if (on) {
       this.place()
-      this.newSet()
+      // 1 Dec: a set left half-done is still there when Practice opens again
+      if (this.canResume()) this.resumeSet()
+      else this.newSet()
     } else {
       this.board.hide()
-      this.pairsTotal = 0
+      if (this.selected) {
+        const [side, id] = this.selected.split(":")
+        this.board.setSelected(side as "hu" | "en", id, false)
+      }
       this.selected = ""
     }
+  }
+
+  /** True while a set was started, is not complete, and its words are all still saved. */
+  get paused(): boolean { return !this.active && this.canResume() }
+
+  private canResume(): boolean {
+    return this.pairsTotal > 0 && !this.complete && this.leftIds.length > 0 && this.leftIds.every((id) => this.session.isSaved(id))
+  }
+
+  /** Show the paused set again with the pairs already matched. */
+  private resumeSet(): void {
+    const left: PracticeLeft[] = this.leftIds.map((id) => ({id: id, hu: learnableWord(id)!.hu, picture: this.pictureOf(id)}))
+    const right: PracticeRight[] = this.rightIds.map((id) => ({id: id, en: learnableWord(id)!.en}))
+    this.board.showSet(left, right, this.pairsMatched, this.pairsTotal)
+    for (const id of this.matchedIds) this.board.markMatched(id)
+    this.board.setProgress(this.pairsMatched, this.pairsTotal)
   }
 
   /** Start a fresh set from saved words (or show the "save more words" state). */
@@ -111,15 +135,16 @@ export class WbwPracticeController extends BaseScriptComponent {
     this.selected = ""
     this.complete = false
     this.wrongAttempts = 0
-    // today's café words first; words saved on earlier outings (street, park) fill up the set
-    const today = this.session.saved.filter((id) => !!wordById(id))
-    const earlier = EARLIER_WORDS.map((e) => e.id).filter((id) => today.indexOf(id) < 0)
-    const saved = today.concat(earlier)
-    if (saved.length < this.pairsPerSet) {
+    // 1 Dec: only words the learner saved (this visit or an earlier one, kept in storage); a set can be
+    // smaller than four pairs, and with fewer than two saved words Practice says so
+    const today = this.session.saved.filter((id) => !!learnableWord(id))
+    const earlier: string[] = []
+    const saved = today
+    if (saved.length < MIN_PAIRS) {
       this.pairsTotal = 0
       this.leftIds = []
       this.rightIds = []
-      this.board.showNeedWords(saved.length, this.pairsPerSet)
+      this.board.showNeedWords(saved.length, MIN_PAIRS)
       return
     }
     // prefer today's words, then words not used in the previous set

@@ -123,16 +123,19 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
     const alt = cards.length === 1 && cards[0].alt ? cards[0].alt : null
     const altH = alt ? 3.8 : 0
     const altW = alt ? textWidthCm(alt.label.length, "Caption", d, false, enBoost) + 2.6 : 0
-    const innerW = Math.max(rowW, promptW, altW)
+    // the action sits beside a short phrase ("Itt eszem." · Takeaway instead) and under a long one
+    const altBeside = !!alt && rowW + gap + altW <= this.maxRowCm
+    const cardsH = altBeside ? Math.max(ch, altH) : ch
+    const innerW = Math.max(altBeside ? rowW + gap + altW : rowW, promptW, altBeside ? 0 : altW)
     const W = innerW + 2 * pad
-    const H = 2 * pad + promptH + 0.4 + ch + (alt ? 0.4 + altH : 0)
+    const H = 2 * pad + promptH + 0.4 + cardsH + (alt && !altBeside ? 0.4 + altH : 0)
     this.lastSizeCm = new vec2(W, H)
     useTone(TONE_LIVE)
     const p = panel(this.sceneObject, "PhraseChoices", W, H, {gap: 0.4, padX: pad, padY: pad, justify: FlexJustify.Center, align: FlexAlign.Center})
     this.root = p.root
     const head = flexBox(p.content, "Head", "row", innerW, promptH, {gap: headGap, justify: FlexJustify.Center, align: FlexAlign.Center})
     text(head, "Prompt", prompt, "Caption", d, {w: promptW, h: promptH, color: TEXT_SOFT, onPanel: false, boost: enBoost})
-    const row = flexBox(p.content, "Cards", "row", rowW, ch, {gap: gap, justify: FlexJustify.Center, align: FlexAlign.Center})
+    const row = flexBox(p.content, "Cards", "row", altBeside ? rowW + gap + altW : rowW, cardsH, {gap: gap, justify: FlexJustify.Center, align: FlexAlign.Center})
     this.cards = {}
     this.offeredIds = []
     let chosen = ""
@@ -145,7 +148,7 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
     if (chosen) this.setChosen(chosen)
     this.altLabel = ""
     if (alt) {
-      const altRow = flexBox(p.content, "Alt", "row", innerW, altH, {gap: 0, justify: FlexJustify.Center, align: FlexAlign.Center})
+      const altRow = altBeside ? row : flexBox(p.content, "Alt", "row", innerW, altH, {gap: 0, justify: FlexJustify.Center, align: FlexAlign.Center})
       this.altButton(altRow, alt.id, alt.label, altW, altH, d, enBoost)
       this.altLabel = alt.label
     }

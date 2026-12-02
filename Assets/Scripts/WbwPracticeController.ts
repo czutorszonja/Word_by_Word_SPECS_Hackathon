@@ -19,8 +19,6 @@ import {WbwCafeBuilder} from "./WbwCafeBuilder"
 import {WbwOrderController} from "./WbwOrderController"
 import {WbwSession} from "./WbwSession"
 import {earlierWordById, learnableWord, wordById} from "./WbwVocab"
-import {PICTURES} from "./WbwIllustrations"
-import {WORD_ICONS} from "./WbwWordIcons"
 import {camLookFlat, camPos, flat, horizDist, inView, placeFacingUser} from "./WbwSpatial"
 import {TABLES} from "./WbwVocab"
 import {pickRound, POOL_LABEL, ReviewPool, RoundPick, shuffle} from "./WbwReviewModel"
@@ -191,7 +189,7 @@ export class WbwPracticeController extends BaseScriptComponent {
         this.board.showComplete(this.pairsTotal)
         return
       }
-      const left: PracticeLeft[] = this.leftIds.map((id) => ({id: id, hu: learnableWord(id)!.hu, picture: this.pictureOf(id)}))
+      const left: PracticeLeft[] = this.leftIds.map((id) => ({id: id, hu: learnableWord(id)!.hu}))
       const right: PracticeRight[] = this.rightIds.map((id) => ({id: id, en: learnableWord(id)!.en}))
       this.board.showSet(left, right, this.pairsMatched, this.pairsTotal)
       for (const id of this.matchedIds) this.board.markMatched(id)
@@ -204,7 +202,7 @@ export class WbwPracticeController extends BaseScriptComponent {
     }
     if (this.singleId) {
       const w = learnableWord(this.singleId)!
-      this.board.showSingle(w.hu, w.en, this.pictureOf(this.singleId), "Save one more word to match pairs.")
+      this.board.showSingle(w.hu, w.en, "Save one more word to match pairs.")
       return
     }
     // nothing in this pool
@@ -337,13 +335,5 @@ export class WbwPracticeController extends BaseScriptComponent {
       this.placedAt = "front"
       this.boardTable = 0
     }
-  }
-
-  /** Café words have an illustration; street and park words their icon. */
-  private pictureOf(id: string): Texture | null {
-    const w = wordById(id)
-    if (w) return PICTURES[w.picture] ?? null
-    const e = earlierWordById(id)
-    return e ? WORD_ICONS[e.icon] ?? null : null
   }
 }

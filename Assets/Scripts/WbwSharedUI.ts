@@ -397,49 +397,27 @@ export function styleButton(btn: Button, primary: boolean = false, t: Tone = cur
   }
 }
 
-/** Demo stand-ins (Menu (demo), Said it (demo)): they do not exist in the real app, so they are drawn as
- *  faintly as possible — a see-through fill and a thin, dim outline; a little brighter only while pointed
- *  at, so the preview mouse can still find them (1 Dec, learner). */
-export function styleGhostButton(btn: Button, alpha: number = 0.22): void {
-  const t = currentTone // the tone of the panel being built, captured now (apply runs in later frames)
-  const apply = () => {
-    const v = btn.visual as unknown as RoundedRectangleVisual
-    if (!v) return
-    try {
-      const anyV = v as unknown as {[k: string]: unknown}
-      const states: [string, vec4, vec4][] = [
-        ["Default", shade(t.base, 0, alpha), new vec4(1, 1, 1, alpha)],
-        ["Hovered", shade(t.base, 0.1, alpha + 0.25), new vec4(1, 1, 1, 0.6)],
-        ["Triggered", shade(t.base, 0.2, alpha + 0.35), new vec4(1, 1, 1, 0.7)],
-        ["ToggledDefault", shade(t.base, 0, alpha), new vec4(1, 1, 1, alpha)],
-        ["ToggledHovered", shade(t.base, 0.1, alpha + 0.25), new vec4(1, 1, 1, 0.6)],
-        ["ToggledTriggered", shade(t.base, 0.2, alpha + 0.35), new vec4(1, 1, 1, 0.7)],
-        ["Inactive", shade(t.base, 0, alpha * 0.5), new vec4(1, 1, 1, alpha * 0.5)],
-      ]
-      for (const [st, col, border] of states) {
-        const lc = st.charAt(0).toLowerCase() + st.slice(1)
-        anyV["base" + st + "Color"] = col
-        anyV[lc + "BaseType"] = "Gradient"
-        anyV[lc + "Gradient"] = solidGradient(col)
-        anyV["border" + st + "Color"] = border
-        anyV["border" + st + "Gradient"] = solidGradient(border)
-        anyV[lc + "BorderType"] = "Gradient"
-        anyV[lc + "HasBorder"] = true
-        anyV[lc + "BorderSize"] = BUTTON_OUTLINE_SIZE
-      }
-      v.cornerRadius = BUTTON_RADIUS
-    } catch (e) {
-      print("WbwSharedUI: ghost button style not applied: " + e)
-    }
+/** Demo stand-ins (Menu (demo), Said it (demo)): they do not exist in real life, they only keep the demo
+ *  moving (learner, 2 Dec: "basically not even there for the human eye"). No plate, no outline and no text at
+ *  rest: only a tiny icon, almost transparent. The label and icon show while the pointer is on them, so
+ *  whoever runs the demo can still find them. The collider stays, so the button can be pressed. */
+export function ghostButton(b: ButtonParts, restAlpha: number = 0.12, hoverAlpha: number = 0.75): void {
+  const paint = (hovered: boolean): void => {
+    if (isNull(b.so)) return
+    if (b.icon) b.icon.mainPass.baseColor = new vec4(1, 1, 1, hovered ? hoverAlpha : restAlpha)
+    if (b.label) setTextColor(b.label, new vec4(1, 1, 1, hovered ? hoverAlpha : 0))
   }
-  // the regular style is applied on init as well: paint the ghost style after it, for a few frames
-  const ev = btn.createEvent("UpdateEvent")
-  let frames = 0
-  ev.bind(() => {
-    apply()
-    if (++frames > 4) ev.enabled = false
+  paint(false)
+  b.btn.onHoverEnter.add(() => paint(true))
+  b.btn.onHoverExit.add(() => paint(false))
+  // UIKit draws the plate on the button's own object; keep it off (the collider and hover stay)
+  b.btn.createEvent("UpdateEvent").bind(() => {
+    if (isNull(b.so)) return
+    const plate = b.so.getComponent("Component.RenderMeshVisual") as RenderMeshVisual | null
+    if (plate && plate.enabled) plate.enabled = false
   })
 }
+
 /** Paint a button's inactive state a solid colour and make it inactive (e.g. matched = green). */
 export function setInactiveColor(btn: Button, color: vec4): void {
   const apply = () => {

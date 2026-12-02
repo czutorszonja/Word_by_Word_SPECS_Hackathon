@@ -13,6 +13,7 @@ import {Button} from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
 import {BackPlate} from "SpectaclesUIKit.lspkg/Scripts/BackPlate"
 import {button, flexBox, lineHeightCm, obj, panel, retire, text, textWidthCm, GOLD, SOFT, useTone, TONE_LIVE} from "./WbwSharedUI"
+import {camPos, horizDist} from "./WbwSpatial"
 
 const GOLD_BRIGHT = new vec4(1.0, 0.92, 0.6, 1)
 
@@ -41,6 +42,7 @@ export class WbwTableCardUI extends BaseScriptComponent {
 
   private popup: SceneObject | null = null
   private popupHideAt = -1
+  private popupH = 0
   private _onSelected = new Event<number>()
   private _onChosen = new Event<number>()
   private mine: SceneObject | null = null
@@ -60,6 +62,7 @@ export class WbwTableCardUI extends BaseScriptComponent {
     this.createEvent("OnStartEvent").bind(() => this.build())
     this.createEvent("UpdateEvent").bind(() => {
       if (this.popup && this.popupHideAt > 0 && getTime() > this.popupHideAt) this.hideTranslation()
+      this.scalePopup()
     })
   }
 
@@ -75,15 +78,26 @@ export class WbwTableCardUI extends BaseScriptComponent {
     const H = lineH + 2.4 + (offerChoice ? btnH + 1.2 : 0)
     useTone(TONE_LIVE)
     const p = panel(this.sceneObject, `TableTranslation_${this.tableNumber}`, W, H, {gap: 1.2, justify: FlexJustify.Center, align: FlexAlign.Center}, true)
-    p.root.getTransform().setLocalPosition(new vec3(0, this.cardSizeCm.y / 2 + H / 2 + 1, 0.5))
+    this.popupH = H
+    this.popup = p.root
+    this.scalePopup()
     text(p.content, "Line", line, "Title2", d, {h: lineH + 0.4, boost: 1})
     this.offersChoice = offerChoice
     if (offerChoice) {
       const row = flexBox(p.content, "Choose", "row", W - 4, btnH, {gap: 0, justify: FlexJustify.Center, align: FlexAlign.Center})
       button(row, `TableChooseButton_${this.tableNumber}`, btnW, btnH, "Sit here", d, () => this._onChosen.invoke(this.tableNumber), {primary: true})
     }
-    this.popup = p.root
     this.popupHideAt = getTime() + this.popupSeconds * (offerChoice ? 2 : 1)
+  }
+
+  /** Read from the counter (~4 m) the pop-up grows with the distance, so "Sit here" stays readable and easy to
+   *  point at; it shrinks back to its own size as the learner walks up to the table. */
+  private scalePopup(): void {
+    if (!this.popup || isNull(this.popup)) return
+    const k = Math.max(1, Math.min(1.7, horizDist(camPos(), this.sceneObject.getTransform().getWorldPosition()) / 250))
+    const t = this.popup.getTransform()
+    t.setLocalScale(new vec3(k, k, k))
+    t.setLocalPosition(new vec3(0, this.cardSizeCm.y / 2 + (this.popupH * k) / 2 + 1, 0.5))
   }
 
   /** Mark (or unmark) this as the learner's chosen table: a small "your table" under the number. */

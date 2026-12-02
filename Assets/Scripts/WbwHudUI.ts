@@ -15,8 +15,8 @@
 //               can still read the saved count and the mode.
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
-import {button, flexBox, panel, retire, styleGhostButton, text, textWidthCm, useTone, toneOf, MUTED} from "./WbwSharedUI"
-import {camLook, camPos, camTransform, faceRotation} from "./WbwSpatial"
+import {button, flexBox, panel, retire, ghostButton, text, textWidthCm, useTone, toneOf} from "./WbwSharedUI"
+import {camLook, camPos, camTransform} from "./WbwSpatial"
 
 const ICON_HAND = requireAsset("../Icons/back_hand.png") as Texture
 /** The button is a stand-in for raising the hand on the glasses. */
@@ -24,12 +24,14 @@ const MENU_LABEL = "Menu (demo)"
 const ICON_SAID = requireAsset("../Icons/check_circle.png") as Texture
 /** Stand-in for the microphone hearing the learner say their reply (on Specs the mic does it). */
 const SAID_LABEL = "Said it (demo)"
-/** Half-width of the Specs view the chip must stay inside (deg): the 16° view minus a 1.5° margin. */
-const VIEW_HALF_W_DEG = 14.5
-/** Half-height of the Specs view the chip must stay inside (deg), with a margin. */
-const VIEW_HALF_H_DEG = 13
-/** Demo stand-ins: small (only the preview mouse needs to hit them) and faint. */
-const GHOST_H = 2.6, GHOST_ICON = 1.4, GHOST_GAP = 0.6, CORNER_MARGIN_CM = 0.8, GHOST_ALPHA = 0.22
+/** Half-width of the Specs view the chip must stay inside (deg): the 16° view minus a small margin. */
+const VIEW_HALF_W_DEG = 15.6
+/** Half-height of the Specs view the chip must stay inside (deg): the ~18° view minus a small margin
+ *  (2 Dec screenshots: at 13° the row lay over the subtitle instead of in the corner). */
+const VIEW_HALF_H_DEG = 17.6
+/** Demo stand-ins: small (only the preview mouse needs to hit them) and faint. Stacked, so the pair stays
+ *  in the corner instead of reaching under the conversation. Text sized for a nearer distance = smaller. */
+const GHOST_H = 1.7, GHOST_ICON = 0.8, GHOST_GAP = 0.2, CORNER_MARGIN_CM = 0.1, GHOST_TEXT = 0.6
 /** Use it live: how much the chip rises (cm) at most when it is pushed in from the left edge. */
 const D2R = Math.PI / 180
 
@@ -128,22 +130,22 @@ export class WbwHudUI extends BaseScriptComponent {
     // so. The current mode and the saved words live in the menu it opens, not here.
     // 1 Dec: the demo stand-ins are not product — one small, faint row in the corner, no mode chip
     const said = this.saidItShown
-    const bw = (label: string) => textWidthCm(label.length, "Caption", d, false) + GHOST_ICON + 1.6
-    const wMenu = bw(MENU_LABEL), wSaid = said ? bw(SAID_LABEL) : 0
-    const rowW = wMenu + (said ? wSaid + GHOST_GAP : 0)
-    const W = rowW + 0.4, H = GHOST_H + 0.4
+    const dText = d * GHOST_TEXT
+    const bw = (label: string) => textWidthCm(label.length, "Caption", dText, false) + GHOST_ICON + 1.5
+    const colW = Math.max(bw(MENU_LABEL), said ? bw(SAID_LABEL) : 0)
+    const colH = GHOST_H + (said ? GHOST_H + GHOST_GAP : 0)
+    const W = colW + 0.4, H = colH + 0.4
     const p = panel(this.sceneObject, "Hud", W, H, {padX: 0.2, padY: 0.2, justify: FlexJustify.Center, align: FlexAlign.Center}, true, 0)
     this.root = p.root
     this.compactW = W
     this.compactH = H
-    const row = flexBox(p.content, "DemoRow", "row", rowW, GHOST_H, {gap: GHOST_GAP, justify: FlexJustify.Start, align: FlexAlign.Center})
+    const col = flexBox(p.content, "DemoRow", "column", colW, colH, {gap: GHOST_GAP, justify: FlexJustify.Start, align: FlexAlign.Start})
     const ghost = (name: string, w: number, label: string, icon: Texture, onClick: () => void) => {
-      const b = button(row, name, w, GHOST_H, label, d, onClick, {icon: icon, iconSize: GHOST_ICON, role: "Caption", labelColor: MUTED})
-      if (b.icon) b.icon.mainPass.baseColor = MUTED
-      styleGhostButton(b.btn, GHOST_ALPHA)
+      const b = button(col, name, w, GHOST_H, label, dText, onClick, {icon: icon, iconSize: GHOST_ICON, role: "Caption"})
+      ghostButton(b) // 2 Dec: practically invisible until pointed at
     }
-    if (said) ghost("SaidItButton", wSaid, SAID_LABEL, ICON_SAID, () => this._onSaidIt.invoke())
-    ghost("MenuButton", wMenu, MENU_LABEL, ICON_HAND, () => this._onMenu.invoke())
+    if (said) ghost("SaidItButton", colW, SAID_LABEL, ICON_SAID, () => this._onSaidIt.invoke())
+    ghost("MenuButton", colW, MENU_LABEL, ICON_HAND, () => this._onMenu.invoke())
     // saved count + mode stay as (hidden) text objects so their state is still readable by tests
     this.savedText = text(p.root, "SavedBadge", "", "Subheadline", d)
     this.modeText = text(p.root, "ModeLabel", "", "Caption", d)
@@ -239,16 +241,13 @@ export class WbwHudUI extends BaseScriptComponent {
       .add(new vec3(0, up, 0))
   }
 
-  private follow(snap: boolean): void {
+  private follow(_snap: boolean): void {
     if (!this.root) return
     const t = this.sceneObject.getTransform()
     const goal = this.target()
-    const cur = t.getWorldPosition()
-    // corner-pinned: catch up quickly, so it stays in the corner instead of drifting across the view
-    const k = snap ? 1 : Math.min(1, getDeltaTime() * Math.max(this.followSpeed, 14))
-    const pos = vec3.lerp(cur, goal, k)
-    t.setWorldPosition(pos)
-    t.setWorldRotation(faceRotation(pos, camPos()))
+    // locked to the corner of the view: with easing it drifted across the middle on every head turn
+    t.setWorldPosition(goal)
+    t.setWorldRotation(camTransform().getWorldRotation())
     if (this.pulseT > 0) {
       const e = (getTime() - this.pulseT) / 0.4
       const s = e >= 1 ? 1 : 1 + 0.18 * Math.sin(e * Math.PI)

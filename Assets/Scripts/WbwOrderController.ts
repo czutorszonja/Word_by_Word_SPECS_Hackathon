@@ -82,12 +82,17 @@ export class WbwOrderController extends BaseScriptComponent {
   @input
   @hint("How far below the person's face the top of the strip sits (deg): the face stays clear above it")
   @widget(new SliderWidget(0, 25, 0.5))
-  stripDropDeg: number = 9
+  stripTopDeg: number = 3.5
 
   @input
   @hint("Gap between the subtitle, the phrase and the listening line (cm)")
   @widget(new SliderWidget(0, 4, 0.1))
-  stripGapCm: number = 0.8
+  stripSpaceCm: number = 0.5
+
+  @input
+  @hint("Lowest the strip may reach below the person's face (deg; the Specs view ends about 18 below its centre). A taller stack is scaled down evenly, so nothing is hidden or cut off")
+  @widget(new SliderWidget(8, 30, 0.5))
+  stripLowestDeg: number = 16
 
   @input
   @hint("Seconds of silence after a question before a suggested reply appears")
@@ -546,6 +551,9 @@ export class WbwOrderController extends BaseScriptComponent {
     return this.server.getSceneObject().getTransform().getWorldPosition().add(new vec3(0, this.server.heightCm - 12, 0))
   }
 
+  /** [LEAF] Scale of the conversation strip (1 = full size; smaller when its stack is too tall for the view). */
+  surfaceScale: number = 1
+
   private placeSurface(): void {
     this.placedFrom = camPos()
     if (this.talking) {
@@ -554,7 +562,17 @@ export class WbwOrderController extends BaseScriptComponent {
     }
     // before the person speaks: the phrase in front of the learner, a little below eye level
     if (this.phrases.isVisible) {
-      placeFacingUser(this.phrases.getSceneObject(), camPos().add(camLookFlat().uniformScale(this.prepDistanceCm)).add(new vec3(0, -this.prepDropCm, 0)))
+      for (const so of [this.phrases.getSceneObject(), this.speakPrompt ? this.speakPrompt.getSceneObject() : null]) {
+        if (so) so.getTransform().setLocalScale(vec3.one())
+      }
+      // a tall card (with its action) and the listening line under it move up a little, so nothing is cut off
+      // at the bottom of the view
+      // (looking up at the person's face tilts the view up, so its bottom edge is nearer the horizon then)
+      const promptH = this.speakPrompt ? this.stripSpaceCm + this.speakPrompt.sizeCm.y : 0
+      const below = this.phrases.sizeCm.y / 2 + promptH
+      const up = Math.max(0, Math.asin(Math.max(-1, Math.min(1, camLook().y)))) // radians
+      const drop = Math.min(this.prepDropCm, Math.tan(this.stripLowestDeg * Math.PI / 180 - up) * this.prepDistanceCm - below)
+      placeFacingUser(this.phrases.getSceneObject(), camPos().add(camLookFlat().uniformScale(this.prepDistanceCm)).add(new vec3(0, -drop, 0)))
       this.placeBelow(this.phrases.getSceneObject(), this.phrases.sizeCm.y)
     }
   }
@@ -571,15 +589,23 @@ export class WbwOrderController extends BaseScriptComponent {
     const d = this.stripDistanceCm
     const right = flatDir.cross(vec3.up()).normalize()
     const up = right.cross(dir).normalize()
-    const top = cam.add(dir.uniformScale(d)).sub(up.uniformScale(Math.tan(this.stripDropDeg * Math.PI / 180) * d))
+    const topDrop = Math.tan(this.stripTopDeg * Math.PI / 180) * d
+    const top = cam.add(dir.uniformScale(d)).sub(up.uniformScale(topDrop))
     const stack: {so: SceneObject; h: number}[] = []
     if (this.caption.isVisible) stack.push({so: this.caption.getSceneObject(), h: this.caption.sizeCm.y})
     if (this.phrases.isVisible) stack.push({so: this.phrases.getSceneObject(), h: this.phrases.sizeCm.y})
     if (this.speakPrompt && this.speakPrompt.isVisible) stack.push({so: this.speakPrompt.getSceneObject(), h: this.speakPrompt.sizeCm.y})
+    // subtitle (with Repeat?), phrase (with its action) and listening line together can be taller than the
+    // view below his face: scale the whole column down a little instead of hiding or cutting any of it
+    const total = stack.reduce((a, it) => a + it.h, 0) + Math.max(0, stack.length - 1) * this.stripSpaceCm
+    const room = Math.tan(this.stripLowestDeg * Math.PI / 180) * d - topDrop
+    this.surfaceScale = total > 0 ? Math.max(0.75, Math.min(1, room / total)) : 1
+    const k = this.surfaceScale
     let y = 0
     for (const it of stack) {
-      placeFacingUser(it.so, top.sub(up.uniformScale(y + it.h / 2)))
-      y += it.h + this.stripGapCm
+      it.so.getTransform().setLocalScale(new vec3(k, k, k))
+      placeFacingUser(it.so, top.sub(up.uniformScale(y + it.h * k / 2)))
+      y += (it.h + this.stripSpaceCm) * k
     }
   }
 
@@ -587,7 +613,7 @@ export class WbwOrderController extends BaseScriptComponent {
   private placeBelow(so: SceneObject, h: number): void {
     if (!this.speakPrompt || !this.speakPrompt.isVisible) return
     const st = so.getTransform(), pt = this.speakPrompt.getSceneObject().getTransform()
-    pt.setWorldPosition(st.getWorldPosition().sub(st.up.uniformScale(h / 2 + this.stripGapCm + this.speakPrompt.sizeCm.y / 2)))
+    pt.setWorldPosition(st.getWorldPosition().sub(st.up.uniformScale(h / 2 + this.stripSpaceCm + this.speakPrompt.sizeCm.y / 2)))
     pt.setWorldRotation(st.getWorldRotation())
   }
 

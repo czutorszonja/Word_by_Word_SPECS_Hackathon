@@ -1,7 +1,8 @@
 // WbwPracticeBoardUI.ts — the Practice matching board (passive view).
 // Owns: an upright board sized around its cards: header (Practice, progress "x / 4 pairs", New round, close),
 //       the review pool control under it ("Mixed review · Change" → Mixed review / This visit / Earlier saved,
-//       3 Dec), 2–4 illustrated Hungarian cards (left) + their English cards (right), selected = cyan state
+//       3 Dec), 2–4 Hungarian cards (left) + their English cards (right), words only (2 Dec, learner: with a
+//       picture "even a kid can match the symbol to the word"), selected = cyan state
 //       (never reveals the pair), matched = green + checkmark + inactive, calm "Try again" feedback,
 //       completion ("4 words reviewed." — never "learned" or "mastered"), a one-word review state (the word,
 //       its meaning, Listen) and short empty states with one useful next action.
@@ -24,14 +25,17 @@ const ICON_LEARN = requireAsset("../Icons/school.png") as Texture
 const ICON_LISTEN = requireAsset("../Icons/volume_up.png") as Texture
 const FILL = requireAsset("../Illustrations/ui_fill.png") as Texture
 
-export interface PracticeLeft { id: string; hu: string; picture: Texture | null }
+export interface PracticeLeft { id: string; hu: string }
 export interface PracticeRight { id: string; en: string }
 export interface PracticePick { side: "hu" | "en"; id: string }
 
 /** The pool choices, in the order shown. */
 const POOLS: [string, string][] = [["mixed", "Mixed review"], ["visit", "This visit"], ["earlier", "Earlier saved"]]
-/** Height of the small controls (calm-cards rule: 3.8 cm or taller). */
+/** Height of the small controls, before the board scale. */
 const CTRL_H = 3.8
+/** The whole board is drawn at this scale (2 Dec, learner: "like having a screen in front of my face"): text,
+ *  buttons and pointing areas shrink together. */
+const BOARD_SCALE = 0.7
 
 @component
 export class WbwPracticeBoardUI extends BaseScriptComponent {
@@ -103,12 +107,12 @@ export class WbwPracticeBoardUI extends BaseScriptComponent {
 
   showSet(left: PracticeLeft[], right: PracticeRight[], matched: number, total: number): void {
     const d = this.viewDistanceCm
-    const cardH = 4.2, cardGap = 1.0, colGap = 2.0, picS = 3.2
+    const cardH = 4.2, cardGap = 1.0, colGap = 1.6
     // columns are as wide as their longest word (cards are buttons: plain text, no outline)
     let huMax = 0, enMax = 0
     for (const l of left) huMax = Math.max(huMax, textWidthCm(l.hu.length, "Headline2", d, false))
     for (const r of right) enMax = Math.max(enMax, textWidthCm(r.en.length, "Subheadline", d, false))
-    const colL = Math.max(12, huMax + picS + 4.6), colR = Math.max(11, enMax + 4.6) // room for the matched checkmark
+    const colL = Math.max(11, huMax + 4.6), colR = Math.max(11, enMax + 4.6) // room for the matched checkmark
     const colH = left.length * cardH + (left.length - 1) * cardGap
     const p = this.frame(colL + colGap + colR, colH + 0.8 + lineHeightCm("Body", d), true)
     this.state = "board"
@@ -117,8 +121,8 @@ export class WbwPracticeBoardUI extends BaseScriptComponent {
     const lc = flexBox(body, "HuColumn", "column", colL, colH, {gap: cardGap, justify: FlexJustify.Center, align: FlexAlign.Center})
     const rc = flexBox(body, "EnColumn", "column", colR, colH, {gap: cardGap, justify: FlexJustify.Center, align: FlexAlign.Center})
     this.cards = {}
-    for (const l of left) this.makeCard(lc, "hu", l.id, l.hu, l.picture, colL, cardH, d)
-    for (const r of right) this.makeCard(rc, "en", r.id, r.en, null, colR, cardH, d)
+    for (const l of left) this.makeCard(lc, "hu", l.id, l.hu, colL, cardH, d)
+    for (const r of right) this.makeCard(rc, "en", r.id, r.en, colR, cardH, d)
     this.feedback = text(p.content, "PracticeFeedback", "", "Body", d, {h: lineHeightCm("Body", d)})
     this.feedbackText = ""
     this.setProgress(matched, total)
@@ -141,16 +145,15 @@ export class WbwPracticeBoardUI extends BaseScriptComponent {
   }
 
   /** Only one eligible word: the word, its meaning and Listen; a note says a second word makes pairs. */
-  showSingle(hu: string, en: string, picture: Texture | null, note: string): void {
+  showSingle(hu: string, en: string, note: string): void {
     const d = this.viewDistanceCm
     const huH = lineHeightCm("Headline1", d), enH = lineHeightCm("Subheadline", d), noteH = lineHeightCm("Body", d)
     const bodyW = Math.max(textWidthCm(hu.length, "Headline1", d) + 6, textWidthCm(note.length, "Body", d), 24)
-    const p = this.frame(bodyW, 5 + 0.6 + huH + enH + 0.8 + 4.4 + 0.8 + noteH, true)
+    const p = this.frame(bodyW, huH + enH + 0.8 + 4.4 + 0.8 + noteH, true)
     this.state = "single"
     this.messageText = hu
     this.progressText = "1 word"
     if (this.progress) this.progress.text = this.progressText
-    if (picture) image(p.content, "Picture", picture, 5)
     text(p.content, "Need", hu, "Headline1", d, {h: huH})
     text(p.content, "Meaning", en, "Subheadline", d, {h: enH, color: TEXT_SOFT})
     const row = flexBox(p.content, "Actions", "row", bodyW, 4.4, {gap: 1.3, justify: FlexJustify.Center, align: FlexAlign.Center})
@@ -223,9 +226,9 @@ export class WbwPracticeBoardUI extends BaseScriptComponent {
     this.hide()
     const d = this.viewDistanceCm
     const pad = 1.5, gap = 0.8, closeS = 3.8
-    const headH = Math.max(closeS, lineHeightCm("Headline1", d))
-    const titleW = textWidthCm("Practice".length, "Headline1", d)
-    const progW = textWidthCm("4 / 4 pairs".length + 2, "Headline2", d)
+    const headH = Math.max(closeS, lineHeightCm("Headline2", d))
+    const titleW = textWidthCm("Practice".length, "Headline2", d)
+    const progW = textWidthCm("4 / 4 pairs".length + 1, "Body", d)
     // the pool control: "Mixed review · Change", or the three choices while choosing
     const changeLabel = `${this.poolLabel} · Change`
     const choiceWs = POOLS.map(([, l]) => textWidthCm(l.length, "Button", d, false) + 2.2)
@@ -238,9 +241,10 @@ export class WbwPracticeBoardUI extends BaseScriptComponent {
     useTone(TONE_PRACTICE)
     const p = panel(this.sceneObject, "PracticeBoard", W, H, {gap: gap, padX: pad, padY: pad, justify: FlexJustify.Center, align: FlexAlign.Center})
     this.root = p.root
+    p.root.getTransform().setLocalScale(new vec3(BOARD_SCALE, BOARD_SCALE, BOARD_SCALE))
     const head = flexBox(p.content, "Header", "row", inner, headH, {gap: 1, justify: FlexJustify.SpaceBetween, align: FlexAlign.Center})
-    text(head, "Title", "Practice", "Headline1", d, {w: titleW + 0.5, h: headH, align: "left"})
-    this.progress = text(head, "PracticeProgress", "", "Headline2", d, {w: inner - titleW - 2 * closeS - 3.5, h: headH, color: TEXT_SOFT, align: "right"})
+    text(head, "Title", "Practice", "Headline2", d, {w: titleW + 0.5, h: headH, align: "left"})
+    this.progress = text(head, "PracticeProgress", "", "Body", d, {w: inner - titleW - 2 * closeS - 3.5, h: headH, color: TEXT_SOFT, align: "right"})
     button(head, "PracticeNewRoundButton", closeS, closeS, "", d, () => this._onNewSet.invoke(), {icon: ICON_REFRESH, iconSize: 2})
     button(head, "PracticeCloseButton", closeS, closeS, "", d, () => this._onClose.invoke(), {icon: ICON_CLOSE, iconSize: 2})
     headerRule(p.content, inner)
@@ -259,7 +263,7 @@ export class WbwPracticeBoardUI extends BaseScriptComponent {
     return {content: p.content}
   }
 
-  private makeCard(parent: SceneObject, side: "hu" | "en", id: string, label: string, pic: Texture | null,
+  private makeCard(parent: SceneObject, side: "hu" | "en", id: string, label: string,
                    w: number, h: number, d: number): void {
     const so = obj(parent, side === "hu" ? `PracticeHu_${id}` : `PracticeEn_${id}`, new vec3(0, 0, 0.1))
     const btn = so.createComponent(Button.getTypeName()) as Button
@@ -274,8 +278,7 @@ export class WbwPracticeBoardUI extends BaseScriptComponent {
     const face = flexBox(so, "Face", "row", w, h, {gap: 0.8, justify: FlexJustify.Center, align: FlexAlign.Center})
     // content sits a little left so the matched checkmark at the right edge never covers the label
     face.getTransform().setLocalPosition(new vec3(-1.3, 0, 0.08))
-    if (pic) image(face, "Picture", pic, 3.2)
-    text(face, "Label", label, side === "hu" ? "Headline2" : "Subheadline", d, {w: w - (pic ? 5.2 : 1.6) - 3, h: 3.4, onPanel: false})
+    text(face, "Label", label, side === "hu" ? "Headline2" : "Subheadline", d, {w: w - 4.6, h: 3.4, onPanel: false})
     const check = obj(so, "Check", new vec3(w / 2 - 1.8, 0, 0.2))
     image(check, "CheckIcon", ICON_CHECK, 2.4, 2.4, new vec4(1, 1, 1, 1), false)
     check.enabled = false

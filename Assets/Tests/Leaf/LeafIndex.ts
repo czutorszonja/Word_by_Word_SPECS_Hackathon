@@ -20,6 +20,7 @@ import {SHOTS_Barista} from "./SHOTS_Barista"
 import {SHOTS_Walkaround} from "./SHOTS_Walkaround"
 import {SHOTS_OutsideWords} from "./SHOTS_OutsideWords"
 import {SHOTS_Stage24} from "./SHOTS_Stage24"
+import {SHOTS_Stage27} from "./SHOTS_Stage27"
 import {DEMO_Video} from "./DEMO_Video"
 
 @component
@@ -44,5 +45,6 @@ export class LeafIndex extends BaseScriptComponent {
     {id: "SHOTS_Walkaround", typename: SHOTS_Walkaround.getTypeName()},
     {id: "SHOTS_OutsideWords", typename: SHOTS_OutsideWords.getTypeName()},
     {id: "SHOTS_Stage24", typename: SHOTS_Stage24.getTypeName()},
+    {id: "SHOTS_Stage27", typename: SHOTS_Stage27.getTypeName()},
   ]
 }

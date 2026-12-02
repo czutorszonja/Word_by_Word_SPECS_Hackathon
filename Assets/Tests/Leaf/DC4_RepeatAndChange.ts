@@ -9,7 +9,7 @@
 // replaces the phrase. Mid-conversation the learner opens Learn, then comes back: the same question and
 // order are still there, and help comes back. "Takeaway instead" under "Itt eszem." gives "Elvitelre,
 // kérem.", and takeaway ends with "Jó étvágyat!" without any table question.
-// Drives: real SIK triggers (menu SoundToggleButton, CaptionRepeatButton, Learnable_uborka / Learnable_presszo /
+// Drives: real SIK triggers (menu SoundToggleButton, CaptionRepeatButton, Learnable_uborka_friss / Learnable_presszo /
 //         Learnable_forro_csoki, WordCardAskButton, PhraseAltButton, menu ModeLearnButton / ModeUseLiveButton,
 //         SaidItButton in the corner).
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
@@ -35,15 +35,15 @@ export class DC4_RepeatAndChange extends Scenario {
 
       // a filling: one phrase, with "Without it" as its one contextual action (no grammar controls)
       await waitFor(() => o.waitingFor === "ready", "Use it live, before he speaks")
-      await t.askFor("uborka")
+      await t.askFor("uborka_friss")
       expect(o.phrase!.hu, "asking for cucumber").toBe("Kérek uborkát a szendvicsembe.")
       expect(o.altLabel, "one contextual action").toBe("Without it")
       await t.tap("PhraseAltButton")
-      await t.waitForPhrase("without_uborka", 3000)
+      await t.waitForPhrase("without_uborka_friss", 3000)
       expect(o.phrase!.hu, "without it").toBe("Uborka nélkül, kérem.")
       expect(o.altLabel, "and back").toBe("With it")
       await t.tap("PhraseAltButton")
-      await t.waitForPhrase("ask_uborka", 3000)
+      await t.waitForPhrase("ask_uborka_friss", 3000)
       // choosing something else replaces the phrase (no stale sentence)
       await t.askFor("presszo")
       expect(o.offeredPhraseIds.join(","), "only the new phrase").toBe("ask_presszo")

@@ -1,6 +1,6 @@
 // DC5_Practice — Done criterion 5 (Practice).
 // "After saving at least four words, I choose Practice at my table and see eight face-up cards on
-//  an upright panel just above the table: four illustrated Hungarian cards and four shuffled
+//  an upright panel just above the table: four Hungarian cards (words only) and four shuffled
 //  English cards. I click one card and then its translation. Correct pairs turn green with
 //  checkmarks, play the word, become inactive and update 'x / 4 pairs'. Wrong pairs show
 //  'Try again' and become clickable again. After all four I see a completion state and can start
@@ -49,7 +49,7 @@ export class DC5_Practice extends Scenario {
       log(`board up vector ${up} (tilt from vertical ${(Math.acos(Math.min(1, up.y)) * 180 / Math.PI).toFixed(0)} deg)`)
       expect(up.y > 0.6, `board is (near-)upright (up.y ${up.y.toFixed(2)})`).toBe(true)
 
-      // eight face-up cards: 4 illustrated HU + 4 shuffled EN
+      // eight face-up cards: 4 HU + 4 shuffled EN, words only
       expect(p.leftIds.length, "4 Hungarian cards").toBe(4)
       expect(p.rightIds.length, "4 English cards").toBe(4)
       expect(p.leftIds.slice().sort().join(","), "set uses the saved words").toBe(m.savedWords.slice().sort().join(","))
@@ -59,7 +59,7 @@ export class DC5_Practice extends Scenario {
         const hu = findEnabled(`PracticeHu_${id}`)
         expect(hu !== undefined && t.hasEnabledInteractable(`PracticeHu_${id}`), `PracticeHu_${id} card clickable`).toBe(true)
         expect(textOf("Label", hu!), `PracticeHu_${id} text`).toBe(HU[id])
-        expect(child(hu!, "Picture") !== undefined, `PracticeHu_${id} illustrated`).toBe(true)
+        expect(child(hu!, "Picture") === undefined, `PracticeHu_${id}: the word only, no picture to match by`).toBe(true)
         const en = findEnabled(`PracticeEn_${id}`)
         expect(en !== undefined && t.hasEnabledInteractable(`PracticeEn_${id}`), `PracticeEn_${id} card clickable`).toBe(true)
         expect(textOf("Label", en!), `PracticeEn_${id} text`).toBe(EN[id])

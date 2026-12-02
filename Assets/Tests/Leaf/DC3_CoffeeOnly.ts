@@ -30,6 +30,8 @@ export class DC3_CoffeeOnly extends Scenario {
       expect(o.phrase!.en, "its meaning").toBe("A latte, please.")
       expect(o.phraseSource, "shown because the learner asked").toBe("ask")
       expect(o.saidItDue, "nobody is listening yet: no Said it (demo)").toBe(false)
+      expect(o.speakPrompt!.isVisible, "nobody is listening yet: no Listening line").toBe(false)
+      expect(o.vad!.listening, "nobody is listening yet: the microphone waits for nothing").toBe(false)
       for (const gone of ["PhraseHelper", "UseThisWordButton", "AddWordButton", "PatternWantButton", "PatternWithoutButton"]) {
         expect(findEnabled(gone) === undefined, `no sentence-building control (${gone})`).toBe(true)
       }
@@ -40,6 +42,8 @@ export class DC3_CoffeeOnly extends Scenario {
       await t.waitForPhrase("ask_tejeskave", 4000)
       expect(o.offeredPhraseIds.join(","), "one phrase at a time").toBe("ask_tejeskave")
       expect(textOf("CaptionHu"), "his words as a subtitle").toBe("Jó napot! Mit kér?")
+      expect(o.speakPrompt!.isVisible, "he is listening now: the line shows").toBe(true)
+      expect(o.vad!.listening, "he is listening now: the microphone too").toBe(true)
       await t.sayIt()
 
       // here or takeaway: nothing at first, one suggestion after a pause
@@ -52,7 +56,7 @@ export class DC3_CoffeeOnly extends Scenario {
       expect(o.phrase!.hu, "suggested reply").toBe("Itt eszem.")
       await t.sayIt()
 
-      // the table: the reply waits with its gap until table 8's number is read
+      // the table: the reply waits with its gap until a table is chosen
       await t.waitForLine("hanyas_asztal")
       await t.waitForPhrase("table_blank", 6000)
       expect(o.saidItDue, "a reply with a gap cannot be said").toBe(false)
@@ -81,6 +85,7 @@ export class DC3_CoffeeOnly extends Scenario {
       expect(o.answers.join(","), "what the demo person heard").toBe("ask_tejeskave,itt_eszem,nyolcas_asztal")
       expect(o.orderStep, "four lines: greeting, here or takeaway, table, enjoy (no sandwich questions)").toBe(4)
       expect(o.phrase === null, "nothing left on screen").toBe(true)
+      expect(o.someoneListening || o.speakPrompt!.isVisible, "he is gone: nobody listens").toBe(false)
       expect(m.savedCount, "ordering saves nothing by itself").toBe(0)
       log("DC3 done")
     } finally {

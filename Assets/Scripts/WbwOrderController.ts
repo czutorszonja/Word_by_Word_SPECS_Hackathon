@@ -186,9 +186,14 @@ export class WbwOrderController extends BaseScriptComponent {
   tableReadBy: string = ""
   /** The voice activity detector passed to init() (null = none). */
   vad: WbwVoiceActivity | null = null
+  /** The person is in the conversation and not talking himself, so he hears what the learner says now. Before
+   *  he notices the learner, while he talks and after the goodbye nobody is listening (2 Dec). */
+  get someoneListening(): boolean {
+    return this.active && this.barista.state !== "idle" && this.barista.state !== "done" && this.waitingFor !== "server"
+  }
   /** A reply is due (a sayable phrase is shown while the person waits): WbwMain shows "Said it (demo)". */
   get saidItDue(): boolean {
-    return this.active && !!this.phrase && !!this.phrase.says && this.barista.state !== "idle" && this.barista.state !== "done" && this.waitingFor !== "server"
+    return this.someoneListening && !!this.phrase && !!this.phrase.says
   }
   /** Kept for callers: the conversation's progress (0 = not started, then 1 per line the person said). */
   orderStep: number = 0
@@ -411,7 +416,8 @@ export class WbwOrderController extends BaseScriptComponent {
     }
     this.waitingFor = line.id === "hanyas_asztal" && this.chosenTable === 0 ? "table" : "user"
     // the learner already said what they want: their own phrase is the reply, at once
-    if ((line.id === "mit_ker" || line.id === "mit_ker_bele") && this.prepared) {
+    // (unless they asked for another phrase while he talked: the newer one stays)
+    if ((line.id === "mit_ker" || line.id === "mit_ker_bele") && this.prepared && !this.phrase) {
       const filling = line.id === "mit_ker_bele"
       if (!filling || itemKind(this.prepared) === "filling") {
         const p = askPhrase(this.prepared)
@@ -425,6 +431,11 @@ export class WbwOrderController extends BaseScriptComponent {
     const ep = this.epoch
     this.hesitating = true
     this.armMic()
+    // a phrase asked for while he talked: from now on he hears it
+    if (this.phrase) {
+      this.showListeningLine()
+      this.placeSurface()
+    }
     const ev = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
     ev.bind(() => {
       if (ep !== this.epoch || !this.active || !this.hesitating || this.phrase) return
@@ -485,8 +496,7 @@ export class WbwOrderController extends BaseScriptComponent {
     const w = p.says && p.says.kind === "request" ? wordById(p.says.itemId) : null
     const card: PhraseCardData = {id: p.id, hu: p.hu, en: p.en, picture: w ? PICTURES[w.picture] ?? null : null, chosen: false, blank: !!p.blank, alt: this.altFor(p)}
     this.phrases.show([card], prompt)
-    if (p.says && this.speakPrompt && this.vad && this.voiceDetection) this.speakPrompt.show()
-    else this.speakPrompt?.hide()
+    this.showListeningLine()
     if (p.says) this.armMic()
     this.placeSurface()
   }
@@ -499,12 +509,23 @@ export class WbwOrderController extends BaseScriptComponent {
     this.vad?.disarm()
   }
 
-  /** The microphone only shows that the learner spoke; it never answers anything. */
+  /** The listening line under the phrase: only while somebody is there to hear it. */
+  private showListeningLine(): void {
+    if (this.saidItDue && this.vad && this.voiceDetection) this.speakPrompt?.show()
+    else this.speakPrompt?.hide()
+  }
+
+  /** The microphone only shows that the learner spoke; it never answers anything. Off while nobody listens. */
   private armMic(): void {
     if (!this.vad || !this.voiceDetection) return
+    if (!this.someoneListening) {
+      this.vad.disarm()
+      return
+    }
     this.vad.arm(() => {
       this.learnerSpoke = true
-      this.speakPrompt?.showHeard()
+      // "You spoke" belongs under a phrase: without one there is no line to show it in
+      if (this.speakPrompt && this.speakPrompt.isVisible) this.speakPrompt.showHeard()
     }, 0)
   }
 
@@ -533,7 +554,8 @@ export class WbwOrderController extends BaseScriptComponent {
     if (card) card.hideTranslation()
     const asked = this.active && this.lastServerLineId === "hanyas_asztal" && this.barista.state === "askTable"
     if (!asked) return
-    this.waitingFor = "user"
+    // chosen while he is still asking: his turn to listen comes when the line ends
+    if (this.waitingFor !== "server") this.waitingFor = "user"
     const ep = this.epoch
     const ev = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
     ev.bind(() => {
@@ -562,18 +584,14 @@ export class WbwOrderController extends BaseScriptComponent {
     }
     // before the person speaks: the phrase in front of the learner, a little below eye level
     if (this.phrases.isVisible) {
-      for (const so of [this.phrases.getSceneObject(), this.speakPrompt ? this.speakPrompt.getSceneObject() : null]) {
-        if (so) so.getTransform().setLocalScale(vec3.one())
-      }
-      // a tall card (with its action) and the listening line under it move up a little, so nothing is cut off
-      // at the bottom of the view
-      // (looking up at the person's face tilts the view up, so its bottom edge is nearer the horizon then)
-      const promptH = this.speakPrompt ? this.stripSpaceCm + this.speakPrompt.sizeCm.y : 0
-      const below = this.phrases.sizeCm.y / 2 + promptH
+      this.phrases.getSceneObject().getTransform().setLocalScale(vec3.one())
+      // a tall card (with its action) moves up a little, so nothing is cut off at the bottom of the view
+      // (looking up at the person's face tilts the view up, so its bottom edge is nearer the horizon then);
+      // nobody is listening yet, so there is no listening line under it
+      const below = this.phrases.sizeCm.y / 2
       const up = Math.max(0, Math.asin(Math.max(-1, Math.min(1, camLook().y)))) // radians
       const drop = Math.min(this.prepDropCm, Math.tan(this.stripLowestDeg * Math.PI / 180 - up) * this.prepDistanceCm - below)
       placeFacingUser(this.phrases.getSceneObject(), camPos().add(camLookFlat().uniformScale(this.prepDistanceCm)).add(new vec3(0, -drop, 0)))
-      this.placeBelow(this.phrases.getSceneObject(), this.phrases.sizeCm.y)
     }
   }
 
@@ -607,14 +625,6 @@ export class WbwOrderController extends BaseScriptComponent {
       placeFacingUser(it.so, top.sub(up.uniformScale(y + it.h * k / 2)))
       y += (it.h + this.stripSpaceCm) * k
     }
-  }
-
-  /** The listening line right under a phrase placed in front. */
-  private placeBelow(so: SceneObject, h: number): void {
-    if (!this.speakPrompt || !this.speakPrompt.isVisible) return
-    const st = so.getTransform(), pt = this.speakPrompt.getSceneObject().getTransform()
-    pt.setWorldPosition(st.getWorldPosition().sub(st.up.uniformScale(h / 2 + this.stripSpaceCm + this.speakPrompt.sizeCm.y / 2)))
-    pt.setWorldRotation(st.getWorldRotation())
   }
 
   // ── every frame ──

@@ -35,6 +35,12 @@ const TARGET_SEC = 180
 /** The two café words saved during the recording. */
 const DEMO_NEW = ["sonka", "olivabogyo"]
 
+/** Seconds each story moment is held still (0 = the video itself). SHOTS_Story sets it for the screenshots. */
+let STORY_HOLD = 0
+export function setStoryHold(s: number): void {
+  STORY_HOLD = s
+}
+
 @component
 export class DEMO_Video extends Scenario {
   private t0 = 0
@@ -45,6 +51,7 @@ export class DEMO_Video extends Scenario {
     const m = t.main, o = t.order, s = m.getSession()
     setTourPace(0.85)
     this.t0 = getTime()
+    let restorePopups: () => void = () => {}
     try {
       // the earlier visit must exist (DEMO_Prepare), and today's words must not be saved yet
       const saved = s.saved
@@ -78,16 +85,19 @@ export class DEMO_Video extends Scenario {
       this.mark("arrive")
       await tour.start(t.camPos(), 0, -4)
       await sleep(1200)
+      await this.shot("01-outside")
       await go(-760, 20, -90, -2, 1.4) // face the door
       await go(-712, 20, -90, -2, 1.2)
       await waitFor(() => m.suggestionVisible && t.hasEnabledInteractable("SuggestLaterButton"), "the offer at the door", 8000)
       await tour.glide({look: "SuggestionPanel", dPitch: 0}, 0.8)
+      await this.shot("02-offer-at-the-door")
       await sleep(1800) // "Looks like you're at Kifli Kávézó. Want help ordering?"
       await tour.point("SuggestLaterButton", 0.8)
       await tour.tap("SuggestLaterButton") // not yet: look around first
       await tour.unpoint()
       await go(-640, 20, -90, -2, 1.6) // the door swings open
       await go(-420, 22, -90, -4, 2.2)
+      await this.shot("03-inside")
       await go(-150, 30, -40, -10, 2.4)
       await go(0, 0, 0, -18, 1.6)
       await tour.tap("MenuButton")
@@ -101,12 +111,14 @@ export class DEMO_Video extends Scenario {
       for (const id of DEMO_NEW) {
         await tour.glide({look: `Learnable_${id}`, dPitch: 4}, 1.0)
         await tour.point(`Learnable_${id}`, 1.6) // the label first, silent
+        if (id === DEMO_NEW[0]) await this.shot("04-point-ham")
         await tour.tap(`Learnable_${id}`)
         await waitFor(() => t.card.isVisible && t.card.currentWordId === id, `${id}: the card`, 4000)
         await t.waitAudioIdle()
         await sleep(500)
         await tour.tap("WordCardSaveButton")
         await waitFor(() => t.card.savedShown, `${id} saved`)
+        await this.shot(id === DEMO_NEW[0] ? "05-ham-saved" : "06-olives-saved")
         await sleep(700)
         await tour.unpoint()
         if (id !== "olivabogyo") {
@@ -120,11 +132,13 @@ export class DEMO_Video extends Scenario {
       await tour.tap("WordCardAskButton") // on the olives' card: Use it live with that thing
       await waitFor(() => m.currentMode === "live" && !!o.phrase && o.phrase.id === "ask_olivabogyo", "'Kérek olívabogyót a szendvicsembe.'", 5000)
       await sleep(2600)
+      await this.shot("07-how-do-i-ask-olives")
       await tour.glide({look: "Learnable_tejeskave", dPitch: 0}, 1.4) // the menu board
       await tour.point("Learnable_tejeskave", 1.0)
       await tour.tap("Learnable_tejeskave")
       await waitFor(() => t.card.isVisible && t.card.currentWordId === "tejeskave", "the latte's card", 4000)
       await t.waitAudioIdle()
+      await this.shot("08-latte-on-the-menu-board")
       await tour.unpoint()
       await tour.tap("WordCardAskButton")
       await waitFor(() => !!o.phrase && o.phrase.id === "ask_tejeskave", "the phrase changes: 'Egy tejeskávét kérek.'", 4000)
@@ -140,6 +154,7 @@ export class DEMO_Video extends Scenario {
       o.serverNotices = false
       await waitFor(() => !!o.phrase && o.phrase.id === "ask_tejeskave" && o.waitingFor === "user", "the latte phrase under his greeting", 8000)
       await sleep(1400)
+      await this.shot("09-he-greets-you")
       await tour.tap("CaptionRepeatButton") // didn't catch it
       await waitFor(() => !!o.phrase && o.phrase.id === "repeat", "'Elnézést, megismételné?'", 3000)
       await sleep(1600)
@@ -151,6 +166,7 @@ export class DEMO_Video extends Scenario {
       await waitFor(() => o.lastServerLineId === "itt_vagy_elvitel" && o.waitingFor === "user", "'Itt fogyasztja vagy elvitelre?'", 10000)
       await waitFor(() => !!o.phrase && o.phrase.id === "itt_eszem", "after a pause: 'Itt eszem.'", 8000)
       await sleep(1400)
+      await this.shot("10-here-or-takeaway")
       await t.sayIt()
 
       // ════════ choose a table: reading a number is not choosing ════════
@@ -158,25 +174,33 @@ export class DEMO_Video extends Scenario {
       await waitFor(() => o.lastServerLineId === "hanyas_asztal" && o.waitingFor !== "server", "'Hányas asztalnál ül?'", 12000)
       await sleep(1000)
       const lookSec = o.tableLookSec
+      const popups = [4, 8].map((n) => tableCard(n).popupSeconds)
+      restorePopups = () => [4, 8].forEach((n, i) => { tableCard(n).popupSeconds = popups[i] })
+      if (STORY_HOLD > 0) for (const n of [4, 8]) tableCard(n).popupSeconds = 30 // outlast the hold
       o.tableLookSec = 60 // the turn sweeps past other tables; read only once the head rests on one
       await go(0, 0, 180, -8, 2.0, "left")
       await tour.glide({look: "TableNumberButton_4"}, 0.9)
       await tour.tap("TableNumberButton_4")
       await waitFor(() => tableCard(4).popupText === "4 = négy", "table 4 read: '4 = négy'", 3000)
       await sleep(1500)
+      await this.shot("11-table-4-negy")
       await tour.glide({look: "TableNumberButton_8"}, 0.9)
       await tour.tap("TableNumberButton_8")
       await waitFor(() => tableCard(8).offersChoice, "table 8 read, with Sit here", 3000)
       o.tableLookSec = lookSec
       await sleep(1200)
+      await this.shot("12-table-8-sit-here")
       await tour.point(`TableChooseButton_8`, 0.6)
       await tour.tap("TableChooseButton_8")
       await waitFor(() => o.chosenTable === 8, "table 8 chosen", 3000)
+      restorePopups()
+      if (STORY_HOLD > 0) tableCard(4).hideTranslation() // its longer hold would outlast the choice
       await tour.unpoint()
       await sleep(600)
       await lookAtHim(2.0)
       await waitFor(() => !!o.phrase && o.phrase.id === "nyolcas_asztal", "'A nyolcas asztalnál ülök.'", 6000)
       await sleep(1300)
+      await this.shot("13-table-reply")
       await t.sayIt()
       await waitFor(() => o.waitingFor === "done", "'Jó étvágyat!' ends it", 12000)
       await sleep(1400)
@@ -192,8 +216,14 @@ export class DEMO_Video extends Scenario {
       await tour.glide({at: W(-210, 120), look: table}, 1.8, "inOut", "left")
       await tour.glide({at: W(-210, 320), look: table}, 1.9)
       await tour.glide({at: W(-305, 355), look: table}, 1.3)
-      await tour.glide({at: W(t8.x - 57, t8.z, t8.y + 120), look: W(t8.x + 300, t8.z, t8.y + 56)}, 1.6, "inOut", "left")
-      await sleep(600)
+      // seated a little round the table's corner, so the view goes to the front wall and its shelf: straight across
+      // from the chair it ran into the guests at table 10, and the board looked like it was in front of people being
+      // talked to (2 Dec, learner)
+      const seat = W(t8.x - 41, t8.z - 41, t8.y + 120)
+      await tour.glide({at: seat, look: "TableNumberButton_8", dPitch: 8}, 1.6, "inOut", "left")
+      await sleep(900) // the learner's own table: 8
+      await this.shot("14-seated-at-table-8")
+      await tour.glide({look: W(t8.x, t8.z, t8.y + 106)}, 0.7)
       await tour.tap("MenuButton")
       await sleep(800)
       await tour.tap("ModePracticeButton")
@@ -201,6 +231,7 @@ export class DEMO_Video extends Scenario {
       await waitFor(() => p.active && b.state === "board" && p.pairsTotal === 4, "a four-pair Mixed review", 5000)
       log(`demo: round ${p.leftIds.join(",")} — this visit ${p.visitIdsInRound.join(",")}, earlier ${p.earlierIdsInRound.join(",")}`)
       if (p.visitIdsInRound.length !== 2 || p.earlierIdsInRound.length !== 2) log("demo: WARNING the round is not two new + two earlier")
+      await this.shot("15-practice-starts")
       await sleep(2200) // "Mixed review": two words from today, two from an earlier visit
       const order = [p.visitIdsInRound[0], p.earlierIdsInRound[0], p.visitIdsInRound[1], p.earlierIdsInRound[1]].filter((x) => !!x)
       const matchOne = async (id: string) => {
@@ -214,12 +245,14 @@ export class DEMO_Video extends Scenario {
       }
       await matchOne(order[0])
       await matchOne(order[1])
+      await this.shot("16-two-pairs-matched")
 
       // ════════ the order arrives: close; reopen: the same round ════════
       this.mark("pause")
       const layout = p.leftIds.join(",") + "|" + p.rightIds.join(",")
       await tour.tap("PracticeCloseButton")
       await waitFor(() => !b.isVisible, "the view clears")
+      await this.shot("17-order-arrives")
       await sleep(2600)
       await tour.tap("MenuButton")
       await sleep(700)
@@ -232,15 +265,25 @@ export class DEMO_Video extends Scenario {
       this.mark("finish")
       for (const id of order.slice(2)) await matchOne(id)
       await waitFor(() => p.complete, "'4 words reviewed.'", 8000)
+      await this.shot("18-four-words-reviewed")
       await sleep(2200)
       await tour.tap("PracticeDoneButton")
       await sleep(1200)
       const total = getTime() - this.t0
       log(`DEMO done in ${total.toFixed(1)} s${total > TARGET_SEC ? ` (over ${TARGET_SEC} s: shorten the sleeps)` : ""}; saved now: ${s.saved.join(",")}`)
     } finally {
+      restorePopups()
       await tour.unpoint()
       t.restoreHead()
     }
+  }
+
+  /** A story moment worth a picture: held still for SHOTS_Story, nothing at all in the video. */
+  private async shot(name: string): Promise<void> {
+    if (STORY_HOLD <= 0) return
+    this.hideTestOverlay()
+    log(`SHOT:${name}`)
+    await sleep(STORY_HOLD * 1000)
   }
 
   /** Prints how far into the video each beat starts, for timing the voice-over. */

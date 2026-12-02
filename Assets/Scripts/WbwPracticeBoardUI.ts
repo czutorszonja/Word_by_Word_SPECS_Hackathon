@@ -33,9 +33,9 @@ export interface PracticePick { side: "hu" | "en"; id: string }
 const POOLS: [string, string][] = [["mixed", "Mixed review"], ["visit", "This visit"], ["earlier", "Earlier saved"]]
 /** Height of the small controls, before the board scale. */
 const CTRL_H = 3.8
-/** The whole board is drawn at this scale (2 Dec, learner: "like having a screen in front of my face"): text,
- *  buttons and pointing areas shrink together. */
-const BOARD_SCALE = 0.7
+/** The whole board is drawn at this scale: text, buttons and pointing areas shrink together. 2 Dec, learner: full
+ *  size was "like having a screen in front of my face", then 0.7 could be "a bigger card". */
+const BOARD_SCALE = 0.85
 
 @component
 export class WbwPracticeBoardUI extends BaseScriptComponent {

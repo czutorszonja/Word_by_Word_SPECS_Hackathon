@@ -44,7 +44,7 @@ Kinds of verification:
 | 4 | Coffee only; takeaway without a table | `WbwDemoBarista`, "Takeaway instead" under "Itt eszem." | Preview (`DC3` coffee only, `DC4` takeaway) |
 | 5 | Context kept (repeat, lookups) | `WbwOrderController.resumeConversation`, `canStartOver`, `WbwMain.applyMode` | Preview (`DC4`: Repeat?, Learn and back) |
 | 6 | Table choice is deliberate | `WbwOrderController.readTable` / `chooseTable`, `WbwTableCardUI` "Sit here" | Preview (`DC3`: 8 and 4 read, nothing chosen, Sit here on 8). Seen: the pop-up reads from the counter (~4 m) after it was made to grow with distance |
-| 7 | Voice and audio honest | Voice activity shows "You spoke" only; nothing waits for a clip; Practice ends a round on a timer | Preview (`DC4` muted). Seen and open: "Listening…" shows before anyone is there to listen (see Known limits) |
+| 7 | Voice and audio honest | Voice activity shows "You spoke" only; nothing waits for a clip; Practice ends a round on a timer | Preview (`DC3`, `DC4`: the line and the microphone are on only while he listens; `DC4` muted). Seen |
 | 8 | Saved words survive a restart | `WbwVocabStore` in persistent storage | Preview (`DC8` then `DC9`, a real Lens restart between them); unit test |
 | 9 | Mixed review contains both groups | `WbwReviewModel.pickRound` | Preview (`DC9`, `DC10`, DEMO); unit test |
 | 10 | Older words work on their own | `pickRound` pools, empty-state actions | Preview (`DC11`); unit test |
@@ -56,6 +56,24 @@ Kinds of verification:
 | 16 | Readable interface | New: the pool row, the one-word and empty states, Sit here, the action under the phrase | Seen, 2 Dec: strip, Sit here, the action under the phrase and the pool row fit the view after fixes (below). Not seen: the one-word and empty states (covered by `DC11` only) |
 | 17 | Coherent demo | `DEMO_Prepare` then `DEMO_Video` | Preview: DEMO_Prepare then DEMO_Video, 111.2 s |
 
+## Later on 2 Dec: after the learner looked at the pictures
+
+| Scenario, final code | Result | Time |
+|---|---|---|
+| DC3_CoffeeOnly (now also: the line and microphone are off before he notices and after the goodbye) | pass | 32.3 s |
+| DC4_RepeatAndChange (now also: Repeat? while he talks is kept, and is sayable only when his line ends) | pass | 48.7 s |
+| DC5_Practice | pass | 52.9 s |
+| DC10_MixedReview | pass | 25.4 s |
+| DC11_SmallCollections | pass | 22.3 s |
+| DEMO_Prepare, then DEMO_Video | pass, "DEMO done in 117.4 s" | 117.4 s |
+
+- "Listening…" and the microphone are on only while he can hear the learner. Two code reviews also found that a
+  table chosen mid-line turned them on early, and that "You spoke" could show with no phrase: both fixed.
+- Practice "while talking to someone": the screenshot script had opened it at the counter. In the demo it opens at
+  table 8, but that seat faced the guests of table 10, so the demo now sits round the corner of the table, facing the
+  front wall.
+- The pictures `development-timeline/2026-12-02_*_28_story_*` are from `SHOTS_Story` (DEMO_Video held at each moment).
+
 ## Layout problems the preview showed, and the fixes (2 Dec)
 
 - The conversation strip (his subtitle with Repeat?, the phrase with its action, the listening line) ran off the
@@ -66,14 +84,16 @@ Kinds of verification:
 - The demo buttons lay over the subtitle: now in the real corner, and (learner, 2 Dec: "basically not even there for
   the human eye") practically invisible: no plate, outline or text, only a faint icon until pointed at.
 - Practice (learner, 2 Dec): no pictures on the cards ("even a kid can match the symbol to the word"), and the whole
-  board drawn at 70 % ("like having a screen in front of my face").
+  board drawn smaller: 70 % first ("like having a screen in front of my face"), then 85 % ("can maybe be on a bigger card").
 
 ## Known limits (stated, not hidden)
 
 - **Speech:** the microphone only notices *that* the learner spoke. In the preview, "Said it (demo)"
   stands in for the barista hearing them. Nothing judges what was said or how it was pronounced.
-- **"Listening…" before he speaks:** the line shows under a phrase asked for in Use it live before the server has
-  noticed the learner, and the preview has no microphone. To decide: hide it until somebody is listening.
+- **Rare orders of events in the conversation (found by code review on 2 Dec, not fixed):** Repeat? pressed on the
+  goodbye leaves its phrase up; a second request made after he starts greeting gives way to the first one after a
+  Repeat?; a phrase asked for in the moment he is about to speak, or kept while Use it live is left mid-line, is
+  dropped; a table chosen in Learn while the table question is paused comes back as the blank reply.
 - **Recognition:** the café's objects carry their words in advance. This shows the interaction, not the
   recognition of any food, place or conversation.
 - **Visits:** one visit is one Lens session.

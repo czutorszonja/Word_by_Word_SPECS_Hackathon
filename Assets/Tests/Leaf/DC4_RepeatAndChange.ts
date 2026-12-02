@@ -51,7 +51,12 @@ export class DC4_RepeatAndChange extends Scenario {
 
       // the greeting, then "Repeat?"
       await t.startOrdering()
+      expect(o.waitingFor, "he is still greeting").toBe("server")
+      expect(o.askToRepeat() && o.phrase!.id === "repeat", "Repeat? while he greets").toBe(true)
+      expect(o.speakPrompt!.isVisible, "he is greeting: no Listening line").toBe(false)
       await t.waitForLine("mit_ker")
+      expect(o.phrase!.id, "the newer phrase stays, not the prepared espresso").toBe("repeat")
+      expect(o.speakPrompt!.isVisible, "he is listening now").toBe(true)
       const lines0 = o.orderStep
       await waitFor(() => t.hasEnabledInteractable("CaptionRepeatButton"), "Repeat? on the subtitle")
       await t.tap("CaptionRepeatButton")
@@ -66,7 +71,16 @@ export class DC4_RepeatAndChange extends Scenario {
       await t.askFor("presszo")
       expect(o.phrase!.hu, "asking for an espresso").toBe("Egy presszót kérek.")
       await t.sayIt()
+      // asked while he still talks: the phrase shows at once, but he is not listening yet
+      await waitFor(() => o.lastServerLineId === "itt_vagy_elvitel" && o.waitingFor === "server", "he asks: here or takeaway?", 6000)
+      expect(o.askToRepeat(), "Repeat? while he talks").toBe(true)
+      expect(o.phrase!.id, "the phrase shows at once").toBe("repeat")
+      expect(o.speakPrompt!.isVisible, "he is talking: no Listening line").toBe(false)
+      expect(o.vad!.listening, "he is talking: the microphone waits for nothing").toBe(false)
       await t.waitForLine("itt_vagy_elvitel")
+      expect(o.phrase!.id, "the phrase stays").toBe("repeat")
+      expect(o.speakPrompt!.isVisible, "his line ended: now he listens").toBe(true)
+      expect(o.vad!.listening, "his line ended: the microphone too").toBe(true)
       expect(o.barista.order.join(","), "espresso ordered").toBe("presszo")
 
       // …no, a hot chocolate

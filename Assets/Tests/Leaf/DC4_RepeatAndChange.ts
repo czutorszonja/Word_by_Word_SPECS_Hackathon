@@ -105,7 +105,7 @@ export class DC4_RepeatAndChange extends Scenario {
       // Practice waits while the conversation is going on (no board in front of the person)
       expect(o.inConversation, "in a conversation").toBe(true)
       await t.tap("MenuButton")
-      await waitFor(() => t.main.menuOpen && textOf("Label", findEnabled("ModePracticeButton")) === "Practice after ordering", "Practice waits in the menu")
+      await waitFor(() => t.main.menuOpen && textOf("Label", findEnabled("ModePracticeButton")) === "Practice words later", "Practice waits in the menu")
       t.main.selectMode("practice")
       expect(t.main.currentMode, "Practice does not open now").toBe("live")
       await t.tap("ModeMenuCloseButton")

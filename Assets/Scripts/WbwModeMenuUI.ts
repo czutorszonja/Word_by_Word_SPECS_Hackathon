@@ -22,7 +22,7 @@ const ICON_LANGUAGES = requireAsset("../Icons/translate.png") as Texture // Mate
 
 /** Practice tile while the learner is in a conversation: named, dim and not pressable (2 Dec, learner: the word
  *  matching appeared "while talking to someone"). */
-const PRACTICE_WAITS = "Practice after ordering"
+const PRACTICE_WAITS = "Practice words later"
 const DIM = 0.65
 
 const MODE_NAMES: {[m: string]: string} = {learn: "Learn", practice: "Practice", live: "Use it live"}

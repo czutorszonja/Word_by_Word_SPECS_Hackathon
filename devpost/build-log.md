@@ -632,8 +632,8 @@ states of Practice were tested (DC11) but not looked at; `run.sh` unit tests wer
 - `inConversation` in `WbwOrderController`: from the greeting to the end of the goodbye, while the learner is near him
   (260 cm, let go at 300 cm so a swaying head does not flip it). `WbwMain.selectMode` refuses Practice meanwhile, and
   the menu tile is dim, not pressable and reads "Practice words later"; it comes back while the menu is open.
-- *"Too specific to this one type of situation":* it first read "Practice after ordering". The picture still shows that;
-  retake it with `SHOTS_Stage27` (Lens Studio, open since 26 Nov, froze on the retake: restart it first).
+- *"Too specific to this one type of situation":* it first read "Practice after ordering". The picture was retaken
+  on 3 Dec after a restart (Lens Studio, open since 26 Nov, froze on the first retake).
 - *UIKit:* a toggle button paints itself in its default state on start whatever `inactive` says, so `inactive` is set
   again 0.02 s later (found by code review, seen fixed in the picture).
 - Not done: a Practice round opened far away stays open if the learner then walks up to him.

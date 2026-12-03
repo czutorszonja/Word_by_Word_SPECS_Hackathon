@@ -82,12 +82,11 @@ Kinds of verification:
 | DC3_CoffeeOnly | pass | 29.4 s |
 | DC4_RepeatAndChange (now also: mid-conversation the menu says "Practice words later" and Practice does not open; after the goodbye it does) | pass | 39.7 s |
 | DC5_Practice | pass | 29.8 s |
-| SHOTS_Stage27 (now also holds the menu in the middle of the conversation) | pass | 97.9 s |
+| SHOTS_Stage27 (now also holds the menu in the middle of the conversation) | pass | 96.5 s |
 | DEMO_Prepare, then DEMO_Video | pass, "DEMO done in 117.6 s" | 117.6 s |
 
-- Seen in the Specs view: the dim tile (`development-timeline/2026-12-02_1623_29_practice-waits_menu-practice-waits.png`, taken with the first
-  wording "Practice after ordering"; the new wording is checked by `DC4` but not looked at yet, and the other runs in
-  this table were before the rewording).
+- Seen in the Specs view: the dim tile (`development-timeline/2026-12-03_2027_29_practice-waits_menu-practice-waits.png`). The label
+  first read "Practice after ordering"; `DC4` and `SHOTS_Stage27` were re-run after the rewording, the others were not.
 - No scenario covers walking away (Practice allowed again at 300 cm) or the goodbye being said while the menu is open.
 
 ## Layout problems the preview showed, and the fixes (2 Dec)

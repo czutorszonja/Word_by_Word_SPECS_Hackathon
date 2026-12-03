@@ -2,10 +2,10 @@
 // "Clicking the ✋ Menu stand-in opens a menu with Learn, Practice and Use it live. I can pick
 //  any mode, see which one is active, and reopen the menu to switch modes without losing my
 //  saved words."
-// Drives: real SIK triggers on SetupConfirmButton, SuggestLaterButton (the arrival offer: Not now) → MenuButton → ModeLearnButton, Learnable_olivabogyo,
+// Drives: real SIK triggers on SetupConfirmButton, SuggestLaterButton (the arrival offer: Look around) → MenuButton → ModeLearnButton, Learnable_olivabogyo,
 //         WordCardSaveButton, WordCardCloseButton, MenuButton, ModeLearnButton / ModePracticeButton /
 //         ModeUseLiveButton, ModeMenuCloseButton, the saved-words steps (WordsView*, WordsCategory_*, WordsPeriod_*, WordsBackButton)
-//         and the language settings (LanguagesButton, LanguagesLearn, Language_de, Language_hu, LanguagesCloseButton).
+//         and the languages (LanguagesButton, LanguagesBackButton, LanguagesSpeak, LanguagesLearn, Language_de, Language_hu).
 // Use it live opens quietly (the person has not noticed the learner; nothing is shown and there is no
 // sentence-building panel); facing him starts his greeting. Saved words are kept across every switch.
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
@@ -34,7 +34,9 @@ export class DC1_ModeMenu extends Scenario {
       }
       expect(textOf("CurrentCaption"), "menu header caption").toBe("Current mode")
       expect(textOf("ActiveLabel"), "menu header names the current mode (Learn)").toBe("Learn")
-      expect(textOf("Label", findEnabled("MenuButton")), "the hand button says Menu (demo)").toBe("Menu (demo)")
+      expect(textOf("Label", findEnabled("MenuButton")), "the DEMO card says Menu").toBe("Menu")
+      expect(textOf("DemoTag", findEnabled("MenuButton")), "and that it is a demo stand-in").toBe("DEMO")
+      expect(textOf("Label", findEnabled("LanguagesButton")), "the language being learned").toBe("Hungarian")
       expect(textOf("Label", findEnabled("ModeLearnButton")), "Learn button label").toBe("Learn")
       expect(textOf("Label", findEnabled("ModePracticeButton")), "Practice button label").toBe("Practice")
       expect(textOf("Label", findEnabled("ModeUseLiveButton")), "Use it live button label").toBe("Use it live")
@@ -151,27 +153,45 @@ export class DC1_ModeMenu extends Scenario {
       await waitFor(() => !m.wordListOpen, "the viewer closes")
       expect(m.currentMode, "browsing words keeps the mode").toBe("learn")
 
-      // ── Languages: the pair is a setting (the demo carries English → Hungarian) ──
+      // ── Languages: Menu → Hungarian → German switches every word and voice, and back ──
       await t.tap("MenuButton")
       await waitFor(() => m.menuOpen && t.hasEnabledInteractable("LanguagesButton"), "menu offers Languages")
       await t.tap("LanguagesButton")
       await waitFor(() => m.languagesOpen && !m.menuOpen, "Languages replaces the menu")
       const lg = m.languages!
-      expect(lg.screen, "Languages opens on its first step").toBe("home")
-      expect(textOf("Value", findEnabled("LanguagesSpeak")), "I speak").toBe("English")
-      expect(textOf("Value", findEnabled("LanguagesLearn")), "I'm learning").toBe("Hungarian · Magyar")
-      await t.tap("LanguagesLearn")
-      await waitFor(() => lg.screen === "learn", "I'm learning lists the languages")
+      expect(lg.screen, "it opens straight on the languages to learn").toBe("learn")
       expect(lg.shownCodes.join(","), "languages to learn (not the one I speak)").toBe("hu,de,es,fr,it")
       expect(findEnabled("Language_hu")!.getComponent(Button.getTypeName()).isOn, "Hungarian is the current choice").toBe(true)
+      await t.tap("LanguagesBackButton")
+      await waitFor(() => lg.screen === "home", "Back shows the pair")
+      expect(textOf("Value", findEnabled("LanguagesSpeak")), "I speak").toBe("English")
+      expect(textOf("Value", findEnabled("LanguagesLearn")), "I'm learning").toBe("Hungarian · Magyar")
+      await t.tap("LanguagesSpeak")
+      await waitFor(() => lg.screen === "speak", "I speak lists the languages")
       await t.tap("Language_de")
-      await waitFor(() => lg.note.indexOf("Deutsch is not in this demo") === 0, "German says it is not in this demo")
-      expect(lg.learn, "a pack that is not in the demo does not switch").toBe("hu")
-      expect(lg.screen, "still on the list").toBe("learn")
+      await waitFor(() => lg.note.indexOf("Deutsch is not in this demo") === 0, "explanations are in English only, and it says so")
+      await t.tap("LanguagesBackButton")
+      await t.tap("LanguagesLearn")
+      await waitFor(() => lg.screen === "learn", "I'm learning lists the languages")
+      await t.tap("Language_de")
+      await waitFor(() => !m.languagesOpen && m.language === "de", "German is chosen and the list closes")
+      expect(t.toast.lastMessage, "it says so").toBe("Words are now in German")
+      expect(m.savedCount, "German has its own saved words").toBe(0)
+      await t.pointHold("sajt")
+      expect(textOf("NameLabelHu", findEnabled("NameLabel")), "the cheese in German").toBe("der Käse")
+      await t.pointRelease()
+      await t.tap("Learnable_sajt")
+      await waitFor(() => t.card.isVisible && t.audio.lastVoiceKey === "de:sajt", "the German clip plays")
+      expect(t.audio.has("de:sajt"), "there is a German clip").toBe(true)
+      expect(t.hasEnabledInteractable("WordCardAskButton"), "ordering stays Hungarian: no How do I ask?").toBe(false)
+      await t.tap("MenuButton")
+      await waitFor(() => m.menuOpen && !t.card.isVisible, "the menu takes the card's place")
+      expect(textOf("Label", findEnabled("LanguagesButton")), "the menu names the new language").toBe("German")
+      await t.tap("LanguagesButton")
+      await waitFor(() => m.languagesOpen && t.hasEnabledInteractable("Language_hu"), "the list again")
       await t.tap("Language_hu")
-      await waitFor(() => lg.screen === "home" && lg.learn === "hu", "choosing Hungarian returns to the first step")
-      await t.tap("LanguagesCloseButton")
-      await waitFor(() => !m.languagesOpen, "Languages closes")
+      await waitFor(() => !m.languagesOpen && m.language === "hu", "back to Hungarian")
+      expect(m.savedCount, "the Hungarian words are still there").toBe(1)
       expect(m.currentMode, "language settings keep the mode").toBe("learn")
 
       // ── close button + toggle behaviour ──

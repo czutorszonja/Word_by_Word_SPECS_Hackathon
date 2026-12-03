@@ -1,9 +1,8 @@
 // WbwModeMenuUI.ts — the hand menu (passive view): Learn / Practice / Use it live, Words saved, Languages.
-// Owns: a header that names the current mode ("Current mode" + the mode, updated as soon as another
-//       mode is picked), three mode tiles with a selected state (each in its own mode colour), a
-//       "Words saved" button that opens the saved-words viewer, a "Languages" button that opens the
-//       language settings (I speak / I'm learning: Word by Word works for any language pair), and a
-//       close button. Panel sized around its contents. Emits onPick(mode), onWords, onLanguages and onClose.
+// Owns: a header that names the current mode ("Current mode" + the mode, or "Looking around" when none is on:
+//       pointing always works), three mode tiles with a selected state (each in its own mode colour; pressing the
+//       one that is on turns it off again), a "Words saved" button that opens the saved-words viewer, the language
+//       being learned (a press switches it), and a close button. Panel sized around its contents. Emits onPick(mode), onWords, onLanguages and onClose.
 // Must NOT: change the mode itself (WbwMain does) or position itself (WbwMain makes it follow the gaze).
 // Stable names: ModeMenu, ModeLearnButton, ModePracticeButton, ModeUseLiveButton, ModeMenuCloseButton,
 //               ActiveLabel (the current mode's name), WordsSavedButton, LanguagesButton.
@@ -24,6 +23,8 @@ const ICON_LANGUAGES = requireAsset("../Icons/translate.png") as Texture // Mate
  *  matching appeared "while talking to someone"). */
 const PRACTICE_WAITS = "Practice words later"
 const DIM = 0.65
+
+const NO_MODE = "Looking around"
 
 const MODE_NAMES: {[m: string]: string} = {learn: "Learn", practice: "Practice", live: "Use it live"}
 
@@ -109,11 +110,11 @@ export class WbwModeMenuUI extends BaseScriptComponent {
   }
 
   /** `activeMode` "learn" | "practice" | "live" | "none"; `activeLabel` its display name. */
-  show(activeMode: string, activeLabel: string, soundOn: boolean = true): void {
+  show(activeMode: string, activeLabel: string, soundOn: boolean = true, language: string = "Languages"): void {
     this.hide()
     this.activeMode = activeMode
     const d = this.viewDistanceCm
-    const pad = 1.4, gap = 1.2, tileH = 4.4, closeS = 3.4
+    const pad = 1.4, gap = 0.9, tileH = 3.8, closeS = 3.4
     const capH = lineHeightCm("Caption", d)
     const nameH = lineHeightCm("Headline2", d)
     const headH = Math.max(closeS, capH + nameH)
@@ -130,7 +131,8 @@ export class WbwModeMenuUI extends BaseScriptComponent {
     const colW = inner - 2 * closeS - 2
     const col = flexBox(head, "Current", "column", colW, headH, {gap: 0, justify: FlexJustify.Center, align: FlexAlign.Start})
     text(col, "CurrentCaption", "Current mode", "Caption", d, {w: colW, h: capH, align: "left", color: TEXT_SOFT})
-    this.activeText = text(col, "ActiveLabel", activeLabel === "—" ? "None yet" : activeLabel, "Headline2", d, {w: colW, h: nameH, align: "left"})
+    this.activeText = text(col, "ActiveLabel", activeLabel === "—" ? NO_MODE : activeLabel, "Headline2", d, {w: colW, h: nameH, align: "left"})
+    this.activeText.horizontalOverflow = HorizontalOverflow.Shrink
     // sound is optional (1 Dec): on = toggled; muting never stops the help from working
     this.soundOn = soundOn
     const snd = button(head, "SoundToggleButton", closeS, closeS, "", d, () => {
@@ -156,12 +158,11 @@ export class WbwModeMenuUI extends BaseScriptComponent {
       this.track(b.btn)
     }
     if (this.practiceWaits) this.paintPractice()
-    // one row: the saved words (browsable by category, date added or A–Z) and the language pair, a
-    // setting (English → Hungarian in this demo, any pair on a real trip)
+    // one row: the saved words (browsable by category, date added or A–Z) and the language being learned
     const half = (inner - gap) / 2
     const row = flexBox(p.content, "MoreRow", "row", inner, tileH, {gap: gap, justify: FlexJustify.Center, align: FlexAlign.Center})
     this.track(button(row, "WordsSavedButton", half, tileH, "Words saved", d, () => this._onWords.invoke(), {icon: ICON_WORDS, iconSize: 2.2}).btn)
-    this.track(button(row, "LanguagesButton", half, tileH, "Languages", d, () => this._onLanguages.invoke(), {icon: ICON_LANGUAGES, iconSize: 2.2}).btn)
+    this.track(button(row, "LanguagesButton", half, tileH, language, d, () => this._onLanguages.invoke(), {icon: ICON_LANGUAGES, iconSize: 2.2}).btn)
   }
 
   hide(): void {
@@ -180,10 +181,11 @@ export class WbwModeMenuUI extends BaseScriptComponent {
       for (const m in this.buttons) setToggleLater(this.buttons[m], m === this.activeMode, this)
       return
     }
-    for (const m in this.buttons) this.buttons[m].isOn = m === mode
+    const on = mode === this.activeMode ? "none" : mode // the one that is on: off again, just looking around
+    for (const m in this.buttons) setToggleLater(this.buttons[m], m === on, this)
     // the header changes with the choice
-    if (this.activeText && !isNull(this.activeText)) this.activeText.text = MODE_NAMES[mode] ?? mode
-    this._onPick.invoke(mode)
+    if (this.activeText && !isNull(this.activeText)) this.activeText.text = MODE_NAMES[on] ?? NO_MODE
+    this._onPick.invoke(on)
   }
 
   private track(btn: Button): void {

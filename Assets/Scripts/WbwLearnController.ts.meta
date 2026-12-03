@@ -36,7 +36,7 @@
     nameLabel: false
     switchDwellSec: false
     viewConeDeg: false
-    viewHalfHeightDeg: false
+    viewHalfTallDeg: false
     viewHalfWidthDeg: false
     walkAwayCm: false
     wordCard: false
@@ -57,7 +57,7 @@
       walkAwayCm: !<float> 150.000000
       cardDistanceCm: !<float> 68.000000
       viewHalfWidthDeg: !<float> 16.000000
-      viewHalfHeightDeg: !<float> 19.000000
+      viewHalfTallDeg: !<float> 18.000000
       hudClearDeg: 11.500000
       switchDwellSec: 0.120000
       exitGraceSec: 0.500000
@@ -78,7 +78,7 @@
     - '// @input float walkAwayCm = 150 {"hint":"The word card hides when the user walks this far away (cm) — brief: ~1.5 m", "widget":"slider", "min":50, "max":300, "step":10}'
     - '// @input float cardDistanceCm = 68 {"hint":"Distance from the user at which the word card opens (cm) — brief: 60–80 cm", "widget":"slider", "min":50, "max":90, "step":1}'
     - '// @input float viewHalfWidthDeg = 16 {"hint":"Half width of the Specs view (deg) — the word card is kept fully inside it", "widget":"slider", "min":10, "max":30, "step":0.5}'
-    - '// @input float viewHalfHeightDeg = 19 {"hint":"Half height of the Specs view (deg)", "widget":"slider", "min":10, "max":30, "step":0.5}'
+    - '// @input float viewHalfTallDeg = 18 {"hint":"Half height of the Specs view (deg)", "widget":"slider", "min":10, "max":30, "step":0.5}'
     - '// @input float hudClearDeg = 11.5 {"hint":"The word card stays above this angle below the gaze (deg) so it never covers the HUD strip", "widget":"slider", "min":5, "max":19, "step":0.5}'
     - '// @input float switchDwellSec = 0.12 {"hint":"A new object must be pointed at this long before the hover label switches to it (s)", "widget":"slider", "min":0, "max":0.5, "step":0.01}'
     - '// @input float exitGraceSec = 0.5 {"hint":"The hover label stays this long after nothing is pointed at (s)", "widget":"slider", "min":0, "max":1.5, "step":0.05}'

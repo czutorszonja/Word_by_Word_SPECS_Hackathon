@@ -38,8 +38,13 @@ export interface AskPhrase {
 export type ItemKind = "filling" | "sandwich" | "food" | "drink" | "table" | "none"
 
 /** Things you can ask for by name (their request sentence is in WbwVocab). */
-const FOOD = ["szendvics", "repatorta", "perec", "kakaos_csiga", "pogacsa", "kenyer"]
+const FOOD = ["szendvics", "repatorta", "perec", "kakaos_csiga", "pogacsa", "kenyer", "croissant"]
 const DRINK = ["kave", "tejeskave", "presszo", "forro_csoki", "viz", "csesze", "zabtej", "mandulatej"]
+
+/** Request sentences of things that are not in the ordering vocabulary. */
+const EXTRA: {[id: string]: {hu: string; en: string; audio: string}} = {
+  croissant: {hu: "Egy croissant-t kérek.", en: "I'd like a croissant, please.", audio: "p_croissant"},
+}
 
 export function itemKind(id: string): ItemKind {
   if (id === "szendvics") return "sandwich"
@@ -60,10 +65,9 @@ export function canAsk(id: string): boolean {
  * is asked as "Kérek … a szendvicsembe.". `change`: the learner changes what they want ("Inkább …").
  */
 export function askPhrase(id: string, change: boolean = false): AskPhrase | null {
-  const w = wordById(id)
-  if (!w) return null
+  const w = wordById(id), extra = EXTRA[id]
   const kind = itemKind(id)
-  if (kind === "none") return null
+  if (kind === "none" || (!w && !extra)) return null
   let hu = "", en = "", audio = ""
   if (kind === "filling") {
     const m = new PhraseHelperModel()
@@ -73,6 +77,10 @@ export function askPhrase(id: string, change: boolean = false): AskPhrase | null
     hu = b.hu
     en = b.en
     audio = b.audioKey
+  } else if (!w) {
+    hu = extra.hu
+    en = extra.en
+    audio = extra.audio
   } else {
     hu = w.exampleHu
     en = w.exampleEn
@@ -105,9 +113,9 @@ export function canAskWithout(id: string): boolean {
   return itemKind(id) === "filling"
 }
 
-/** "Sorry, could you say that again?" (no clip: shown only). */
+/** "Sorry, could you say that again?" */
 export function repeatPhrase(): AskPhrase {
-  return {id: "repeat", hu: "Elnézést, megismételné?", en: "Sorry, could you say that again?", audio: "", says: {kind: "repeat"}}
+  return {id: "repeat", hu: "Elnézést, megismételné?", en: "Sorry, could you say that again?", audio: "p_megismetelne", says: {kind: "repeat"}}
 }
 
 /** Here or to take away. */

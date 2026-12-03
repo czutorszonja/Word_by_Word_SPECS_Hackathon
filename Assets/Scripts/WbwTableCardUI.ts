@@ -1,6 +1,6 @@
 // WbwTableCardUI.ts — the large number card standing on one café table (passive view).
-// Owns: a ~15 x 10 cm card with the table number (readable from ~3 m). Empty tables get a
-//       UIKit Button (selectable); occupied tables get a plain BackPlate (not selectable).
+// Owns: a ~15 x 10 cm card with the table number (readable from ~3 m). Every card is a button that reads its
+//       number out (3 Dec: in any mode, also a taken table's); only a free table can be chosen ("Sit here").
 //       Shows a "8 = nyolc" translation pop-up above the card for a few seconds.
 //       3 Dec (implementation brief: "looking at a number to translate it must not commit me to that table"):
 //       the pop-up of a free table has its own "Sit here" button; only that chooses the table (onChosen).
@@ -11,7 +11,6 @@
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {Button} from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
-import {BackPlate} from "SpectaclesUIKit.lspkg/Scripts/BackPlate"
 import {button, flexBox, lineHeightCm, obj, panel, retire, text, textWidthCm, GOLD, SOFT, useTone, TONE_LIVE} from "./WbwSharedUI"
 import {camPos, horizDist} from "./WbwSpatial"
 
@@ -46,6 +45,8 @@ export class WbwTableCardUI extends BaseScriptComponent {
   private _onSelected = new Event<number>()
   private _onChosen = new Event<number>()
   private mine: SceneObject | null = null
+  /** World centre of the number card (is it in sight?). */
+  get cardPos(): vec3 { return this.sceneObject.getTransform().getWorldPosition() }
   /** The number card was pressed: read it (does not choose the table). */
   get onSelected(): PublicApi<number> { return this._onSelected.publicApi() }
   /** "Sit here" was pressed: the learner chose this table. */
@@ -130,8 +131,10 @@ export class WbwTableCardUI extends BaseScriptComponent {
       this.label(face, "Free", "szabad · free", 70, 1, new vec3(0, -h / 2 + 1.4, 0), SOFT)
     } else {
       const so = obj(holder, `TableNumberCard_${n}`)
-      const plate = so.createComponent(BackPlate.getTypeName()) as BackPlate
-      plate.size = new vec2(w, h)
+      const btn = so.createComponent(Button.getTypeName()) as Button
+      btn.size = new vec3(w, h, 1)
+      btn.onInitialized.add(() => { btn.size = new vec3(w, h, 1) })
+      btn.onTriggerUp.add(() => this._onSelected.invoke(this.tableNumber))
       face = obj(so, "Face", new vec3(0, 0, 0.6))
       // 3 Dec: free and taken tables read differently at a glance, not only by colour
       this.label(face, "Taken", "foglalt · taken", 70, 1, new vec3(0, -h / 2 + 1.4, 0), SOFT)

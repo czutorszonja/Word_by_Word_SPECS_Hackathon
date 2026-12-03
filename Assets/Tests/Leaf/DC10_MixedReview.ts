@@ -67,7 +67,7 @@ export class DC10_MixedReview extends Scenario {
 
       // interrupted: the order arrives, the board closes; reopening restores the round
       await t.tap("PracticeCloseButton")
-      await waitFor(() => !b.isVisible && m.currentMode === "none", "board closed")
+      await waitFor(() => !b.isVisible && m.currentMode === "learn", "board closed")
       await t.switchModeViaMenu("ModePracticeButton", "practice")
       await waitFor(() => b.state === "board" && p.pairsMatched === 1, "the same round is back", 5000)
       expect(p.leftIds.join(",") + "|" + p.rightIds.join(","), "cards in the same places").toBe(left + "|" + right)

@@ -33,7 +33,8 @@ export class SHOTS_OutsideWords extends Scenario {
       await t.tap("SetupLearnHungarian")
       await t.tap("SetupConfirmButton")
       await waitFor(() => m.setupComplete && !m.setupPanel.isVisible, "setup complete")
-      // "Not now" on the arrival offer: no mode yet, so the learner keeps looking around outside (review)
+      // at the door the offer comes: "Look around", then a few steps back along the street
+      await t.setHead(spot(-715, 20), t.yawToward(spot(-715, 20), spot(-553, 20)), 0)
       await waitFor(() => m.suggestionVisible && t.hasEnabledInteractable("SuggestLaterButton"), "arrival offer", 20000)
       await t.tap("SuggestLaterButton")
       await waitFor(() => !m.suggestionVisible, "offer gone")

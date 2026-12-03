@@ -11,6 +11,9 @@
 //       collection and comes back later); a wrong pair records a mistake for both words (they come back
 //       sooner); no punishing sound. A paused round keeps its words, positions and matched pairs; a pool
 //       change applies to the next round once a pair of this one is matched; New round starts another.
+//       3 Dec (learner: "if I want to go in and sit down and practice, then that's what I should be able to do"):
+//       with nothing saved yet a round of café starter words opens (never saved, nothing recorded); walking off with
+//       a board open brings it along once the learner stands still again.
 // Expects: init(session, audio, cafe, order) from WbwMain; @input board.
 // Must NOT: own saved words or their history (WbwSession / WbwVocabStore), or build UI.
 import {WbwPracticeBoardUI, PracticeLeft, PracticePick, PracticeRight} from "./WbwPracticeBoardUI"
@@ -18,10 +21,17 @@ import {WbwAudioController} from "./WbwAudioController"
 import {WbwCafeBuilder} from "./WbwCafeBuilder"
 import {WbwOrderController} from "./WbwOrderController"
 import {WbwSession} from "./WbwSession"
-import {earlierWordById, learnableWord, wordById} from "./WbwVocab"
+import {learnableWord} from "./WbwVocab"
 import {camLookFlat, camPos, flat, horizDist, inView, placeFacingUser} from "./WbwSpatial"
 import {TABLES} from "./WbwVocab"
 import {pickRound, POOL_LABEL, ReviewPool, RoundPick, shuffle} from "./WbwReviewModel"
+
+/** Words to start with while nothing is saved: things that stand in the café. */
+const STARTER = ["kave", "asztal", "szek", "ablak", "ajto", "noveny", "kenyer", "tej", "viz", "sajt"]
+const STARTER_LABEL = "Starter words"
+const STARTER_NOTE = "To practise your own: point at anything, then Save."
+/** The board comes along when the learner is this far from it (cm) and has stood still this long (s). */
+const FOLLOW_CM = 220, FOLLOW_STILL_SEC = 1
 
 @component
 export class WbwPracticeController extends BaseScriptComponent {
@@ -90,6 +100,8 @@ export class WbwPracticeController extends BaseScriptComponent {
   get earlierIdsInRound(): string[] { return this.leftIds.filter((id) => !this.session.isThisVisit(id)) }
   /** The one word shown in the one-word review ("" otherwise). */
   singleId: string = ""
+  /** The round on the board is made of starter words (nothing is saved yet). */
+  starter: boolean = false
   /** Ids in a wrong pair during this round (their match then does not count as a spaced review). */
   mistakeIds: string[] = []
 
@@ -113,6 +125,7 @@ export class WbwPracticeController extends BaseScriptComponent {
     this.board.onChangePool.add(() => this.toggleChoosing())
     this.board.onPickPool.add((p) => this.choosePool(p as ReviewPool))
     this.board.onListen.add(() => this.listenSingle())
+    this.createEvent("UpdateEvent").bind(() => this.tickFollow())
     this.board.onAction.add(() => { if (this.emptyAction) this.choosePool(this.emptyAction) })
   }
 
@@ -121,8 +134,10 @@ export class WbwPracticeController extends BaseScriptComponent {
     if (on) {
       this.place()
       // 1 Dec: a round left half-done is still there when Practice opens again (same words, same places)
-      if (this.canResume()) this.render()
-      else this.newSet()
+      if (this.canResume()) {
+        this.render()
+        if (this.pairsMatched >= this.pairsTotal) this.completeSet() // left right after the last match
+      } else this.newSet()
     } else {
       this.board.hide()
       this.board.choosingPool = false
@@ -138,7 +153,9 @@ export class WbwPracticeController extends BaseScriptComponent {
   get paused(): boolean { return !this.active && this.canResume() }
 
   private canResume(): boolean {
-    return this.pairsTotal > 0 && !this.complete && this.leftIds.length > 0 && this.leftIds.every((id) => this.session.isSaved(id))
+    if (this.pairsTotal === 0 || this.complete || this.leftIds.length === 0) return false
+    if (this.starter) return this.session.savedCount === 0
+    return this.leftIds.every((id) => this.session.isSaved(id))
   }
 
   /** Start a new round from the chosen pool (or show the one-word / empty state). */
@@ -156,6 +173,14 @@ export class WbwPracticeController extends BaseScriptComponent {
     // only real saved words with a word entry (the demo's street and park samples are never saved records)
     const records = this.session.records().filter((r) => !!learnableWord(r.id))
     const pick = pickRound(records, this.pool, this.session.visit, this.session.now(), this.lastSet, this.pairsPerSet)
+    this.starter = pick.reason === "empty"
+    if (this.starter) {
+      const fresh = STARTER.filter((id) => this.lastSet.indexOf(id) < 0 && !!learnableWord(id))
+      pick.ids = shuffle(fresh.length >= this.pairsPerSet ? fresh : STARTER).slice(0, this.pairsPerSet)
+      this.board.poolNote = STARTER_NOTE
+    }
+    // two words that read the same in this language ("le café" the drink and the place) never share a board
+    pick.ids = pick.ids.filter((id, i, a) => a.findIndex((x) => learnableWord(x)!.hu === learnableWord(id)!.hu) === i)
     this.lastPick = pick
     this.roundPool = this.pool
     this.leftIds = []
@@ -181,7 +206,8 @@ export class WbwPracticeController extends BaseScriptComponent {
   /** Draw the current state (a round keeps its positions and matched pairs). */
   private render(): void {
     if (!this.active) return
-    this.board.poolLabel = POOL_LABEL[this.roundPool]
+    this.board.poolLabel = this.starter ? STARTER_LABEL : POOL_LABEL[this.roundPool]
+    if (this.starter && !this.board.poolNote) this.board.poolNote = STARTER_NOTE
     this.board.poolId = this.pool
     const pick = this.lastPick
     if (this.pairsTotal >= 2) {
@@ -211,10 +237,10 @@ export class WbwPracticeController extends BaseScriptComponent {
       this.board.showEmpty("No earlier saved words yet", "Words you save today are here next time.", this.emptyAction ? "Practise this visit's words" : "")
     } else if (pick && pick.reason === "noVisit") {
       this.emptyAction = pick.earlierCount > 0 ? "earlier" : ""
-      this.board.showEmpty("No words saved this visit yet", "Menu → Learn, then Save.", this.emptyAction ? "Practise earlier words" : "")
+      this.board.showEmpty("No words saved this visit yet", "Point at anything, then Save.", this.emptyAction ? "Practise earlier words" : "")
     } else {
       this.emptyAction = ""
-      this.board.showEmpty("No saved words yet", "Menu → Learn, then Save.", "")
+      this.board.showEmpty("No saved words yet", "Point at anything, then Save.", "")
     }
   }
 
@@ -281,7 +307,7 @@ export class WbwPracticeController extends BaseScriptComponent {
       if (this.pairsMatched >= this.pairsTotal) {
         // after the word has been heard; never waits on the clip itself (sound off or a missing clip)
         const ev = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
-        ev.bind(() => { if (this.pairsMatched >= this.pairsTotal && this.active && !this.complete) this.completeSet() })
+        ev.bind(() => { if (this.pairsTotal > 0 && this.pairsMatched >= this.pairsTotal && this.active && !this.complete) this.completeSet() })
         ev.reset(Math.max(0.6, Math.min(2.5, this.audio.durationOf(w.audio))))
       }
     } else {
@@ -303,6 +329,33 @@ export class WbwPracticeController extends BaseScriptComponent {
     this.board.showComplete(this.pairsTotal)
   }
 
+  /** Words on the board that are not matched yet: pointing at such a thing in the room would give the answer away. */
+  isAsking(wordId: string): boolean {
+    return this.active && this.pairsTotal > 0 && !this.complete && this.leftIds.indexOf(wordId) >= 0 && this.matchedIds.indexOf(wordId) < 0
+  }
+
+  /** The words or their language changed: what is on the board is no longer right. */
+  refreshWords(): void {
+    this.pairsTotal = 0
+    this.lastSet = []
+    if (this.active) this.newSet()
+  }
+
+  private stillFrom: vec3 = vec3.zero()
+  private stillSince = 0
+  /** Walked off with the board open: it comes along once the learner stands still. */
+  private tickFollow(): void {
+    if (!this.active || !this.board.isVisible) return
+    const cam = camPos(), now = getTime()
+    if (cam.distance(this.stillFrom) > 15) {
+      this.stillFrom = cam
+      this.stillSince = now
+      return
+    }
+    if (now - this.stillSince < FOLLOW_STILL_SEC) return
+    if (horizDist(cam, this.board.getSceneObject().getTransform().getWorldPosition()) > FOLLOW_CM) this.place()
+  }
+
   private place(): void {
     const cam = camPos()
     let table = this.order ? this.order.chosenTable : 0
@@ -318,7 +371,8 @@ export class WbwPracticeController extends BaseScriptComponent {
     // only over a table the user is facing: a board behind them looks like nothing opened
     const toTable = tp ? flat(tp.sub(cam)) : null
     const facing = !!toTable && (Math.acos(Math.max(-1, Math.min(1, toTable.dot(camLookFlat())))) * 180) / Math.PI <= this.tableInViewDeg
-    if (tp && facing && horizDist(tp, cam) < this.nearTableCm) {
+    const seen = !!tp && (!this.cafe.sight || !this.cafe.sight.segmentBlocked(cam, tp.add(new vec3(0, 76 + this.boardAboveTableCm, 0))))
+    if (tp && facing && seen && horizDist(tp, cam) < this.nearTableCm) {
       // upright just above the table, shifted along the user's line so it sits boardDistanceCm away:
       // toward a user standing back from the table, or past the centre (at most 15 cm, still over the
       // top) when they sit close — seated at a small table they are only ~57 cm from its centre

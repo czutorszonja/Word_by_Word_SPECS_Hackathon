@@ -40,7 +40,7 @@ export class DC6_Entrance extends Scenario {
       const ang = Math.acos((look.x * toSign.x + look.z * toSign.z) / (Math.hypot(look.x, look.z) * Math.hypot(toSign.x, toSign.z))) / D2R
       expect(ang < 25, `the door is ahead at the start (${ang.toFixed(0)}° off the view)`).toBe(true)
       const dist = Math.hypot(toSign.x, toSign.z)
-      expect(dist > 150 && dist < 300, `standing outside, a few steps from the door (${dist.toFixed(0)} cm)`).toBe(true)
+      expect(dist > 250 && dist < 480, `standing outside, some steps from the door (${dist.toFixed(0)} cm)`).toBe(true)
 
       // ── finish the setup out here: nothing is offered while the learner stands back ──
       await t.tap("SetupSpeakEnglish")
@@ -49,18 +49,26 @@ export class DC6_Entrance extends Scenario {
       await waitFor(() => m.setupComplete && !m.setupPanel.isVisible, "setup complete")
       await sleep(1500)
       expect(m.suggestionVisible, "no offer while standing back from the door").toBe(false)
-      expect(t.toast.isVisible, "no 'Café detected' toast any more").toBe(false)
+      expect(m.place, "still on the street").toBe("street")
 
-      // ── a step toward the door: "Looks like you're at Kifli Kávézó. Want help ordering?" ──
+      // ── toward the door: "Café detected · Kifli Kávézó. Need help here?" ──
       await lookAt(at(-715, 20), signPos())
       await waitFor(() => m.suggestionVisible && t.hasEnabledInteractable("SuggestLiveButton"), "the offer as the learner reaches the door", 4000)
       expect(m.toastTrigger, "brought up by the door").toBe("door")
       expect(textOf("SuggestPlace", m.suggestion!.getSceneObject()), "the offer names the café").toBe(CAFE_NAME)
-      expect(textOf("SuggestTitle", m.suggestion!.getSceneObject()), "the question").toBe("Want help ordering?")
-      expect(findEnabled("SuggestLearnButton") === undefined && findEnabled("SuggestPracticeButton") === undefined, "no mode tiles on the offer").toBe(true)
+      expect(textOf("SuggestTitle", m.suggestion!.getSceneObject()), "the question").toBe("Need help here?")
+      expect(textOf("SuggestLead", m.suggestion!.getSceneObject()), "says what happened").toBe("Café detected")
+      for (const b of ["SuggestLiveButton", "SuggestLaterButton", "SuggestPracticeButton", "SuggestLanguageButton"]) {
+        expect(t.hasEnabledInteractable(b), `the offer has ${b}`).toBe(true)
+      }
+      // another language from the offer: it comes back afterwards
+      await t.tap("SuggestLanguageButton")
+      await waitFor(() => m.languagesOpen && !m.suggestionVisible, "the languages take its place")
+      await t.tap("LanguagesCloseButton")
+      await waitFor(() => !m.languagesOpen && m.suggestionVisible, "the offer is back")
       expect(textOf("FacadeName"), "the sign over the door names the café").toBe(CAFE_NAME.toUpperCase())
       await t.tap("SuggestLaterButton")
-      await waitFor(() => !m.suggestionVisible && m.currentMode === "none" && t.hud.isVisible, "Not now: no mode, the HUD shows")
+      await waitFor(() => !m.suggestionVisible && m.currentMode === "none" && t.hud.isVisible, "Look around: no mode, the Menu card stays")
       await t.switchModeViaMenu("ModeLearnButton", "learn")
 
       // ── NYITVA from the street ──

@@ -19,6 +19,9 @@
 // One small contextual action may sit under the phrase: "Takeaway instead" / "Eat here instead", and for
 // a sandwich filling "Without it" / "With it". If the demo person takes nothing from what was said, the
 // help for his current question comes back (no dead end).
+// 3 Dec (learner: "it should work regardless… I can just walk around and test that this works, that works, in any
+// order"): walking off folds the strip away and coming back unfolds it with his last question; staying away ends the
+// conversation, and he greets again next time; every table's number can be read in any mode; the phrase card has an X.
 // Owns: the conversation strip (subtitle, the one phrase, the small listening line) and where it goes;
 //       when the demo person notices the learner; reading the table number the learner looks at, and the
 //       table the learner chose.
@@ -37,7 +40,8 @@ import {WbwAudioController} from "./WbwAudioController"
 import {WbwVoiceActivity} from "./WbwVoiceActivity"
 import {WbwSession} from "./WbwSession"
 import {WbwLearnController} from "./WbwLearnController"
-import {ServerLine, tableByNum} from "./WbwVocab"
+import {ServerLine, getWordLanguage, numberWord, tableByNum, wordIdOf} from "./WbwVocab"
+import {WbwSightLines} from "./WbwSightLines"
 import {AskPhrase, askPhrase, canAsk, canAskWithout, herePhrase, itemKind, repeatPhrase, requestBlank, tableBlank, tablePhrase, takeawayPhrase, Utterance, withoutPhrase} from "./WbwAskModel"
 import {WbwDemoBarista} from "./WbwDemoBarista"
 import {PICTURES} from "./WbwIllustrations"
@@ -48,6 +52,13 @@ import {camLook, camLookFlat, camPos, flat, horizDist, placeFacingUser} from "./
 const SUGGEST = "You could say"
 const TO_ASK = "To ask for it, say"
 const TO_REPEAT = "To ask them to repeat, say"
+/** How to begin, when Use it live opens (gone as soon as anything is said or shown). */
+const HOW_TO_BEGIN = "Look at the person at the counter to start, or point at something you want."
+const HOW_IN_HUNGARIAN = "People here speak Hungarian: look at the person at the counter, or point at something."
+/** Away from the person this long (s): the strip folds away; this long: the conversation is over. */
+const FOLD_SEC = 6, FORGET_SEC = 90
+/** After the goodbye: away this long (s) and he greets again next time. */
+const AGAIN_SEC = 4
 
 @component
 export class WbwOrderController extends BaseScriptComponent {
@@ -56,7 +67,7 @@ export class WbwOrderController extends BaseScriptComponent {
   @ui.group_start("References")
   @input @hint("The person's subtitle") caption!: WbwServerCaptionUI
   @input @hint("The one phrase card") phrases!: WbwPhraseChoicesUI
-  @input @hint("Hint line + edge arrow UI (unused since 26 Nov: kept for the scene wiring)") hint!: WbwHintUI
+  @input @hint("Hint line: how to begin, when Use it live opens") hint!: WbwHintUI
   @input @hint("The scripted demo person behind the counter") server!: WbwServerCharacter
   @input @hint("Seating root: children Table_<n>, each with a TableCard_<n> child") seating!: SceneObject
   @input @allowUndefined @hint("Unused since 1 Dec (kept for the scene wiring)") phraseTray: SceneObject | undefined
@@ -189,7 +200,7 @@ export class WbwOrderController extends BaseScriptComponent {
   /** The person is in the conversation and not talking himself, so he hears what the learner says now. Before
    *  he notices the learner, while he talks and after the goodbye nobody is listening (2 Dec). */
   get someoneListening(): boolean {
-    return this.active && this.barista.state !== "idle" && this.barista.state !== "done" && this.waitingFor !== "server"
+    return this.active && this.nearHim && this.barista.state !== "idle" && this.barista.state !== "done" && this.waitingFor !== "server"
   }
   /** The learner is in the middle of a conversation with the person: it has begun, the goodbye is not said yet, and
    *  they still stand near him (2 Dec: Practice waits meanwhile). Also true while it is paused in Learn; walking
@@ -201,8 +212,55 @@ export class WbwOrderController extends BaseScriptComponent {
   }
   private nearHim = false // within serverNoticeCm; let go 40 cm further out, so a swaying head does not flip it
   private tickNear(): void {
-    const d = horizDist(camPos(), this.server.getSceneObject().getTransform().getWorldPosition())
-    this.nearHim = d <= this.serverNoticeCm + (this.nearHim ? 40 : 0)
+    const cam = camPos()
+    const d = horizDist(cam, this.server.getSceneObject().getTransform().getWorldPosition())
+    this.nearHim = d <= this.serverNoticeCm + (this.nearHim ? 40 : 0) && (!this.sight || this.sight.isInside(cam))
+  }
+  /** The learner is busy with something else (a menu or list is open): he does not start talking. Set by WbwMain. */
+  busySource: (() => boolean) | null = null
+  /** The subtitle, phrase and listening line step aside while a list is open (nothing is lost). */
+  tucked: boolean = false
+  setTucked(on: boolean): void {
+    if (on === this.tucked) return
+    this.tucked = on
+    this.caption.getSceneObject().enabled = !on
+    this.phrases.getSceneObject().enabled = !on
+    if (this.speakPrompt) this.speakPrompt.getSceneObject().enabled = !on
+  }
+  /** What the wearer can really see (WbwMain sets it at start). */
+  sight: WbwSightLines | null = null
+  /** The learner walked off: the strip is folded away until they come back. */
+  folded: boolean = false
+  private awaySince = -1
+
+  /** Walking off folds the conversation away; coming back unfolds it; staying away ends it. */
+  private tickAway(): void {
+    const st = this.barista.state
+    if (!this.active || st === "idle" || this.nearHim) {
+      this.awaySince = -1
+      if (this.folded && this.active && this.nearHim) {
+        this.folded = false
+        if (this.phrase) this.pausedPhrase = {p: this.phrase, source: this.phraseSource, prompt: this.phrasePrompt}
+        this.resumeConversation()
+      }
+      return
+    }
+    if (this.awaySince < 0) this.awaySince = getTime()
+    const away = getTime() - this.awaySince
+    if (st === "done") {
+      if (away > AGAIN_SEC && this.waitingFor === "done") this.enterPrep()
+      return
+    }
+    if (!this.folded && away > FOLD_SEC) {
+      const asked = this.phrase && this.phraseSource === "ask" ? {p: this.phrase, prompt: this.phrasePrompt} : null
+      this.pause()
+      this.folded = true
+      if (asked) this.showPhrase(asked.p, "ask", asked.prompt) // asked for on the way: it stays in front of them
+    }
+    if (this.folded && away > FORGET_SEC) {
+      this.folded = false
+      this.enterPrep()
+    }
   }
   /** A reply is due (a sayable phrase is shown while the person waits): WbwMain shows "Said it (demo)". */
   get saidItDue(): boolean {
@@ -241,6 +299,7 @@ export class WbwOrderController extends BaseScriptComponent {
     this.vad = vad ?? null
     this.phrases.onPick.add((id) => this.onPhraseTap(id))
     this.phrases.onAlt.add((a) => this.onAlt(a))
+    this.phrases.onClose.add(() => this.closePhrase())
     this.caption.onRepeat.add(() => this.askToRepeat())
     if (this.speakPrompt) this.speakPrompt.onSaidIt.add(() => this.saidIt())
     for (let i = 0; i < this.seating.getChildrenCount(); i++) {
@@ -265,21 +324,49 @@ export class WbwOrderController extends BaseScriptComponent {
       this.vad?.setVoiceDetection(this.voiceDetection)
       this.vad?.setMicActive(true)
       const e = this.session.takeLiveEntry()
+      this.tickNear()
       if (this.barista.state === "idle" || this.barista.state === "done") this.enterPrep()
-      else this.resumeConversation()
+      else if (this.nearHim) this.resumeConversation()
+      else this.folded = true // not at the counter: it comes back when they go to him
       if (e.wordId) this.askFor(e.wordId)
+      else if (this.waitingFor === "ready") {
+        this.hint.showHint(getWordLanguage() === "hu" ? HOW_TO_BEGIN : HOW_IN_HUNGARIAN, 7)
+      }
     } else {
-      // pause: keep what was on screen and whether he was mid-line, to pick up from there on return
-      this.pausedPhrase = this.phrase ? {p: this.phrase, source: this.phraseSource, prompt: this.phrasePrompt} : null
-      this.interrupted = this.waitingFor === "server"
-      this.hidePhrase()
-      this.caption.hide()
-      this.server.setSpeaking(false)
-      this.audio.stopVoice()
+      if (!this.folded) this.pause()
+      else {
+        this.hidePhrase()
+        this.caption.hide()
+      }
+      this.folded = false
+      this.awaySince = -1
+      this.hint.hideHint()
       this.vad?.setMicActive(false)
-      this.hesitating = false
-      if (this.waitingFor === "server") this.waitingFor = "user"
     }
+  }
+
+  /** Keep what was on screen and whether he was mid-line, to pick up from there later. */
+  private pause(): void {
+    this.epoch++
+    this.pausedPhrase = this.phrase ? {p: this.phrase, source: this.phraseSource, prompt: this.phrasePrompt} : null
+    this.interrupted = this.waitingFor === "server"
+    this.hidePhrase()
+    this.caption.hide()
+    this.captionHideAt = -1
+    this.server.setSpeaking(false)
+    this.audio.stopVoice()
+    this.hesitating = false
+    if (this.waitingFor === "server") this.waitingFor = "user"
+  }
+
+  /** The X on the phrase card: not needed. Help comes back with his next question, or when asked for. */
+  private closePhrase(): void {
+    this.audio.playSfx("UiClick")
+    if (this.phraseSource === "ask") this.prepared = ""
+    this.pausedPhrase = null
+    this.hesitating = false
+    this.hidePhrase()
+    if (this.talking && this.nearHim) this.placeStrip()
   }
 
   /** True when a new conversation may start (none yet, or the last one ended). */
@@ -295,12 +382,15 @@ export class WbwOrderController extends BaseScriptComponent {
       return
     }
     this.resumeCount++
-    const paused = this.pausedPhrase
+    let paused = this.pausedPhrase
     this.pausedPhrase = null
+    // a table was chosen meanwhile: the reply with its gap has become the real one
+    if (paused && paused.p.id === "table_blank" && this.chosenTable > 0) paused = null
     if (this.interrupted) {
       // he was cut off (or about to answer): he says it again
       this.interrupted = false
       this.speak(line)
+      if (paused && paused.source === "ask") this.showPhrase(paused.p, paused.source, paused.prompt)
       return
     }
     this.caption.show(line.hu, line.en)
@@ -326,6 +416,8 @@ export class WbwOrderController extends BaseScriptComponent {
     this.prepared = ""
     this.pausedPhrase = null
     this.interrupted = false
+    this.folded = false
+    this.awaySince = -1
     this.hesitating = false
     this.lastServerLine = ""
     this.lastServerLineId = ""
@@ -348,6 +440,7 @@ export class WbwOrderController extends BaseScriptComponent {
    *  about the order, a new thing after an earlier request is a change ("Inkább …"). */
   askFor(id: string): boolean {
     if (!this.active || !canAsk(id)) return false
+    if (this.barista.state === "done" && this.waitingFor === "done") this.enterPrep() // the last order is over: a new one
     const st = this.barista.state
     const change = (st === "askHere" || st === "askTable") && this.barista.order.length > 0
     const p = askPhrase(id, change)
@@ -359,7 +452,7 @@ export class WbwOrderController extends BaseScriptComponent {
 
   /** "Repeat?" on the subtitle: how to ask the person to say it again. */
   askToRepeat(): boolean {
-    if (!this.active || !this.lastServerLineId || this.barista.state === "idle") return false
+    if (!this.active || !this.lastServerLineId || this.barista.state === "idle" || this.barista.state === "done") return false
     this.showPhrase(repeatPhrase(), "repeat", TO_REPEAT)
     return true
   }
@@ -402,11 +495,12 @@ export class WbwOrderController extends BaseScriptComponent {
     const ep = ++this.epoch
     this.orderStep++
     this.hidePhrase()
+    this.hint.hideHint()
     this.hesitating = false
     this.lastServerLine = line.hu
     this.lastServerLineId = line.id
     this.waitingFor = "server"
-    this.caption.show(line.hu, line.en)
+    this.caption.show(line.hu, line.en, this.barista.state !== "done") // after the goodbye nobody listens any more
     this.captionHideAt = -1
     this.server.setSpeaking(true)
     this.placeStrip()
@@ -501,6 +595,7 @@ export class WbwOrderController extends BaseScriptComponent {
   }
 
   private showPhrase(p: AskPhrase, source: string, prompt: string): void {
+    this.hint.hideHint()
     this.phrase = p
     this.phrasePrompt = prompt
     this.phraseSource = source
@@ -546,20 +641,25 @@ export class WbwOrderController extends BaseScriptComponent {
   /** A table's number was read (looked at while the person asks, or tapped): "8 = nyolc" + audio. It only
    *  translates: a free table's pop-up offers "Sit here", and only that chooses it. */
   private readTable(n: number, by: string): void {
-    const info = tableByNum(n)
-    if (!info || !info.empty) return
+    const info = tableByNum(n), card = this.tableCards[n]
+    if (!info || (by === "tap" && card && !this.canSee(card.cardPos))) return
     this.tableReadBy = by
     this.lastTableTapped = n
     this.inspectedTable = n
-    const card = this.tableCards[n]
-    if (card) card.showTranslation(`${n} = ${info.hu}`, this.chosenTable !== n)
-    if (this.audio.has(info.audio)) this.audio.playVoice(info.audio)
+    const w = numberWord(n)
+    for (const k in this.tableCards) if (this.tableCards[k] !== card) this.tableCards[k].hideTranslation()
+    if (card) card.showTranslation(`${n} = ${w.word}`, info.empty && this.chosenTable !== n)
+    if (this.audio.has(w.audio)) this.audio.playVoice(w.audio)
+  }
+
+  private canSee(p: vec3): boolean {
+    return !this.sight || !this.sight.segmentBlocked(camPos(), p)
   }
 
   /** "Sit here": the learner chose this table (may change it). The table reply uses the chosen number. */
   chooseTable(n: number): void {
     const info = tableByNum(n)
-    if (!info || !info.empty) return
+    if (!info || !info.empty || (this.tableCards[n] && !this.canSee(this.tableCards[n].cardPos))) return
     this.audio.playSfx("UiClick")
     this.chosenTable = n
     for (const k in this.tableCards) this.tableCards[k].setMine(this.tableCards[k].tableNumber === n)
@@ -591,7 +691,7 @@ export class WbwOrderController extends BaseScriptComponent {
 
   private placeSurface(): void {
     this.placedFrom = camPos()
-    if (this.talking) {
+    if (this.talking && this.nearHim) {
       this.placeStrip()
       return
     }
@@ -647,13 +747,18 @@ export class WbwOrderController extends BaseScriptComponent {
       this.noticeT = 0
       return
     }
-    if (this.phrases.isVisible && this.placedFrom && horizDist(camPos(), this.placedFrom) > 120) this.placeSurface()
-    if (!this.serverNotices) return
+    if (!this.serverNotices || !this.nearHim) {
+      this.noticeT = 0
+      return
+    }
     const cam = camPos()
     const sp = this.server.getSceneObject().getTransform().getWorldPosition()
     const toFace = this.serverFace().sub(cam)
     const ang = toFace.length < 1 ? 180 : (Math.acos(Math.max(-1, Math.min(1, toFace.normalize().dot(camLook())))) * 180) / Math.PI
-    const busy = !!this.learn && this.learn.hoveredId !== "" // pointing at something: not talking to him yet
+    // pointing at something just now, or reading its card: not talking to him yet (a pointer left lying on a thing
+    // does not count, and pointing at him is looking at him)
+    const l = this.learn
+    const busy = (!!this.busySource && this.busySource()) || !!l && (l.cardOpen || (l.hoveredId !== "" && wordIdOf(l.hoveredId) !== "barista" && l.hoverRestSec < 1))
     if (horizDist(cam, sp) <= this.serverNoticeCm && ang <= this.serverNoticeDeg && !busy) this.noticeT += getDeltaTime()
     else this.noticeT = 0
     if (this.noticeT >= this.serverNoticeSec) {
@@ -672,7 +777,7 @@ export class WbwOrderController extends BaseScriptComponent {
       const info = tableByNum(card.tableNumber)
       if (!info || !info.empty) continue
       const to = card.getSceneObject().getTransform().getWorldPosition().sub(cam)
-      if (to.length > this.tableLookCm) continue
+      if (to.length > this.tableLookCm || !this.canSee(card.cardPos)) continue
       const ang = (Math.acos(Math.max(-1, Math.min(1, to.normalize().dot(look)))) * 180) / Math.PI
       if (ang <= bestAng) { bestAng = ang; best = card.tableNumber }
     }
@@ -697,13 +802,19 @@ export class WbwOrderController extends BaseScriptComponent {
 
   private tick(): void {
     this.tickNear()
+    this.tickAway()
     this.tickNotice()
     this.tickTableLook()
     if (this.captionHideAt > 0 && getTime() > this.captionHideAt) {
       this.captionHideAt = -1
       this.caption.hide()
     }
-    if (this.talking && this.placedFrom && horizDist(camPos(), this.placedFrom) > 25) this.placeStrip()
+    if (this.placedFrom) {
+      const moved = horizDist(camPos(), this.placedFrom)
+      if (this.talking && this.nearHim) {
+        if (moved > 25) this.placeStrip()
+      } else if (this.phrases.isVisible && moved > 120) this.placeSurface() // a phrase asked for elsewhere comes along
+    }
     if (this.speakPrompt && this.speakPrompt.isVisible && !this.learnerSpoke) {
       const v = this.vad
       this.speakPrompt.setState(!v || !this.voiceDetection ? "off" : v.vadState, v ? v.pulse : 0, false)

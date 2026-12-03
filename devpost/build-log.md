@@ -607,7 +607,7 @@ open; "pending message cap (256) reached" in the log), so it needs a restart bef
   were renamed (`stripTopDeg`, `stripSpaceCm`, `stripLowestDeg`) because a new input keeps its first value.
 - *The corner row was placed for a 13° half-height; the Specs view's is about 18°.* Locked to the corner now (with
   easing it drifted across the middle on every head turn), no plate, outline or text; the icon is 12 % opaque until
-  pointed at. UIKit's border ignores its alpha, which is why the "faint" outline was bright white.
+  pointed at. The "faint" outline was bright white because a UIKit visual ignores alpha until `visual.transparencyEnabled = true` (found 3 Dec; this line used to say its border always ignores alpha).
 - *A LEAF tap on Menu failed once* at the instant the corner pair was rebuilt to add Said it (demo): finish the turn first.
 - *Lens Studio* had been open since 26 Nov and was signed out; it stayed responsive for the whole run. The capture window
   is 3838×2038 now, so the preview crop is x 1966–3286, y 381–1889.

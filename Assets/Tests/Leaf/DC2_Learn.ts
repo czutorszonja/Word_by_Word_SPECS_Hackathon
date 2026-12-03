@@ -45,7 +45,8 @@ export class DC2_Learn extends Scenario {
         // only the chosen ones are visible
         let visible = 0
         for (const id of learn.learnableIds) {
-          const br = child(findSceneObjectByNameSafe(`Learnable_${id}`)!, "Brackets")
+          const so = findSceneObjectByNameSafe(`Learnable_${id}`)
+          const br = so ? child(so, "Brackets") : undefined
           if (br && br.enabled) visible++
         }
         expect(visible, `${where}: number of visible bracket sets`).toBe(learn.bracketedIds.filter((id) => id !== learn.labelForId).length)

@@ -12,6 +12,7 @@
 //           Saving a word never changes the carried word: saving is not ordering.
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {DEFAULT_PAIR, KeyValueStore, startVisit, USER_PROFILE, VocabStore, WordRecord} from "./WbwVocabStore"
+import {LANG_PACKS} from "./WbwLangPacks"
 import {DEFAULT_REVIEW, ReviewConfig, ReviewOutcome, recordCorrect, recordMistake} from "./WbwReviewModel"
 
 export type Mode = "none" | "learn" | "practice" | "live"
@@ -26,8 +27,20 @@ export const MODE_LABEL: {[m: string]: string} = {
 /** How Use it live is being entered: from a word card (with that card's word) or from the menu / suggestion. */
 export interface LiveEntry { via: "card" | "menu"; wordId: string }
 
-/** Remembers that the language setup was done, so the setup panel is not shown on every start. */
+/** Remembers the chosen language pair, so the setup panel is not shown on every start. */
 const SETUP_KEY = "wbw_setup_pair"
+
+/** The pair chosen on an earlier start ("" = none, or not one this demo has words for). */
+function storedPair(): string {
+  const s = store()
+  try {
+    const p = s ? s.getString(SETUP_KEY) || "" : ""
+    const [a, b] = p.split(">")
+    return a === "en" && (b === "hu" || !!LANG_PACKS[b]) ? p : ""
+  } catch (e) {
+    return ""
+  }
+}
 
 function store(): KeyValueStore | null {
   try {
@@ -42,8 +55,11 @@ export class WbwSession {
   private _liveEntry: LiveEntry | null = null
   /** This Lens session's visit number (a visit = one Lens session in this prototype). */
   readonly visit: number = startVisit(store())
-  /** The language pair being learned ("en>hu" is the only word pack in the demo). */
-  readonly pair: string = DEFAULT_PAIR
+  private _pair: string = storedPair() || DEFAULT_PAIR
+  /** The language pair being learned, e.g. "en>hu". Each pair has its own saved words. */
+  get pair(): string { return this._pair }
+  /** Code of the language being learned ("hu", "de"…). */
+  get learnLanguage(): string { return this._pair.split(">")[1] }
   /** Review schedule (days after each successful review); a starting heuristic. */
   reviewConfig: ReviewConfig = DEFAULT_REVIEW
   private clockOffsetMs = 0
@@ -80,6 +96,18 @@ export class WbwSession {
   }
   /** Words migrated from the 1 Dec format on this start ("v1"), else "". */
   get migratedFrom(): string { return this.vocab.migratedFrom }
+
+  /** Learn another language (3 Dec): its own saved words come with it. The wearer's choice is remembered; a test
+   *  or demo profile's is not. */
+  setLearnLanguage(code: string): boolean {
+    if (code === this.learnLanguage || (code !== "hu" && !LANG_PACKS[code])) return false
+    const profile = this.vocab.profile
+    this._pair = `en>${code}`
+    this.vocab = this.openProfile(profile)
+    if (profile === USER_PROFILE) this.rememberSetup()
+    this._onSavedChanged.invoke(this.saved)
+    return true
+  }
 
   // ── saved words ──
   /** Saved word ids, in the order they were first saved. */
@@ -131,8 +159,7 @@ export class WbwSession {
   // ── language setup ──
   /** True if the language pair was chosen on an earlier start (the setup panel need not show again). */
   get setupRemembered(): boolean {
-    const s = store()
-    try { return !!s && s.getString(SETUP_KEY) === this.pair } catch (e) { return false }
+    return storedPair() !== ""
   }
   /** Remember the chosen pair (called when the setup is confirmed). */
   rememberSetup(): void {

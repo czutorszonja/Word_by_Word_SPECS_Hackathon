@@ -28,8 +28,8 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
-    comingSoonText: false
     headingText: false
+    languagesNoteText: false
     viewDistanceCm: false
   ScriptTypesHidden:
     {}
@@ -42,7 +42,7 @@
   DefaultScriptInputs:
     - viewDistanceCm: !<float> 70.000000
       headingText: Choose your languages
-      comingSoonText: "More languages soon: Deutsch, Español"
+      languagesNoteText: "Change them any time in the menu: Languages"
   ScriptTypes:
     -
       {}
@@ -52,5 +52,5 @@
     - '// @ui {"widget":"group_start", "label":"Settings"}'
     - '// @input float viewDistanceCm = 70 {"hint":"Viewing distance of the panel (cm); text is sized for it", "widget":"slider", "min":40, "max":120, "step":5}'
     - '// @input string headingText = "Choose your languages" {"hint":"Heading of the panel"}'
-    - '// @input string comingSoonText = "More languages soon: Deutsch, Español" {"hint":"Muted line about languages that are not available yet"}'
+    - '// @input string languagesNoteText = "Change them any time in the menu: Languages" {"hint":"Muted line under the choices: the language pair is a setting the learner can change later"}'
     - '// @ui {"widget":"group_end"}'

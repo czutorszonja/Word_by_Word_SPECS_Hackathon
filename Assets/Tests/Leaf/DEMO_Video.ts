@@ -3,7 +3,8 @@
 // 3 Dec story (implementation brief: "I discover useful words at the counter, get help using them in an
 // ordinary interaction, choose where to sit, and review a mixture of new and previously saved vocabulary
 // while waiting"):
-//   arrive    the language pair is already set (remembered); at the door the offer → Not now; Menu → Learn
+//   outside   on the street: the tram stop on the left is pointed at (its word is heard), a look to the right
+//   offer     a few steps on the café is detected: "Need help here?" → Look around; Menu → Learn
 //   discover  point at the ham and the olives (labels before any click), open each card, hear it, Save
 //   use       How do I ask? on the olives: "Kérek olívabogyót a szendvicsembe."; then on the latte: the phrase
 //             changes to "Egy tejeskávét kérek." (one phrase at a time, never a stale one)
@@ -18,7 +19,7 @@
 //   finish    the last two pairs: "4 words reviewed."; close
 // The earlier words are real: run DEMO_Prepare first (it saves the pretzel and the savoury scone in the
 // separate "demo" profile, in an earlier Lens session). The wearer's own collection is never touched.
-// The demo stand-ins ("Menu (demo)", "Said it (demo)") are the small faint row in the corner.
+// The demo stand-ins (the clear "DEMO · Menu" and "DEMO · Said it" cards) stay low at the edge of the view.
 // Run DEMO_Prepare, then DEMO_Video, each ALONE from the LEAF panel, Preview large, mouse off the Preview,
 // Preview mic off. It hides the test tool's own overlay and prints "DEMO beat <name> at <s> s" for timing a
 // voice-over.
@@ -81,17 +82,31 @@ export class DEMO_Video extends Scenario {
         await tour.glide({at: W(x, z, h), look: ahead(x, z, h, yaw, pitch)}, secs, "inOut", turn)
       }
 
-      // ════════ arrive: the pair is already set; the offer at the door; Menu → Learn ════════
-      this.mark("arrive")
+      // ════════ outside: a look left (the tram stop), a look right, then on to the door ════════
+      this.mark("outside")
       await tour.start(t.camPos(), 0, -4)
-      await sleep(1200)
+      await sleep(900)
       await this.shot("01-outside")
-      await go(-760, 20, -90, -2, 1.4) // face the door
-      await go(-712, 20, -90, -2, 1.2)
+      await tour.glide({look: "Learnable_megallo"}, 1.5)
+      await tour.point("Learnable_megallo", 1.0)
+      await tour.tap("Learnable_megallo")
+      await waitFor(() => t.card.isVisible && t.card.currentWordId === "megallo", "the tram stop's card", 4000)
+      await t.waitAudioIdle()
+      await sleep(500)
+      await tour.unpoint()
+      await tour.tap("WordCardCloseButton")
+      const s0 = cafeT.getInvertedWorldTransform().multiplyPoint(t.camPos())
+      await go(s0.x, s0.z, -140, -2, 1.9) // the other way along the street
+      await sleep(500)
+      await go(s0.x, s0.z, -90, -2, 1.1) // and to the café
+      await go(-712, 20, -90, -2, 1.8)
+
+      // ════════ offer: the café is detected; Look around; Menu → Learn ════════
+      this.mark("offer")
       await waitFor(() => m.suggestionVisible && t.hasEnabledInteractable("SuggestLaterButton"), "the offer at the door", 8000)
       await tour.glide({look: "SuggestionPanel", dPitch: 0}, 0.8)
       await this.shot("02-offer-at-the-door")
-      await sleep(1800) // "Looks like you're at Kifli Kávézó. Want help ordering?"
+      await sleep(1800) // "Café detected · Kifli Kávézó. Need help here?"
       await tour.point("SuggestLaterButton", 0.8)
       await tour.tap("SuggestLaterButton") // not yet: look around first
       await tour.unpoint()
@@ -207,15 +222,14 @@ export class DEMO_Video extends Scenario {
 
       // ════════ practise while waiting: Mixed review ════════
       this.mark("practice")
-      // café-local layout: row 1 tables at z 220 (table 2 x -315, chairs x -365/-265; table 4 x -105,
-      // chairs -155/-55), row 2 at z 410 (table 8 x -200, its one chair x -250). Walk along the open floor
-      // in front of the counter, up the aisle between tables 2 and 4 (x -210), then round to the chair.
+      // café-local layout (3 Dec): table 4 at (-250, 200), table 5 at (0, 200), table 8 at (-210, 400). Walk along the
+      // open floor in front of the counter, up the wide aisle between tables 4 and 5 (x -125), then round to the chair.
       const t8 = cafeT.getInvertedWorldTransform().multiplyPoint(tour.posOf("Table_8"))
       const table = W(t8.x + 60, t8.z, t8.y + 105)
       await go(-60, 60, 120, -8, 1.0, "left")
-      await tour.glide({at: W(-210, 120), look: table}, 1.8, "inOut", "left")
-      await tour.glide({at: W(-210, 320), look: table}, 1.9)
-      await tour.glide({at: W(-305, 355), look: table}, 1.3)
+      await tour.glide({at: W(-125, 110), look: table}, 1.5, "inOut", "left")
+      await tour.glide({at: W(-125, 300), look: table}, 1.8)
+      await tour.glide({at: W(-240, 310), look: table}, 1.2)
       // seated a little round the table's corner, so the view goes to the front wall and its shelf: straight across
       // from the chair it ran into the guests at table 10, and the board looked like it was in front of people being
       // talked to (2 Dec, learner)

@@ -6,8 +6,8 @@
     - !<own> 6359dad0-3fab-4325-9021-b15c5101352c
     - !<own> 00000000-0000-0065-0000-000000000064
     - !<own> 846d1565-cac7-4708-8910-d9a0e505816c
-    - !<own> f6d87f14-ad1f-4944-81e1-70243e0ac449
     - !<own> 5dd6357e-14b3-4814-b4a4-a96b189d2d08
+    - !<own> b811baa5-0379-49e3-9567-e3159e3b9fd1
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -200,7 +200,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: -105.000000, y: 300.000000, z: 220.000000}
+    Position: {x: -250.000000, y: 300.000000, z: 200.000000}
     Rotation: {x: 0.000000, y: 72.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -1069,7 +1069,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 500.000000, y: 0.000000, z: 280.000000}
+    Position: {x: 510.000000, y: 0.000000, z: -50.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
     HasSegmentScaleCompensation: false
@@ -4317,7 +4317,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: -140.000000}
+    Position: {x: -873.000000, y: 0.000000, z: -202.000000}
     Rotation: {x: 0.000000, y: 30.000000, z: 0.000000}
     Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
     HasSegmentScaleCompensation: false
@@ -7634,7 +7634,7 @@
   Layers: 1
   LocalTransform: !<TransformEntity>
     Position: {x: 0.000000, y: 80.000000, z: -22.000000}
-    Rotation: {x: 0.000000, y: 180.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 150.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
   Children:
@@ -9711,7 +9711,7 @@
   Layers: 1
   LocalTransform: !<TransformEntity>
     Position: {x: 0.000000, y: 80.000000, z: -22.000000}
-    Rotation: {x: 0.000000, y: 180.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 140.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
   Children:
@@ -9963,7 +9963,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 200.000000, y: 0.000000, z: 410.000000}
+    Position: {x: 210.000000, y: 0.000000, z: 400.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -11058,10 +11058,20 @@
     speakPrompt: true
     replyPauseSec: true
     captionLingerSec: true
-    phrasesOnCounter: true
-    maxTrayDistanceCm: true
-    arrowInViewDeg: true
-    playPhraseOnChange: true
+    stripDistanceCm: true
+    stripTopDeg: true
+    stripSpaceCm: true
+    stripLowestDeg: true
+    hesitationSec: true
+    prepDistanceCm: true
+    prepDropCm: true
+    serverNoticeCm: true
+    serverNoticeDeg: true
+    serverNoticeSec: true
+    serverNotices: true
+    tableLookDeg: true
+    tableLookSec: true
+    tableLookCm: true
     voiceDetection: true
   ScriptTypesDefault:
     {}
@@ -11077,12 +11087,20 @@
       speakPrompt: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
       replyPauseSec: 0.600000
       captionLingerSec: !<float> 4.000000
-      phrasesOnCounter: true
-      maxTrayDistanceCm: !<float> 260.000000
-      phraseDistanceCm: !<float> 68.000000
-      phraseDropCm: !<float> 7.000000
-      arrowInViewDeg: !<float> 24.000000
-      playPhraseOnChange: true
+      stripDistanceCm: !<float> 80.000000
+      stripTopDeg: 3.500000
+      stripSpaceCm: 0.500000
+      stripLowestDeg: !<float> 16.000000
+      hesitationSec: !<float> 2.000000
+      prepDistanceCm: !<float> 70.000000
+      prepDropCm: !<float> 9.000000
+      serverNoticeCm: !<float> 260.000000
+      serverNoticeDeg: !<float> 30.000000
+      serverNoticeSec: 1.200000
+      serverNotices: true
+      tableLookDeg: !<float> 8.000000
+      tableLookSec: 0.500000
+      tableLookCm: !<float> 520.000000
       voiceDetection: true
   ScriptTypes:
     "":
@@ -11693,7 +11711,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 300.000000, z: 410.000000}
+    Position: {x: 0.000000, y: 300.000000, z: 400.000000}
     Rotation: {x: 0.000000, y: 288.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -12245,7 +12263,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 455.000000, y: 0.000000, z: 240.000000}
+    Position: {x: 510.000000, y: 0.000000, z: -98.000000}
     Rotation: {x: 0.000000, y: 90.000000, z: 0.000000}
     Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
     HasSegmentScaleCompensation: false
@@ -13510,7 +13528,7 @@
   Layers: 1
   LocalTransform: !<TransformEntity>
     Position: {x: 0.000000, y: 80.000000, z: -22.000000}
-    Rotation: {x: 0.000000, y: 180.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 225.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
   Children:
@@ -14694,13 +14712,13 @@
   Enabled: true
   ScriptAsset: !<reference> 3479d95f-fcf7-47ee-a0f0-c9176b38abc6
   ScriptInputsDefault:
-    viewDistanceCm: true
+    readDistanceCm: true
     showEnglish: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      viewDistanceCm: !<float> 150.000000
+      readDistanceCm: !<float> 80.000000
       showEnglish: true
   ScriptTypes:
     "":
@@ -15144,7 +15162,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 455.000000, y: 0.000000, z: 140.000000}
+    Position: {x: 510.000000, y: 0.000000, z: 148.000000}
     Rotation: {x: 0.000000, y: 90.000000, z: 0.000000}
     Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
     HasSegmentScaleCompensation: false
@@ -15897,22 +15915,6 @@
     - !<own> e7743499-ebd9-449f-a56d-5b9499bb3f1d
   Components:
     []
-- !<ScriptComponent/5679155b-80dc-4dcb-a1b1-8dd72d7d520e>
-  PrefabRemaps:
-    []
-  Name: MessagingBridge
-  Enabled: true
-  ScriptAsset: !<reference> 9aa407db-2872-4afc-a162-cf7faf2a0f29
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/567aceeb-0404-4995-96f4-6120da1706ad>
   PrefabRemaps:
     []
@@ -18284,6 +18286,7 @@
     - !<own> ced1286f-2886-4020-8c4c-646bfad8d3e4
   Components:
     - !<own> 7df6eee8-dc07-45fd-a000-99dab7307422
+    - !<own> c33ddab5-06bd-42e0-ba2f-a1a27e3d7834
 - !<RenderMeshVisual/63775ba7-a76b-44e6-85c4-52a78fa6833d>
   PrefabRemaps:
     []
@@ -20383,8 +20386,6 @@
     alignToUserHeight: true
     alignToUserPosition: true
     startOutside: true
-    startXCm: true
-    startZCm: true
     startCafeYawDeg: true
     stopAligningAfterWalkCm: true
     colliderPaddingCm: true
@@ -20403,8 +20404,8 @@
       alignToUserHeight: true
       alignToUserPosition: true
       startOutside: true
-      startXCm: !<float> -760.000000
-      startZCm: !<float> 20.000000
+      startXCm: !<float> -920.000000
+      startZCm: !<float> 60.000000
       startCafeYawDeg: !<float> 90.000000
       stopAligningAfterWalkCm: !<float> 12.000000
       colliderPaddingCm: 1.500000
@@ -20809,7 +20810,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 455.000000, y: 0.000000, z: 60.000000}
+    Position: {x: 510.000000, y: 0.000000, z: 52.000000}
     Rotation: {x: 0.000000, y: 90.000000, z: 0.000000}
     Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
     HasSegmentScaleCompensation: false
@@ -21377,7 +21378,7 @@
     walkAwayCm: true
     cardDistanceCm: true
     viewHalfWidthDeg: true
-    viewHalfHeightDeg: true
+    viewHalfTallDeg: true
     hudClearDeg: true
     switchDwellSec: true
     exitGraceSec: true
@@ -21393,7 +21394,7 @@
       walkAwayCm: !<float> 150.000000
       cardDistanceCm: !<float> 68.000000
       viewHalfWidthDeg: !<float> 16.000000
-      viewHalfHeightDeg: !<float> 19.000000
+      viewHalfTallDeg: !<float> 18.000000
       hudClearDeg: 11.500000
       switchDwellSec: 0.120000
       exitGraceSec: 0.500000
@@ -21800,7 +21801,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 410.000000}
+    Position: {x: 0.000000, y: 0.000000, z: 400.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -22345,7 +22346,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 53.000000, y: 0.000000, z: 0.000000}
+    Position: {x: 32.000000, y: 0.000000, z: -30.000000}
     Rotation: {x: 0.000000, y: 180.000000, z: 0.000000}
     Scale: {x: 80.000000, y: 110.000000, z: 110.000000}
     HasSegmentScaleCompensation: false
@@ -23268,17 +23269,16 @@
   ScriptInputsDefault:
     suggestion: true
     wordList: true
+    languages: true
     micAudio: true
-    toastText: true
     toastSeconds: true
-    firstMode: true
     setupDistanceCm: true
     raiseHandOpensMenu: true
     skipSetup: true
+    rememberLanguages: true
     arrivalSuggestion: true
-    toastAfterWalkCm: true
     toastFallbackSec: true
-    suggestAutoPickSec: true
+    offerAtDoorCm: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -23294,17 +23294,16 @@
       audio: !<MappingBased.AssignableType_9> cf4c2544-aa7d-442b-a91e-1cedf59e7db9
       suggestion: !<MappingBased.AssignableType_10> 00000000-0000-0000-0000-000000000000
       wordList: !<MappingBased.AssignableType_11> 00000000-0000-0000-0000-000000000000
+      languages: !<MappingBased.AssignableType_12> 00000000-0000-0000-0000-000000000000
       micAudio: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
-      toastText: Café detected (demo)
       toastSeconds: !<float> 3.000000
-      firstMode: learn
       setupDistanceCm: !<float> 70.000000
       raiseHandOpensMenu: true
       skipSetup: false
+      rememberLanguages: true
       arrivalSuggestion: true
-      toastAfterWalkCm: !<float> 80.000000
       toastFallbackSec: 1.500000
-      suggestAutoPickSec: !<float> 0.000000
+      offerAtDoorCm: !<float> 170.000000
   ScriptTypes:
     "":
       {}
@@ -23431,6 +23430,22 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<ScriptComponent/7e9acb83-3f16-4a9f-bf6d-331a3dcbcb5f>
+  PrefabRemaps:
+    []
+  Name: MessagingBridge
+  Enabled: true
+  ScriptAsset: !<reference> 9aa407db-2872-4afc-a162-cf7faf2a0f29
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/7ea45380-b8aa-4a35-945b-e388686d6de6>
   PrefabRemaps:
     []
@@ -27011,22 +27026,12 @@
   Enabled: true
   ScriptAsset: !<reference> 54a49f19-3e08-48cf-be27-56ecb070ac05
   ScriptInputsDefault:
-    followDistanceCm: true
-    chipWidthCm: true
-    chipHeightCm: true
-    followSpeed: true
+    {}
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      followDistanceCm: !<float> 60.000000
-      offsetRightCm: !<float> -4.000000
-      offsetUpCm: !<float> -19.000000
-      chipOffsetRightCm: !<float> -15.000000
-      chipOffsetUpCm: !<float> 1.000000
-      chipWidthCm: 7.400000
-      chipHeightCm: 3.900000
-      followSpeed: !<float> 5.000000
+      {}
   ScriptTypes:
     "":
       {}
@@ -27075,7 +27080,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 137.500000, y: 0.000000, z: 0.000000}
+    Position: {x: 132.000000, y: 0.000000, z: -85.000000}
     Rotation: {x: 0.000000, y: 90.000000, z: 0.000000}
     Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
     HasSegmentScaleCompensation: false
@@ -30855,7 +30860,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 315.000000, y: 300.000000, z: 220.000000}
+    Position: {x: 290.000000, y: 300.000000, z: 140.000000}
     Rotation: {x: 0.000000, y: 216.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -31744,7 +31749,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: -105.000000, y: 0.000000, z: 220.000000}
+    Position: {x: -250.000000, y: 0.000000, z: 200.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -33254,6 +33259,21 @@
     []
   Components:
     - !<own> b129ed72-346a-4f79-9dba-b3e3cecbeb5a
+- !<SceneObject/b811baa5-0379-49e3-9567-e3159e3b9fd1>
+  PrefabRemaps:
+    []
+  Name: LEAF Plugin Bridge
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 7e9acb83-3f16-4a9f-bf6d-331a3dcbcb5f
 - !<SceneObject/b8179109-c304-4df6-96ee-6e1312f476dc>
   PrefabRemaps:
     - 48c90ec4-4e28-4f9f-a879-ef8f205d2db2: d8ae101b-f807-4588-72f4-8ea900fed704
@@ -34137,7 +34157,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 315.000000, y: 0.000000, z: 220.000000}
+    Position: {x: 290.000000, y: 0.000000, z: 140.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -34221,15 +34241,18 @@
   Enabled: true
   ScriptAsset: !<reference> 701e91c7-5c91-4fc4-a414-46225e8b9c1d
   ScriptInputsDefault:
+    maxRowCm: true
+    readDistanceCm: true
+    minReadDistanceCm: true
     showPictures: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      maxRowWidthCm: !<float> 72.000000
+      maxRowCm: !<float> 36.000000
       pictureSizeCm: !<float> 4.000000
-      viewDistanceCm: !<float> 155.000000
-      minViewDistanceCm: !<float> 130.000000
+      readDistanceCm: !<float> 80.000000
+      minReadDistanceCm: !<float> 70.000000
       showPictures: true
   ScriptTypes:
     "":
@@ -34355,8 +34378,8 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: -32.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: -90.000000, z: 0.000000}
+    Position: {x: 35.000000, y: 0.000000, z: 85.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
     HasSegmentScaleCompensation: false
   Children:
@@ -35127,6 +35150,22 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<ScriptComponent/c33ddab5-06bd-42e0-ba2f-a1a27e3d7834>
+  PrefabRemaps:
+    []
+  Name: WbwVoiceBank
+  Enabled: true
+  ScriptAsset: !<reference> 89267b5b-ade6-49cd-9557-391917d9093a
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/c37bf70d-01bf-44fc-b9d1-c75a1887b2ab>
   PrefabRemaps:
     - 1822b1e9-acb6-40d4-84f0-f81887d6bf2c: 7c48c985-36e3-40e9-432a-e01050c482a3
@@ -35325,6 +35364,7 @@
     pairsPerSet: true
     boardAboveTableCm: true
     nearTableCm: true
+    tableInViewDeg: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -35333,6 +35373,7 @@
       pairsPerSet: !<float> 4.000000
       boardAboveTableCm: !<float> 30.000000
       nearTableCm: !<float> 250.000000
+      tableInViewDeg: !<float> 40.000000
       boardDistanceCm: !<float> 65.000000
   ScriptTypes:
     "":
@@ -35524,7 +35565,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 105.000000, y: 0.000000, z: 220.000000}
+    Position: {x: 0.000000, y: 0.000000, z: 200.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -36359,7 +36400,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: -315.000000, y: 0.000000, z: 220.000000}
+    Position: {x: -460.000000, y: 0.000000, z: 370.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -36520,7 +36561,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 455.000000, y: 0.000000, z: 320.000000}
+    Position: {x: 510.000000, y: 0.000000, z: -2.000000}
     Rotation: {x: 0.000000, y: 90.000000, z: 0.000000}
     Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
     HasSegmentScaleCompensation: false
@@ -36743,7 +36784,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 53.000000, y: 0.500000, z: 0.000000}
+    Position: {x: 30.000000, y: 0.500000, z: -40.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 150.000000, y: 0.800000, z: 200.000000}
     HasSegmentScaleCompensation: false
@@ -38991,7 +39032,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: -315.000000, y: 300.000000, z: 220.000000}
+    Position: {x: -460.000000, y: 300.000000, z: 370.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -39423,7 +39464,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 505.000000, y: 0.000000, z: -198.000000}
+    Position: {x: 488.000000, y: 0.000000, z: -182.000000}
     Rotation: {x: 0.000000, y: 200.000000, z: 0.000000}
     Scale: {x: 70.000000, y: 70.000000, z: 70.000000}
     HasSegmentScaleCompensation: false
@@ -40829,14 +40870,14 @@
   ScriptInputsDefault:
     viewDistanceCm: true
     headingText: true
-    comingSoonText: true
+    languagesNoteText: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
       viewDistanceCm: !<float> 70.000000
       headingText: Choose your languages
-      comingSoonText: "More languages soon: Deutsch, Español"
+      languagesNoteText: "Change them any time in the menu: Languages"
   ScriptTypes:
     "":
       {}
@@ -42523,7 +42564,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 105.000000, y: 300.000000, z: 220.000000}
+    Position: {x: 0.000000, y: 300.000000, z: 200.000000}
     Rotation: {x: 0.000000, y: 144.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -43103,7 +43144,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 250.000000, y: 53.000000, z: 230.000000}
+    Position: {x: 260.000000, y: 53.000000, z: 230.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -44412,21 +44453,6 @@
     - !<own> f9356c48-804d-4753-9f4c-fb6395cf02d2
   Components:
     []
-- !<SceneObject/f6d87f14-ad1f-4944-81e1-70243e0ac449>
-  PrefabRemaps:
-    []
-  Name: LEAF Plugin Bridge
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 5679155b-80dc-4dcb-a1b1-8dd72d7d520e
 - !<RenderMeshVisual/f6f322e7-58ad-4e62-8f14-5f8b80b583a6>
   PrefabRemaps:
     []
@@ -44925,7 +44951,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: -200.000000, y: 0.000000, z: 410.000000}
+    Position: {x: -210.000000, y: 0.000000, z: 400.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -45920,7 +45946,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 50.000000, y: 33.700001, z: 6.000000}
+    Position: {x: 29.000000, y: 33.700001, z: -24.000000}
     Rotation: {x: 0.000000, y: 120.000000, z: 0.000000}
     Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
     HasSegmentScaleCompensation: false

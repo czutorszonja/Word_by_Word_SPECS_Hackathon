@@ -14,6 +14,7 @@ import {DC6_Entrance} from "./DC6_Entrance"
 import {DC7_OutsideWords} from "./DC7_OutsideWords"
 import {DC10_MixedReview} from "./DC10_MixedReview"
 import {DC11_SmallCollections} from "./DC11_SmallCollections"
+import {DC12_AnyOrder} from "./DC12_AnyOrder"
 import {DEMO_Prepare} from "./DEMO_Prepare"
 import {SHOTS_MenuWords} from "./SHOTS_MenuWords"
 import {SHOTS_Barista} from "./SHOTS_Barista"
@@ -39,6 +40,7 @@ export class LeafIndex extends BaseScriptComponent {
     {id: "DC9_SavedAfterRestart", typename: DC9_SavedAfterRestart.getTypeName()},
     {id: "DC10_MixedReview", typename: DC10_MixedReview.getTypeName()},
     {id: "DC11_SmallCollections", typename: DC11_SmallCollections.getTypeName()},
+    {id: "DC12_AnyOrder", typename: DC12_AnyOrder.getTypeName()},
     {id: "DEMO_Prepare", typename: DEMO_Prepare.getTypeName()},
     {id: "DEMO_Video", typename: DEMO_Video.getTypeName()},
     {id: "SHOTS_MenuWords", typename: SHOTS_MenuWords.getTypeName()},

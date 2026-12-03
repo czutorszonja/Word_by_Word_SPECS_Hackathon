@@ -312,6 +312,8 @@ export interface ButtonOpts {
   labelColor?: vec4
   /** Tone of the button (default: the tone of the panel being built). */
   tone?: Tone
+  /** A demo stand-in: neutral clear glass, none of the app's tones. */
+  demo?: boolean
 }
 
 /**
@@ -338,7 +340,8 @@ export function button(parent: SceneObject, name: string, w: number, h: number, 
     lbl = text(face, "Label", label, role, dist, {w: lw, h: o?.column ? Math.max(1.4, h - iconSize - 1) : Math.min(h, 2.8), color: o?.labelColor, onPanel: false})
   }
   if (o?.asItem !== false) register(parent, item(so, w, h))
-  styleWhenReady(btn, !!o?.primary, o?.tone)
+  if (o?.demo) styleDemoChip(btn)
+  else styleWhenReady(btn, !!o?.primary, o?.tone)
   btn.onTriggerUp.add(() => onClick())
   return {so, btn, face, label: lbl, icon}
 }
@@ -397,25 +400,43 @@ export function styleButton(btn: Button, primary: boolean = false, t: Tone = cur
   }
 }
 
-/** Demo stand-ins (Menu (demo), Said it (demo)): they do not exist in real life, they only keep the demo
- *  moving (learner, 2 Dec: "basically not even there for the human eye"). No plate, no outline and no text at
- *  rest: only a tiny icon, almost transparent. The label and icon show while the pointer is on them, so
- *  whoever runs the demo can still find them. The collider stays, so the button can be pressed. */
-export function ghostButton(b: ButtonParts, restAlpha: number = 0.12, hoverAlpha: number = 0.75): void {
-  const paint = (hovered: boolean): void => {
-    if (isNull(b.so)) return
-    if (b.icon) b.icon.mainPass.baseColor = new vec4(1, 1, 1, hovered ? hoverAlpha : restAlpha)
-    if (b.label) setTextColor(b.label, new vec4(1, 1, 1, hovered ? hoverAlpha : 0))
+/**
+ * The DEMO stand-in cards (Menu, Said it): clear neutral charcoal glass with a thin white edge, never one of the mode
+ * tones (app panels are never neutral), so it is plain that they belong to the demo and not to the app (3 Dec).
+ * UIKit buttons are opaque by default: with `transparencyEnabled` both the fill and the border keep their alpha
+ * (the 2 Dec note "the border ignores its alpha" was that missing switch).
+ */
+export function styleDemoChip(btn: Button): void {
+  const apply = () => {
+    const v = btn.visual as unknown as RoundedRectangleVisual
+    if (!v) return
+    try {
+      const anyV = v as unknown as {[k: string]: unknown}
+      anyV["transparencyEnabled"] = true
+      const rows: [string, number, number, number][] = [ // state, fill alpha, edge alpha, edge size
+        ["Default", 0.28, 0.5, 0.07], ["Hovered", 0.55, 1, 0.12], ["Triggered", 0.7, 1, 0.14],
+        ["ToggledDefault", 0.28, 0.5, 0.07], ["ToggledHovered", 0.55, 1, 0.12], ["ToggledTriggered", 0.7, 1, 0.14],
+        ["Inactive", 0.15, 0.25, 0.07],
+      ]
+      for (const [st, fa, ba, bs] of rows) {
+        const lc = st.charAt(0).toLowerCase() + st.slice(1)
+        const fill = new vec4(0.1, 0.1, 0.11, fa), edge = new vec4(0.97, 0.97, 0.97, ba)
+        anyV["base" + st + "Color"] = fill
+        anyV[lc + "BaseType"] = "Gradient"
+        anyV[lc + "Gradient"] = solidGradient(fill)
+        anyV["border" + st + "Color"] = edge
+        anyV["border" + st + "Gradient"] = solidGradient(edge)
+        anyV[lc + "BorderType"] = "Gradient"
+        anyV[lc + "HasBorder"] = true
+        anyV[lc + "BorderSize"] = bs
+      }
+      v.cornerRadius = 0.7
+    } catch (e) {
+      print("WbwSharedUI: demo card style not applied: " + e)
+    }
   }
-  paint(false)
-  b.btn.onHoverEnter.add(() => paint(true))
-  b.btn.onHoverExit.add(() => paint(false))
-  // UIKit draws the plate on the button's own object; keep it off (the collider and hover stay)
-  b.btn.createEvent("UpdateEvent").bind(() => {
-    if (isNull(b.so)) return
-    const plate = b.so.getComponent("Component.RenderMeshVisual") as RenderMeshVisual | null
-    if (plate && plate.enabled) plate.enabled = false
-  })
+  if (btn.visual) apply()
+  else btn.onInitialized.add(apply)
 }
 
 /** Paint a button's inactive state a solid colour and make it inactive (e.g. matched = green). */

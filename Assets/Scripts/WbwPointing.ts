@@ -6,6 +6,9 @@
 //     so a stale Preview mouse or the other hand is never a fallback,
 //   - the anti-flicker label choice (labelForId), evaluated when the owner calls update() from its LateUpdate,
 //   - Target-phase select forwarding (onSelected),
+//   - 3 Dec: what the pointer really means: SIK's ray passes through walls (they have no Interactable), so every
+//     frame the hit is asked about its line of sight (setSightSource) and a thing that cannot be seen is nothing;
+//     a pane of glass or a tree's wide box gives way to what is seen through it. Presses go through the same check,
 //   - the Preview-only mouse-ray cleanup (only SIK's mouse ray VISUAL is switched off: hover, click and the
 //     Mouse interactor itself keep working) and the measured pointerRayVisible signal,
 //   - WHERE the small Preview / LEAF pointer dot goes (pointerDotVisible, pointerDotPos): the hit point on the
@@ -20,32 +23,8 @@
 // onHoverEnter / onHoverExit / onTriggerEnd subscription of its own on learnables. Never add a second
 // LateUpdate arbiter, and never let a second code path call nameLabel.show() / hide().
 //
-// Owner wiring (WbwLearnController.init(), which WbwMain calls in OnStart after cafe.build(), where SIK
-// subscriptions belong):
-//   this.hover = new WbwHoverArbiter(this.tracked.map((t) => ({id: t.l.id, interactable: t.l.interactable})),
-//     {switchDwellSec: this.switchDwellSec, exitGraceSec: this.exitGraceSec})
-//   this.hover.setHoldSource(() => !!this.nameLabel && this.nameLabel.hovered)   // pointer on the label keeps it
-//   this.hover.setSuppressSource(() => this.wordCard.isVisible ? this.activeCardWordId : "")  // card names it
-//   this.hover.onLabelChanged.add((c) => c.id ? this.showLabel(c.id) : this.hideLabel())  // NO audio on this path
-//   this.hover.onSelected.add((s) => this.onObjectSelect(s.id))
-//   LateUpdateEvent:   this.hover.update()
-//                      this.nameLabel?.setPointerDot(this.hover.pointerDotVisible ? this.hover.pointerDotPos : null,
-//                                                    this.pointMode)
-//   // readable state for LEAF / StoryTour (the names the tests read on t.learn):
-//   get hoveredId(): string { return this.hover ? this.hover.hoveredId : "" }
-//   get labelForId(): string { return this.hover ? this.hover.labelForId : "" }
-//   get pointerRayVisible(): boolean { return this.hover ? this.hover.pointerRayVisible : false }
-//   get pointerDotVisible(): boolean { return !!this.nameLabel && this.nameLabel.pointerDotVisible }  // the DRAWN dot
-//   setPointMode(m):   this.pointMode = m
-//                      this.hover.setLabelsEnabled(m !== "off" && !!this.nameLabel)
-//                      this.hover.refresh()   // a label already up is re-shown in the NEW mode's style
-//   setLiveSlots(...): if (this.labelMode === "live") this.hover.refresh()
-//   onObjectSelect(id): pointMode "learn" && active → select(t);  "live" → this.hover.pin(id, 2)
-//                      (a live pinch only pins the label ~2 s: no phrase change, no audio, never the Learn card)
-//   showLabel(id):     sets labelMode = pointMode (labelForId is the arbiter's; do not assign it)
-//   hideLabel():       nameLabel.hide(); labelMode = ""
-//   test hooks:        pointAtById(id) → this.hover.pointAt(id);  clearPoint() → this.hover.clearPoint()
-//   OnDestroyEvent:    this.hover.dispose()
+// Owner wiring: WbwLearnController.init(), which WbwMain calls in OnStart after cafe.build(), where SIK
+// subscriptions belong. Its LateUpdate calls hover.update(); its OnDestroy calls hover.dispose().
 // One bracket: the hover bracket is WbwNameLabelUI's NameLabelBracket. While a label shows for an object
 //   (id === labelForId) WbwLearnController, the only writer of Brackets.enabled, keeps that object's own
 //   "Brackets" set hidden and restores it when the label leaves. This class never touches a bracket.
@@ -74,12 +53,21 @@ import {
   RAY_VISIBILITY_THRESHOLD,
 } from "SpectaclesInteractionKit.lspkg/Components/Interaction/InteractorRayVisual/InteractorRayVisual"
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
+import {entryPoint} from "./WbwSightLines"
 import {InteractionManager} from "SpectaclesInteractionKit.lspkg/Core/InteractionManager/InteractionManager"
 
 /** Anything with a stable id and a SIK Interactable — WbwCafeBuilder's `Learnable` fits as is. */
 export interface PointerTarget {
   id: string
   interactable: Interactable
+  /** Hit box (cm, the object's own axes). */
+  size?: vec3
+  /** Glass: a thing behind it on the same ray answers instead. */
+  seeThrough?: boolean
+  /** Its box is much wider than the thing (a tree's crown, the ground): a smaller thing on the same ray answers instead. */
+  loose?: boolean
+  /** Never answers through glass or a loose box (ground, house fronts). */
+  background?: boolean
 }
 
 export interface HoverArbiterOptions {
@@ -119,16 +107,21 @@ export interface LabelChange {
   inputType: InteractorInputType
   /** true: same id, re-sent by refresh() so the owner re-styles it (mode switch, live slots changed). */
   refresh: boolean
+  /** Where the pointer (or the line of sight) meets the object; null when nothing points at it. */
+  hit: vec3 | null
 }
 
 export interface PointerSelect {
   id: string
   inputType: InteractorInputType
+  hit: vec3 | null
 }
 
 const HAND_INPUT = InteractorInputType.LeftHand | InteractorInputType.RightHand
 /** Hover key of the test hook pointAt() (and of events that arrive without an interactor). */
 const SYNTHETIC = "synthetic"
+/** Where a tree's crown begins (share of its box's height), and how near its trunk a line of sight still means it (cm). */
+const CROWN_FROM = 0.28, TRUNK_CM = 30
 /** When to look for SIK's ray visuals (s after construction): CursorController creates them in its own onStart. */
 const RAY_SCAN_AT = [0.05, 0.5, 1.5, 3.0]
 /** After that, look again this often (self-heals a late CursorController; the walk covers the whole scene). */
@@ -140,8 +133,14 @@ export class WbwHoverArbiter {
   readonly options: HoverArbiterOptions
 
   // ── readable state (WbwLearnController mirrors hoveredId / labelForId / pointerRayVisible as getters) ──
-  /** Raw: the learnable the most recently entering interactor points at now ("" = none). */
+  /** The learnable the most recently entering interactor points at AND that can be seen from here ("" = none). */
   hoveredId: string = ""
+  /** The nearest learnable on that pointer's ray, seen or not (debugging; walls do not stop SIK's ray). */
+  rawHoveredId: string = ""
+  /** Where the pointer meets hoveredId (null = nothing). */
+  hoveredHit: vec3 | null = null
+  /** When hoveredId last changed (s). */
+  hoveredSince: number = 0
   /** Debounced: the learnable the hover label shows ("" = hidden). onLabelChanged fires when it changes. */
   labelForId: string = ""
   /** Every learnable some interactor points at right now (debugging; hoveredId is the one that counts). */
@@ -191,6 +190,9 @@ export class WbwHoverArbiter {
   private holdSource: (() => boolean) | null = null
   private suppressSource: (() => string) | null = null
   private labelFilter: ((id: string) => boolean) | null = null
+  private sightSource: ((id: string, hit: vec3 | null) => vec3 | null) | null = null
+  private targets: Map<string, PointerTarget> = new Map()
+  private idOf: Map<Interactable, string> = new Map()
   private candId = ""
   private candSince = 0
   private lostAt = -1
@@ -222,6 +224,8 @@ export class WbwHoverArbiter {
       const it = t.interactable
       if (!it || isNull(it) || this.byId.has(t.id)) continue
       this.byId.set(t.id, it)
+      this.targets.set(t.id, t)
+      this.idOf.set(it, t.id)
       // Visual only (InteractableScoring skips None for the cursor blend; targeting is unchanged).
       if (o.quietLearnableCursor) it.targetingVisual = this.editor ? TargetingVisual.None : TargetingVisual.Ray
       this.unsubs.push(it.onInteractorHoverEnter.add((e: InteractorEvent) => this.onEnter(t.id, e)))
@@ -256,7 +260,8 @@ export class WbwHoverArbiter {
    *  (call after a Learn ↔ Use it live switch and when the live phrase slots change). No-op when hidden. */
   refresh(): void {
     if (this.labelForId === "") return
-    this._onLabelChanged.invoke({id: this.labelForId, previousId: this.labelForId, inputType: this.activeInput, refresh: true})
+    this._onLabelChanged.invoke({id: this.labelForId, previousId: this.labelForId, inputType: this.activeInput, refresh: true,
+                                 hit: this.labelForId === this.hoveredId ? this.hoveredHit : null})
   }
 
   /** While this returns true the label never switches or hides (e.g. the pointer is on the label or its buttons). */
@@ -270,8 +275,13 @@ export class WbwHoverArbiter {
     this.suppressSource = fn
   }
 
-  /** Which learnables may show a label at all right now (null = every one). Read every update(): a label up
-   *  for an id that no longer passes goes at once; the pointer dot follows the same rule. */
+  /** Can this object be seen from here? Returns the visible point (the hit itself when there is one), null = hidden. */
+  setSightSource(fn: ((id: string, hit: vec3 | null) => vec3 | null) | null): void {
+    this.sightSource = fn
+  }
+
+  /** Which learnables may answer at all right now (null = every one). Read every update(): a label up
+   *  for an id that no longer passes goes at once; the pointer dot and presses follow the same rule. */
   setLabelFilter(fn: ((id: string) => boolean) | null): void {
     this.labelFilter = fn
   }
@@ -328,15 +338,130 @@ export class WbwHoverArbiter {
 
   private onTriggerEnd(id: string, e: InteractorEvent): void {
     if (e.propagationPhase !== "Target") return
+    const r = this.resolve(id, e.interactor ? e.interactor : null)
+    if (r.id === "") return // behind a wall, or not answering now: a press on it is nothing either
     this.selectCount++
-    this._onSelected.invoke({id: id, inputType: e.interactor ? e.interactor.inputType : InteractorInputType.None})
+    this._onSelected.invoke({id: r.id, inputType: e.interactor ? e.interactor.inputType : InteractorInputType.None, hit: r.hit})
+  }
+
+  // ── what a pointer really means ──
+  private see(id: string, hit: vec3 | null): vec3 | null {
+    if (!this.sightSource) return hit ?? this.ownPosition(id)
+    try {
+      return this.sightSource(id, hit)
+    } catch (err) {
+      return hit ?? this.ownPosition(id)
+    }
+  }
+
+  private ownPosition(id: string): vec3 | null {
+    const it = this.byId.get(id)
+    return it && !isNull(it) ? it.getTransform().getWorldPosition() : null
+  }
+
+  /** The ray hit of this interactor on this learnable (null: no ray cast, e.g. LEAF or the test hook). */
+  private rayHit(key: HoverKey | null, id: string): vec3 | null {
+    if (key === null || typeof key === "string" || isNull(key)) return null
+    try {
+      if (key.currentInteractable !== this.byId.get(id)) return null
+      const info = key.targetHitInfo
+      return info && info.hit ? info.hit.position : null
+    } catch (err) {
+      return null
+    }
+  }
+
+  private resolve(raw: string, key: HoverKey | null): {id: string; hit: vec3 | null} {
+    const none = {id: "", hit: null}
+    if (raw === "") return none
+    const t = this.targets.get(raw)
+    const seen = this.see(raw, this.rayHit(key, raw))
+    const ok = seen !== null && this.passes(raw)
+    const giveWay = !ok || (!!t && (!!t.seeThrough || !!t.loose))
+    if (giveWay && key !== null && typeof key !== "string" && !isNull(key)) {
+      const alt = this.throughGlass(raw, t, key, ok)
+      if (alt) return alt
+    }
+    return ok ? {id: raw, hit: seen} : none
+  }
+
+  /** Something smaller on the same ray that can be seen: the bench behind the tree's box, the car behind the pane. */
+  private throughGlass(raw: string, t: PointerTarget | undefined, key: Interactor, rawOk: boolean): {id: string; hit: vec3 | null} | null {
+    try {
+      const from = key.startPoint, dir = key.direction, list = key.hoveredInteractables
+      if (!from || !dir || !list || !t) return null
+      // a hidden thing only gives way when it is glass or a loose box: behind a wall there is nothing to see
+      if (!rawOk && !t.seeThrough && !t.loose) return null
+      const far = from.add(dir.normalize().uniformScale(6000))
+      const side = (s?: vec3) => (s ? Math.max(s.x, s.y, s.z) : 0)
+      let best: {id: string; hit: vec3 | null} | null = null
+      let bestScore = 1e9
+      for (const it of list) {
+        const id = this.idOf.get(it)
+        if (id === undefined || id === raw) continue
+        const c = this.targets.get(id)
+        if (!c || !c.size || c.seeThrough || c.loose || c.background) continue
+        if (t.loose && side(c.size) >= side(t.size)) continue
+        const ct = it.getTransform(), rot = ct.getWorldRotation(), inv = rot.invert(), centre = ct.getWorldPosition()
+        const entry = entryPoint(inv.multiplyVec3(from.sub(centre)), inv.multiplyVec3(far.sub(centre)), vec3.zero(), c.size.uniformScale(0.5))
+        if (!entry) continue
+        const p = centre.add(rot.multiplyVec3(entry))
+        if (!this.passes(id) || this.see(id, p) === null) continue
+        const to = centre.sub(from)
+        const miss = Math.acos(Math.max(-1, Math.min(1, to.normalize().dot(dir.normalize()))))
+        const score = miss / Math.max(0.002, Math.atan2(side(c.size) / 2, to.length))
+        if (score < bestScore) {
+          bestScore = score
+          best = {id: id, hit: p}
+        }
+      }
+      return best ?? (rawOk && t.loose && !t.background ? this.underCrown(raw, t, from, dir.normalize(), list) : null)
+    } catch (err) {
+      return null
+    }
+  }
+
+  /** A tree's box reaches down to the ground all around its trunk: looking down past the trunk, under the crown, means
+   *  the path or the lawn there. */
+  private underCrown(raw: string, t: PointerTarget, from: vec3, dir: vec3, list: Interactable[]): {id: string; hit: vec3 | null} | null {
+    const tree = this.byId.get(raw)
+    if (!tree || !t.size || dir.y >= -0.02) return null
+    const c = tree.getTransform().getWorldPosition(), h = t.size.y / 2
+    const far = from.add(dir.uniformScale(6000))
+    const inv = tree.getTransform().getWorldRotation().invert()
+    const enter = entryPoint(inv.multiplyVec3(from.sub(c)), inv.multiplyVec3(far.sub(c)), vec3.zero(), t.size.uniformScale(0.5))
+    const enterY = enter ? c.add(tree.getTransform().getWorldRotation().multiplyVec3(enter)).y : from.y
+    if (enterY > c.y - h + CROWN_FROM * t.size.y) return null // the crown itself
+    let best: {id: string; hit: vec3 | null} | null = null
+    let bestD = 1e9
+    for (const it of list) {
+      const id = this.idOf.get(it)
+      const g = id === undefined ? undefined : this.targets.get(id)
+      if (id === undefined || !g || !g.size || !g.background) continue
+      const gt = it.getTransform(), rot = gt.getWorldRotation(), ginv = rot.invert(), gc = gt.getWorldPosition()
+      const e = entryPoint(ginv.multiplyVec3(from.sub(gc)), ginv.multiplyVec3(far.sub(gc)), vec3.zero(), g.size.uniformScale(0.5))
+      if (!e) continue
+      const p = gc.add(rot.multiplyVec3(e)), d = p.distance(from)
+      if (d >= bestD || !this.passes(id) || this.see(id, p) === null) continue
+      bestD = d
+      best = {id: id, hit: p}
+    }
+    if (!best || !best.hit) return null
+    // does the line touch the trunk before it meets the ground?
+    const dx = best.hit.x - from.x, dz = best.hit.z - from.z, len2 = dx * dx + dz * dz
+    const k = len2 < 1 ? 0 : Math.max(0, Math.min(1, ((c.x - from.x) * dx + (c.z - from.z) * dz) / len2))
+    return Math.hypot(from.x + dx * k - c.x, from.z + dz * k - c.z) > TRUNK_CM ? best : null
   }
 
   /** hoveredId follows ONLY the active interactor: when it points at nothing, hoveredId is "" even if a stale
    *  mouse ray or the other hand still rests on some learnable (they never send an exit). */
   private recompute(): void {
     const id = this.activeKey !== null ? this.targetOf.get(this.activeKey) : undefined
-    this.hoveredId = id ?? ""
+    this.rawHoveredId = id ?? ""
+    const r = this.resolve(this.rawHoveredId, this.activeKey)
+    if (r.id !== this.hoveredId) this.hoveredSince = getTime()
+    this.hoveredId = r.id
+    this.hoveredHit = r.hit
     this.activeInput = id !== undefined && this.activeKey !== null
       ? (this.inputOf.get(this.activeKey) ?? InteractorInputType.None)
       : InteractorInputType.None
@@ -352,6 +477,7 @@ export class WbwHoverArbiter {
   update(): void {
     const now = getTime()
     this.pruneStale()
+    this.recompute() // the same hit can come into view (or leave it) without any new SIK event
     this.updateRays(now)
     const hold = this.readHold()
     this.holding = hold
@@ -359,7 +485,8 @@ export class WbwHoverArbiter {
     this.suppressedId = suppressed
     // The open card already names this word: its label goes at once (no grace) — a deliberate hide.
     if (suppressed !== "" && this.labelForId === suppressed) this.setLabel("", true)
-    if (this.labelForId !== "" && !this.passes(this.labelForId)) this.setLabel("", true)
+    if (this.labelForId !== "" && (!this.passes(this.labelForId)
+      || (this.labelForId !== this.hoveredId && !hold && this.see(this.labelForId, null) === null))) this.setLabel("", true)
     let want = this.hoveredId
     if (want === "" && this.pinnedId !== "" && now < this.pinnedUntil) want = this.pinnedId // live pinch pin
     if (!this.labelsEnabled || (want !== "" && want === suppressed) || (want !== "" && !this.passes(want))) want = ""
@@ -446,7 +573,8 @@ export class WbwHoverArbiter {
     this.lostAt = -1
     this.labelChanges++
     const input = id !== "" && id === this.hoveredId ? this.activeInput : InteractorInputType.None
-    this._onLabelChanged.invoke({id: id, previousId: prev, inputType: input, refresh: false})
+    const hit = id === "" ? null : id === this.hoveredId ? this.hoveredHit : this.see(id, null)
+    this._onLabelChanged.invoke({id: id, previousId: prev, inputType: input, refresh: false, hit: hit})
   }
 
   // ── pointer dot (Preview / LEAF only): decided and located here at the end of every update(), drawn by
@@ -454,7 +582,7 @@ export class WbwHoverArbiter {
   private updatePointerDot(): void {
     const on = this.editor && this.options.previewPointerDot && this.labelsEnabled && this.hoveredId !== ""
       && this.passes(this.hoveredId) && (this.activeInput & HAND_INPUT) === 0
-    const pos = on ? this.hitPoint(this.activeKey, this.hoveredId) : null
+    const pos = on ? (this.hoveredId !== this.rawHoveredId ? this.hoveredHit : this.hitPoint(this.activeKey, this.hoveredId)) : null
     this.pointerDotVisible = pos !== null
     this.pointerDotPos = pos
   }
@@ -476,11 +604,7 @@ export class WbwHoverArbiter {
         p = null
       }
     }
-    if (!p) {
-      const it = this.byId.get(id)
-      if (it && !isNull(it)) p = it.getTransform().getWorldPosition()
-    }
-    return p ?? null
+    return p ?? this.ownPosition(id)
   }
 
   // ── SIK ray visuals: find them a few times early, then every RAY_SCAN_EVERY_SEC; hide the Mouse one in the

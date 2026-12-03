@@ -7,5 +7,5 @@ root="$(cd "$here/../.." && pwd)"
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 tsc --target ES2021 --module commonjs --strict --skipLibCheck --rootDir "$root" --outDir "$out" \
-  "$here/node-shims.d.ts" "$here/review.test.ts"
+  "$here/node-shims.d.ts" "$here/review.test.ts" "$here/sight.test.ts"
 node --test "$out"/agent/tests/*.test.js

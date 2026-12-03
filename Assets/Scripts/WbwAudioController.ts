@@ -6,7 +6,7 @@
 //       WbwVoiceActivity, so the Lens never hears its own clips as the learner speaking) and
 //       "how long is this clip?" (durationOf, also for "a+b+c" sentences).
 // Must NOT: decide when to play (controllers do) or hold experience state.
-import {AUDIO} from "./WbwAudioBank"
+import {clip} from "./WbwClips"
 
 /** Length assumed for a clip part whose duration cannot be read (s). */
 const FALLBACK_PART_SEC = 1.2
@@ -59,7 +59,7 @@ export class WbwAudioController extends BaseScriptComponent {
 
   /** True if the clip exists ("a+b+c": every clip of the sequence exists). */
   has(key: string): boolean {
-    return key.length > 0 && key.split("+").every((k) => !!AUDIO[k])
+    return key.length > 0 && key.split("+").every((k) => !!clip(k))
   }
 
   /** Voice channel only: a clip plays or its finish is still pending (between the parts of "a+b+c" too). */
@@ -81,7 +81,7 @@ export class WbwAudioController extends BaseScriptComponent {
   durationOf(key: string): number {
     let sec = 0
     for (const k of key.split("+")) {
-      const track = AUDIO[k]
+      const track = clip(k)
       const control = track ? track.control : null
       const d = control ? (control as FileAudioTrackProvider).duration : 0
       sec += d > 0 ? d : FALLBACK_PART_SEC
@@ -116,7 +116,7 @@ export class WbwAudioController extends BaseScriptComponent {
 
   private playOne(reportKey: string, key: string, onDone?: () => void): void {
     this.token++
-    const track = AUDIO[key]
+    const track = clip(key)
     this.lastVoiceKey = reportKey
     this.voicePlayCount++
     if (!track) {
@@ -165,7 +165,7 @@ export class WbwAudioController extends BaseScriptComponent {
 
   playSfx(key: string): void {
     this.sfxPlayCount++
-    const track = AUDIO[key]
+    const track = clip(key)
     this.lastSfxKey = key
     if (!track || this.muted) return
     const a = this.sfx[this.sfxIdx]

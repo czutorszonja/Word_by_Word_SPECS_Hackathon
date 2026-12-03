@@ -1,6 +1,6 @@
 // DC11_SmallCollections — Practice with few or no saved words (3 Dec implementation brief, checks 10 and 12).
-// In the isolated "test" profile: with nothing saved Practice says so and how to get words (no made-up
-// pairs). With only earlier saved words (nothing saved today) Mixed review works and Earlier saved words
+// In the isolated "test" profile: with nothing saved Practice opens a round of starter words (named so, never
+// saved) and says how to get one's own. With only earlier saved words (nothing saved today) Mixed review works and Earlier saved words
 // works; This visit then says it has no words and offers "Practise earlier words". One word saved this
 // visit gives a one-word review in This visit. With two words saved today and none earlier, Earlier saved
 // words says so and offers "Practise this visit's words", which gives a two-pair round.
@@ -18,13 +18,15 @@ export class DC11_SmallCollections extends Scenario {
       await t.completeSetup()
       const m = t.main, s = m.getSession(), p = t.practice, b = t.board
 
-      // nothing saved: a short explanation and the next step
+      // nothing saved: a round of starter words, plainly named, and how to get one's own (3 Dec)
       await t.switchModeViaMenu("ModePracticeButton", "practice")
-      await waitFor(() => b.state === "empty", "an empty state", 5000)
-      expect(b.messageText, "says why").toBe("No saved words yet")
-      expect(t.hasEnabledInteractable("PracticeActionButton"), "nothing to switch to").toBe(false)
-      await t.tap("PracticeDoneButton")
-      await waitFor(() => m.currentMode === "none", "closed")
+      await waitFor(() => b.state === "board" && p.starter && p.pairsTotal === 4, "a starter round", 5000)
+      expect(b.poolLabel, "named").toBe("Starter words")
+      expect(b.poolNote.indexOf("point at anything, then Save") > 0, "says how to get one's own words").toBe(true)
+      await t.matchPair(p.leftIds[0])
+      expect(m.savedCount, "practising saves nothing").toBe(0)
+      await t.tap("PracticeCloseButton")
+      await waitFor(() => m.currentMode === "learn", "closed, back to Learn")
 
       // only earlier saved words, none today: Mixed review still works
       t.seedEarlierWords(["perec", "pogacsa", "presszo"], 5)

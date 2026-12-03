@@ -18,7 +18,7 @@ import {findInteractablesByName} from "Leaf.lspkg/Interactors/InteractableUtils"
 import {findSceneObjectByName, findSceneObjectsByName, nextFrame, sleep, withTimeout} from "Leaf.lspkg/Utils/common/Utils"
 import {WbwMain} from "../../Scripts/WbwMain"
 import {WbwTableCardUI} from "../../Scripts/WbwTableCardUI"
-import {CAFE_NAME} from "../../Scripts/WbwVocab"
+import {CAFE_NAME, setWordLanguage} from "../../Scripts/WbwVocab"
 import {KeyValueStore, USER_PROFILE, VocabStore} from "../../Scripts/WbwVocabStore"
 
 const D2R = Math.PI / 180
@@ -134,6 +134,9 @@ export class WbwTester {
     this.main = getMain()
     const session = this.main.getSession()
     session.useProfile(opts && opts.profile ? opts.profile : "test")
+    // always Hungarian, whatever the wearer learns just now (not remembered for this profile)
+    session.setLearnLanguage("hu")
+    setWordLanguage("hu")
     session.setTestClockOffsetDays(0)
     // `keepSetup` (the demo run): a remembered language pair skips the setup panel, as for the wearer
     if (!opts || !opts.keepSetup) this.main.showSetupAgain()
@@ -311,15 +314,16 @@ export class WbwTester {
   }
 
   // ── flows shared by several scenarios ───────────────────────────────────
-  /** Setup panel → choose English/Hungarian → Start → the arrival offer "Looks like you're at Kifli
-   *  Kávézó. Want help ordering?" (nothing starts by itself) → Not now → Menu → Learn → head at the
-   *  counter spot. (28 Nov: no toast; the offer has only Yes / Not now, Learn is in the menu.) */
+  /** Setup panel → choose English/Hungarian → Start → inside the café: the offer "Café detected · Kifli Kávézó. Need
+   *  help here?" (nothing starts by itself) → Look around → Menu → Learn → head at the counter spot. The DEMO cards
+   *  are there all along (3 Dec). */
   async completeSetup(): Promise<void> {
     await waitFor(() => this.main.setupPanel.isVisible && this.hasEnabledInteractable("SetupConfirmButton"), "setup panel visible", 15000)
     // lazily: WbwMain.start() has run by now, so the voice detector and SIK's mouse interactor exist
     this.quietMouse()
     this.quietMic()
     if (this.main.setupComplete) throw new Error("setupComplete was already true before Start was pressed")
+    if (!this.hud.isVisible || !this.hasEnabledInteractable("MenuButton")) throw new Error("the Menu DEMO card is there from the start")
     if (this.main.currentMode !== "none") throw new Error(`mode before setup should be 'none', got '${this.main.currentMode}'`)
     // these scenarios begin at the counter (the café normally starts the user outside the entrance;
     // DC6_Entrance covers that start)
@@ -340,21 +344,36 @@ export class WbwTester {
     if (this.toast.isVisible) throw new Error("no toast on arrival (the offer names the café)")
     const place = textOf("SuggestPlace", this.main.suggestion!.getSceneObject())
     if (place !== CAFE_NAME) throw new Error(`the offer names the café: expected '${CAFE_NAME}', got '${place}'`)
-    if (!this.hasEnabledInteractable("SuggestLiveButton")) throw new Error("the offer has Yes, help me order")
-    if (findEnabled("SuggestLearnButton") || findEnabled("SuggestPracticeButton")) throw new Error("the offer has no mode tiles")
+    for (const b of ["SuggestLiveButton", "SuggestPracticeButton", "SuggestLanguageButton"]) {
+      if (!this.hasEnabledInteractable(b)) throw new Error(`the offer has ${b}`)
+    }
     if (this.main.currentMode !== "none") throw new Error("no mode may start before the learner picks one")
-    if (this.hud.isVisible) throw new Error("the HUD must stay hidden until a pick")
     await this.tap("SuggestLaterButton")
-    await waitFor(() => this.main.currentMode === "none" && !this.main.suggestionVisible && this.hud.isVisible, "Not now: no mode, the HUD shows", 4000)
+    await waitFor(() => this.main.currentMode === "none" && !this.main.suggestionVisible && this.hud.isVisible, "Look around: no mode, the Menu card stays", 4000)
     await this.setHead(this.eyeAt(0, 0), 0, -15) // tests expect the counter spot
     await this.switchModeViaMenu("ModeLearnButton", "learn")
     if (!this.learn.active) throw new Error("WbwLearnController.active is false after picking Learn")
     await waitFor(() => textOf("ModeLabel") === "Mode: Learn", "HUD ModeLabel 'Mode: Learn'", 3000)
-    log("setup complete → offer: Not now → Menu → Learn")
+    log("setup complete → offer: Look around → Menu → Learn")
+  }
+
+  /** Café-local (x, z, height) in the world, also when the café is turned for the outside start. */
+  at(x: number, z: number, h: number = 160): vec3 {
+    return this.main.cafe.getSceneObject().getTransform().getWorldTransform().multiplyPoint(new vec3(x, h, z))
+  }
+
+  /** The café's normal start: outside, the language pair confirmed, nothing picked. */
+  async startOutside(): Promise<void> {
+    await waitFor(() => this.main.setupPanel.isVisible && this.hasEnabledInteractable("SetupConfirmButton"), "setup panel visible", 15000)
+    this.quietMouse()
+    this.quietMic()
+    await this.tap("SetupConfirmButton")
+    await waitFor(() => this.main.setupComplete && !this.main.setupPanel.isVisible, "setup complete")
   }
 
   /** Open the mode menu with the "Menu" stand-in and pick a mode button. */
   async switchModeViaMenu(buttonName: string, expectedMode: string): Promise<void> {
+    if (this.main.currentMode === expectedMode && !this.main.menuOpen) return // pressing the active tile turns it off
     if (!this.main.menuOpen) await this.tap("MenuButton")
     await waitFor(() => this.main.menuOpen, "mode menu open after MenuButton")
     await this.tap(buttonName)

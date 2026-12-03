@@ -96,7 +96,7 @@
     - '// @ui {"widget":"group_start", "label":"References"}'
     - "// @input AssignableType_1 caption {\"hint\":\"The person's subtitle\"}"
     - '// @input AssignableType_2 phrases {"hint":"The one phrase card"}'
-    - '// @input AssignableType_3 hint {"hint":"Hint line + edge arrow UI (unused since 26 Nov: kept for the scene wiring)"}'
+    - '// @input AssignableType_3 hint {"hint":"Hint line: how to begin, when Use it live opens"}'
     - '// @input AssignableType_4 server {"hint":"The scripted demo person behind the counter"}'
     - '// @input SceneObject seating {"hint":"Seating root: children Table_<n>, each with a TableCard_<n> child"}'
     - '// @input SceneObject phraseTray {"hint":"Unused since 1 Dec (kept for the scene wiring)"}'

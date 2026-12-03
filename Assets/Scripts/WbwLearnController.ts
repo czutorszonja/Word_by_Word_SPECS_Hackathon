@@ -1,15 +1,16 @@
-// WbwLearnController.ts — Learn mode, plus "point to reveal" in Learn and in Use it live.
+// WbwLearnController.ts — "point to reveal" (always on) and the Learn mode markers.
+// 3 Dec (learner: "it should work regardless… I can just walk around and point at anything, in any order"):
+//       pointing, the label, the word card, Listen and Save work everywhere and in every mode, also before any mode
+//       is picked. Learn and Use it live only add the discovery markers. What cannot be seen from here (behind a
+//       wall, street things from indoors) answers nothing: WbwSightLines is asked for every label, card and marker.
 // Owns: the 3–4 discovery markers ("Brackets", attached to the nearest learnable objects in view)
 //       and the live highlight on the same objects; the ONE hover arbiter (WbwHoverArbiter, ticked
 //       in LateUpdate) and what the hover label shows per mode; select (the object or its label)
 //       → the steady word card, which plays the word once (selecting it again replays, the card
 //       does not move); Listen again; Save (→ WbwSession; the card stays open); the card's
-//       "Use it live" link (→ onUseLive); closing the card on its close button, another select,
-//       walk-away or leaving Learn. In Use it live the label's buttons are only forwarded
-//       (onUse / onAdd) and pinching an ingredient only pins its label.
-//       Review (no mode picked yet, e.g. outside before going in): only the street and park things
-//       outside (words saved on earlier outings) answer to pointing; a pinch says the word once.
-// Expects: init(session, audio, hud, learnables) from WbwMain; @input wordCard; nameLabel wired in
+//       "How do I ask?" (→ onUseLive); closing the card on its close button, another select,
+//       walk-away or a mode change.
+// Expects: init(session, audio, hud, learnables, sight) from WbwMain; @input wordCard; nameLabel wired in
 //          the scene or assigned by WbwMain before init() (without it there are no hover labels).
 // Must NOT: own the saved-word list (WbwSession does), touch order or phrase state, play any sound
 //           for pointing (hover, label and pointer dot are silent), build UI or hold colours itself
@@ -17,31 +18,33 @@
 // Stable names: Brackets (child of each Learnable_<id>; hidden while that object's label shows).
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {WbwWordCardUI} from "./WbwWordCardUI"
-import {markerTint, NameLabelLiveState, WbwNameLabelUI} from "./WbwNameLabelUI"
+import {markerTint, WbwNameLabelUI} from "./WbwNameLabelUI"
+import {WbwSightLines} from "./WbwSightLines"
 import {WbwHoverArbiter, extendPointerReach} from "./WbwPointing"
-import {canUseInPhrase, MAX_SLOTS} from "./WbwPhraseHelperModel"
 import {canAsk} from "./WbwAskModel"
 import {WbwAudioController} from "./WbwAudioController"
 import {WbwHudUI} from "./WbwHudUI"
 import {Learnable} from "./WbwCafeBuilder"
 import {WbwSession} from "./WbwSession"
-import {WORDS, WordEntry, earlierWordById, learnableWord} from "./WbwVocab"
+import {WORDS, earlierWordById, getWordLanguage, learnableWord, wordIdOf} from "./WbwVocab"
 import {box, group, tint} from "./WbwGeo"
 import {angleToDeg, camLook, camPos, flat, horizDist, placeFacingUser} from "./WbwSpatial"
 
+/** Things much wider than they look: a tree's crown, the ground, a house front. */
+const LOOSE = ["fa", "utca", "jarda", "fu", "osveny", "haz", "zebra"]
+
+/** On the line between street and room: these answer from both sides. Everything else answers only on its own side. */
+const THRESHOLD = ["ajto", "ablak", "nyitva", "zarva", "labtorlo", "kavezo"]
+
 /** How far the hand / mouse ray reaches (cm): the street and park outside stand up to ~15 m away (SIK stops at 5 m). */
 const POINTER_REACH_CM = 2500
-
-/** Use it live: a pinch on an ingredient keeps its label up this long (s). It changes nothing else. */
-const LIVE_PIN_SEC = 2
 
 /** How a learnable's Brackets are painted: Learn discovery marker · the open card's word · live highlight. */
 type MarkerLook = "learn" | "focus" | "live"
 
 interface Tracked {
   l: Learnable
-  word: WordEntry
-  bracket: SceneObject
+  bracket: SceneObject | null // built when it is first needed
   look: MarkerLook // the look painted last, so the tint is only set again when it changes
 }
 
@@ -89,7 +92,7 @@ export class WbwLearnController extends BaseScriptComponent {
   @input
   @hint("Half height of the Specs view (deg)")
   @widget(new SliderWidget(10, 30, 0.5))
-  viewHalfHeightDeg: number = 19
+  viewHalfTallDeg: number = 18
 
   @input
   @hint("The word card stays above this angle below the gaze (deg) so it never covers the HUD strip")
@@ -108,10 +111,16 @@ export class WbwLearnController extends BaseScriptComponent {
   @ui.group_end
 
   // ── readable state for tests ──
-  /** True while Learn mode is active. */
+  /** True while the discovery markers are on (Learn, Use it live). Pointing itself is always on. */
   active: boolean = false
+  /** Objects that must not answer right now, by key and word (a word being practised, the person being talked to). */
+  quietSource: ((key: string, wordId: string) => boolean) | null = null
+  /** Is this world point behind an open panel (menu, board, list…)? Such things do not answer either. */
+  coverSource: ((p: vec3) => boolean) | null = null
   /** Word id on the open card ("" if none). */
   activeCardWordId: string = ""
+  /** Object the open card belongs to ("" if none): its key, so a second chair still shows its own label. */
+  activeCardKey: string = ""
   /** Hungarian word on the open card ("" if none). */
   activeCardWord: string = ""
   /** Ids of the 3–4 objects chosen for a discovery marker (the labelled one included; its own Brackets hide). */
@@ -120,15 +129,12 @@ export class WbwLearnController extends BaseScriptComponent {
   learnableIds: string[] = []
   /** Ids highlighted outside Learn mode (ingredients named by the offered phrases or the phrase helper). */
   highlightIds: string[] = []
-  /** "learn" | "live" | "review" while a hover label is up, else "". */
+  /** "learn" while a hover label is up, else "". */
   labelMode: string = ""
-  /** "off" | "learn" | "live" | "review": whether pointing shows a label, and in which mode's style (set by WbwMain).
-   *  "review" = no mode picked yet: only the earlier-outing words outside answer (label; a pinch says the word). */
+  /** "learn" once init() has run: pointing answers in every mode and before any is picked. */
   pointMode: string = "off"
-  /** Review pinches that played a word (tests). */
-  reviewPlays: number = 0
-  /** Word id of the last review pinch ("" if none). */
-  lastReviewId: string = ""
+  /** The word the hover label shows, as drawn ("" = none). */
+  get labelText(): string { return this.nameLabel ? this.nameLabel.labelHu : "" }
   /** Pronunciation plays for the card that is open (1 right after it opens). */
   cardPlayCount: number = 0
   /** Raw: the learnable pointed at right now ("" = none). */
@@ -143,14 +149,12 @@ export class WbwLearnController extends BaseScriptComponent {
   get cardWordId(): string { return this.activeCardWordId }
 
   private _onUseLive = new Event<string>()
-  private _onUse = new Event<string>()
-  private _onAdd = new Event<string>()
+  private _onCardClosed = new Event<void>()
+  /** The word card was closed or replaced by nothing. */
+  get onCardClosed(): PublicApi<void> { return this._onCardClosed.publicApi() }
+  get cardOpen(): boolean { return this.wordCard ? this.wordCard.isVisible : false }
   /** "Use it live" on the word card was pressed; the argument is the card's word id. */
   get onUseLive(): PublicApi<string> { return this._onUseLive.publicApi() }
-  /** "Use this word" on the hover label (Use it live); the argument is the word id. */
-  get onUse(): PublicApi<string> { return this._onUse.publicApi() }
-  /** "Add (+ és)" on the hover label (Use it live); the argument is the word id. */
-  get onAdd(): PublicApi<string> { return this._onAdd.publicApi() }
 
   private session!: WbwSession
   private audio!: WbwAudioController
@@ -158,57 +162,62 @@ export class WbwLearnController extends BaseScriptComponent {
   private hud!: WbwHudUI
   private tracked: Tracked[] = []
   private hover: WbwHoverArbiter | null = null
-  private liveSlotIds: string[] = []
-  private liveCanEdit = false
+  private sight: WbwSightLines | null = null
   private openedAt: vec3 = vec3.zero()
   private nextScan = 0
 
-  init(session: WbwSession, audio: WbwAudioController, hud: WbwHudUI, learnables: Learnable[]): void {
+  init(session: WbwSession, audio: WbwAudioController, hud: WbwHudUI, learnables: Learnable[], sight: WbwSightLines): void {
+    this.sight = sight
     this.session = session
     this.audio = audio
     this.hud = hud
     for (const l of learnables) {
-      const w = learnableWord(l.id)
-      if (!w) continue
-      this.tracked.push({l: l, word: w, bracket: this.makeBracket(l), look: "learn"})
+      if (!learnableWord(l.id)) continue
+      this.tracked.push({l: l, bracket: null, look: "learn"})
       this.learnableIds.push(l.id)
     }
     const reached = extendPointerReach(POINTER_REACH_CM)
     // The ONE hover arbiter: it holds the only hover / trigger subscriptions on the learnables.
     const hover = new WbwHoverArbiter(
-      this.tracked.map((t) => ({id: t.l.id, interactable: t.l.interactable})),
+      this.tracked.map((t) => ({
+        id: t.l.id, interactable: t.l.interactable, size: t.l.size, seeThrough: t.l.seeThrough,
+        loose: LOOSE.indexOf(t.l.wordId) >= 0, background: t.l.outsideOnly,
+      })),
       {switchDwellSec: this.switchDwellSec, exitGraceSec: this.exitGraceSec},
     )
     this.hover = hover
     hover.setHoldSource(() => !!this.nameLabel && this.nameLabel.hovered) // the pointer on the label keeps it up
-    hover.setSuppressSource(() => (this.wordCard.isVisible ? this.activeCardWordId : "")) // the card already names it
-    hover.setLabelFilter((id) => this.pointMode !== "review" || !!earlierWordById(id)) // review: only the outside words
+    hover.setSuppressSource(() => (this.wordCard.isVisible ? this.activeCardKey : "")) // the card already names it
+    hover.setSightSource((id, hit) => this.seen(id, hit))
+    hover.setLabelFilter((id) => !this.quiet(id))
     hover.onLabelChanged.add((c) => {
-      if (c.id) this.showLabel(c.id)
+      if (c.id) this.showLabel(c.id, c.hit)
       else this.hideLabel()
     })
-    hover.onSelected.add((s) => this.onObjectSelect(s.id))
+    hover.onSelected.add((s) => {
+      const t = this.trackedById(s.id)
+      if (t) this.select(t, s.hit)
+    })
+    this.pointMode = "learn"
     hover.setLabelsEnabled(this.pointMode !== "off" && !!this.nameLabel)
     this.wordCard.onPlay.add(() => this.playWord())
     this.wordCard.onSave.add(() => this.saveCurrent())
     this.wordCard.onClose.add(() => this.closeCard())
     this.wordCard.onUseLive.add(() => this.useLiveFromCard())
     if (this.nameLabel) {
-      this.nameLabel.setObstacles(learnables)
-      // Learn: selecting the label is selecting the object. Use it live: the label surface does nothing.
-      this.nameLabel.onSelect.add((s) => {
-        if (this.pointMode === "learn") this.selectById(s.id)
-        else if (this.pointMode === "review") this.reviewSay(s.id)
+      this.nameLabel.setObstacles(learnables.filter((l) => l.obstacle))
+      this.nameLabel.shellDistance = (from, dir) => sight.distanceToShell(from, dir)
+      this.nameLabel.onSelect.add((s) => { // selecting the label is selecting the object
+        const t = this.trackedById(s.id)
+        if (t) this.select(t, this.seen(s.id, null))
       })
-      this.nameLabel.onUseWord.add((id) => this._onUse.invoke(id))
-      this.nameLabel.onAddWord.add((id) => this._onAdd.invoke(id))
     }
     this.createEvent("UpdateEvent").bind(() => this.tick())
     this.createEvent("LateUpdateEvent").bind(() => this.lateTick())
     this.createEvent("OnDestroyEvent").bind(() => {
       if (this.hover) this.hover.dispose()
     })
-    print(`WbwLearn: tracking ${this.tracked.length} learnable objects (${WORDS.length} words in vocab); pointer reach ${POINTER_REACH_CM / 100} m on ${reached} interactors`)
+    print(`WbwLearn: tracking ${this.tracked.length} things with a word (${WORDS.length} ordering words in vocab); pointer reach ${POINTER_REACH_CM / 100} m on ${reached} interactors`)
   }
 
   setActive(on: boolean): void {
@@ -223,34 +232,55 @@ export class WbwLearnController extends BaseScriptComponent {
     this.applyBrackets()
   }
 
-  /** Soft highlight on these objects while Learn mode is off (e.g. ordering). */
+  /** Can this object be seen from where the learner stands? The visible point, or null (behind a wall or a panel). */
+  private seen(key: string, hit: vec3 | null): vec3 | null {
+    const t = this.trackedById(key)
+    if (!t) return null
+    const cam = camPos(), sight = this.sight
+    if (!sight) return hit ?? t.l.so.getTransform().getWorldPosition()
+    // street and room are two places: nothing of the one is named from the other
+    if (t.l.outside === sight.isInside(cam) && THRESHOLD.indexOf(t.l.wordId) < 0) return null
+    // the two faces of the sign on the door: each from its own side only
+    if (t.l.wordId === "nyitva" || t.l.wordId === "zarva") {
+      const x = t.l.so.getTransform().getInvertedWorldTransform().multiplyPoint(cam).x
+      if ((t.l.wordId === "nyitva") !== (x < 0)) return null
+    }
+    const p = sight.visiblePoint(cam, t.l.so, t.l.size, hit)
+    return p && !(this.coverSource && this.coverSource(p)) ? p : null
+  }
+
+  private quiet(key: string): boolean {
+    return !!this.quietSource && this.quietSource(key, wordIdOf(key))
+  }
+
+  /** Would pointing at this object show its word from here, now? (tests) */
+  canAnswer(key: string): boolean {
+    return !this.quiet(key) && this.seen(key, null) !== null
+  }
+
+  /** The language changed: a label that is up is re-shown in it, an open card closes. */
+  refreshWords(): void {
+    this.closeCard()
+    if (this.hover) this.hover.refresh()
+  }
+
+  /** Seconds the pointer has rested on the object it points at now (0 = on nothing). */
+  get hoverRestSec(): number {
+    return this.hover && this.hover.hoveredId !== "" ? getTime() - this.hover.hoveredSince : 0
+  }
+
+  /** Soft highlight on these objects while the markers are off. */
   setHighlight(ids: string[]): void {
     this.highlightIds = ids.filter((id) => this.learnableIds.indexOf(id) >= 0)
     this.applyBrackets()
   }
 
-  /** Programmatic select (same as pinching the object in Learn) — handy for tests. */
+  /** Programmatic select (same as pinching the object) — handy for tests. */
   selectById(id: string): boolean {
     const t = this.trackedById(id)
     if (!t) return false
-    this.select(t)
+    this.select(t, this.seen(id, null))
     return true
-  }
-
-  /** Whether pointing shows a label, and in which mode's style. Called by WbwMain on every mode change. */
-  setPointMode(m: "off" | "learn" | "live" | "review"): void {
-    this.pointMode = m
-    if (!this.hover) return
-    this.hover.setLabelsEnabled(m !== "off" && !!this.nameLabel) // off hides the label at once and drops a pin
-    this.hover.refresh() // a label that is up is re-shown in the new mode's style
-  }
-
-  /** Use it live: the ingredient ids in the phrase and whether the phrase can be edited now (order controller). */
-  setLiveSlots(ids: string[], canEdit: boolean): void {
-    const same = canEdit === this.liveCanEdit && ids.join(",") === this.liveSlotIds.join(",")
-    this.liveSlotIds = ids.slice()
-    this.liveCanEdit = canEdit
-    if (!same && this.labelMode === "live" && this.hover) this.hover.refresh()
   }
 
   /** Test hook: act as a pointer resting on this learnable until clearPoint(). Silent, like any pointing. */
@@ -264,38 +294,11 @@ export class WbwLearnController extends BaseScriptComponent {
   }
 
   // ── pointing: the hover label (silent — nothing on this path may call this.audio) ──
-  private onObjectSelect(id: string): void {
-    if (this.pointMode === "learn" && this.active) {
-      const t = this.trackedById(id)
-      if (t) this.select(t)
-    } else if (this.pointMode === "live") {
-      // a pinch on an ingredient only pins its label; only the label's buttons change the phrase
-      if (this.hover) this.hover.pin(id, LIVE_PIN_SEC)
-    } else if (this.pointMode === "review") {
-      this.reviewSay(id)
-    }
-  }
-
-  /** Review: a pinch on (or on the label of) a street / park thing outside says its word once. */
-  private reviewSay(id: string): void {
-    if (!earlierWordById(id)) return
-    const t = this.trackedById(id)
-    if (!t) return
-    this.reviewPlays++
-    this.lastReviewId = id
-    this.audio.playVoice(t.word.audio, () => {})
-    if (this.hover) this.hover.pin(id, LIVE_PIN_SEC) // the label stays while the word plays
-  }
-
-  private showLabel(id: string): void {
-    const t = this.trackedById(id)
-    if (!t) return
+  private showLabel(id: string, hit: vec3 | null): void {
+    const t = this.trackedById(id), w = learnableWord(id)
+    if (!t || !w) return
     if (this.nameLabel) {
-      this.nameLabel.show(
-        {id: id, hu: t.word.hu, en: t.word.en, so: t.l.so, size: t.l.size},
-        // review labels wear the Learn style (no buttons; the pinch says the word)
-        {mode: this.pointMode === "review" ? "learn" : this.pointMode, live: this.liveStateFor(id), card: this.cardObstacle()},
-      )
+      this.nameLabel.show({id: id, hu: w.hu, en: w.en, so: t.l.so, size: t.l.size, hit: hit}, {mode: "learn", card: this.cardObstacle()})
     }
     this.labelMode = this.pointMode
     this.applyBrackets()
@@ -305,12 +308,6 @@ export class WbwLearnController extends BaseScriptComponent {
     if (this.nameLabel) this.nameLabel.hide()
     this.labelMode = ""
     this.applyBrackets()
-  }
-
-  /** Buttons on the live label: only for the 15 phrase ingredients and only while the phrase can be edited. */
-  private liveStateFor(id: string): NameLabelLiveState | undefined {
-    if (this.pointMode !== "live") return undefined
-    return {phraseIds: this.liveSlotIds, maxSlots: MAX_SLOTS, usable: this.liveCanEdit && canUseInPhrase(id)}
   }
 
   /** The open word card as a box the label keeps clear of (null while no card is open). */
@@ -323,7 +320,9 @@ export class WbwLearnController extends BaseScriptComponent {
     const hover = this.hover
     if (!hover) return
     hover.update() // SIK dispatched this frame's hover in its own update; show / switch / hide the label now
-    if (this.nameLabel) this.nameLabel.setPointerDot(hover.pointerDotVisible ? hover.pointerDotPos : null, this.pointMode)
+    if (!this.nameLabel) return
+    this.nameLabel.setPointerDot(hover.pointerDotVisible ? hover.pointerDotPos : null, this.pointMode)
+    if (hover.labelForId !== "" && hover.labelForId === hover.hoveredId) this.nameLabel.setHit(hover.hoveredHit)
   }
 
   private trackedById(id: string): Tracked | null {
@@ -332,42 +331,46 @@ export class WbwLearnController extends BaseScriptComponent {
   }
 
   // ── selection & card ──
-  private select(t: Tracked): void {
-    if (!this.active) return
+  private select(t: Tracked, hit: vec3 | null): void {
+    const w = learnableWord(t.l.id)
+    if (!w || this.quiet(t.l.id)) return
     this.audio.playSfx("UiClick")
-    const w = t.word
     // Selecting the object whose card is open replays the word; the card is not rebuilt or moved.
-    if (this.wordCard.isVisible && this.activeCardWordId === w.id) {
+    if (this.wordCard.isVisible && this.activeCardKey === t.l.id) {
       this.speak(w.audio, "word")
       return
     }
-    // a word from an earlier outing (outside) is saved already and is not part of ordering: no Use it live link
-    const earlier = !!earlierWordById(w.id)
-    // "How do I ask?" only for things you can ask for (coffee, pastries, sandwich fillings, the table…)
-    this.wordCard.show({id: w.id, hu: w.hu, en: w.en, saved: earlier || this.session.isSaved(w.id), live: !earlier && canAsk(w.id)})
+    // "How do I ask?" only for things you can ask for (coffee, pastries, sandwich fillings, the table…): the phrase is
+    // in the language the person here speaks, so someone learning another one gets it only while ordering
+    const ask = (getWordLanguage() === "hu" || this.session.mode === "live") && !earlierWordById(w.id) && canAsk(w.id)
+    this.wordCard.show({id: w.id, hu: w.hu, en: w.en, saved: this.session.isSaved(w.id), live: ask})
     // a saved word met again: its history notes the encounter (3 Dec); nothing is reset
-    if (!earlier) this.session.encounter(w.id)
+    this.session.encounter(w.id)
     this.activeCardWordId = w.id
+    this.activeCardKey = t.l.id
     this.activeCardWord = w.hu
     this.cardPlayCount = 0
     // The card opens once and then stays put (no head-follow). It sits just ABOVE the object so the
     // object stays visible, horizontally toward the object but kept fully inside the narrow view.
     const cam = camPos()
-    const objT = t.l.so.getTransform().getWorldPosition()
+    // a big thing (a street, a sofa, a wall of shelves): the card goes by the spot that was pointed at
+    const big = Math.max(t.l.size.x, t.l.size.y, t.l.size.z) > 120
+    const objT = big && hit ? hit : t.l.so.getTransform().getWorldPosition()
+    const halfObj = big && hit ? 6 : t.l.size.y / 2
     const look = camLook()
     const size = this.wordCard.cardSize
     const D = this.cardDistanceCm
     const halfWDeg = (Math.atan2(size.x / 2, D) * 180) / Math.PI
     const halfHDeg = (Math.atan2(size.y / 2, D) * 180) / Math.PI
     const maxYaw = Math.max(0, this.viewHalfWidthDeg - halfWDeg - 1)
-    const maxPitch = Math.max(0, this.viewHalfHeightDeg - halfHDeg - 1)
+    const maxPitch = Math.max(0, this.viewHalfTallDeg - halfHDeg - 1)
     const lookYaw = Math.atan2(look.x, -look.z), lookPitch = Math.asin(Math.max(-1, Math.min(1, look.y)))
     const to = objT.sub(cam).normalize()
     let yaw = Math.atan2(to.x, -to.z) - lookYaw
     while (yaw > Math.PI) yaw -= 2 * Math.PI
     while (yaw < -Math.PI) yaw += 2 * Math.PI
     // object's top edge, then the card's half height above it
-    const objTopPitch = Math.asin(Math.max(-1, Math.min(1, objT.add(new vec3(0, t.l.size.y / 2 + 1.5, 0)).sub(cam).normalize().y)))
+    const objTopPitch = Math.asin(Math.max(-1, Math.min(1, objT.add(new vec3(0, halfObj + 1.5, 0)).sub(cam).normalize().y)))
     let pitch = objTopPitch + ((halfHDeg + 1) * Math.PI) / 180 - lookPitch
     const clampRad = (v: number, m: number) => Math.max(-(m * Math.PI) / 180, Math.min((m * Math.PI) / 180, v))
     yaw = clampRad(yaw, maxYaw)
@@ -384,7 +387,7 @@ export class WbwLearnController extends BaseScriptComponent {
     this.applyBrackets()
     // a label that is up for ANOTHER word keeps clear of the new card (this word's own label is
     // hidden by the arbiter's suppress source in this frame's LateUpdate)
-    if (this.nameLabel && this.labelForId !== "" && this.labelForId !== w.id) this.nameLabel.refresh({card: this.cardObstacle()})
+    if (this.nameLabel && this.labelForId !== "" && this.labelForId !== t.l.id) this.nameLabel.refresh({card: this.cardObstacle()})
   }
 
   /** "Listen again" on the card. */
@@ -412,13 +415,16 @@ export class WbwLearnController extends BaseScriptComponent {
     this.wordCard.setSaved()
   }
 
-  private closeCard(): void {
+  /** Close the word card (its X, walking away, a mode change, a list or menu taking its place). */
+  closeCard(): void {
     const wasOpen = this.wordCard.isVisible
     if (wasOpen) this.wordCard.hide()
     this.activeCardWordId = ""
+    this.activeCardKey = ""
     this.activeCardWord = ""
     this.applyBrackets()
     if (wasOpen && this.nameLabel) this.nameLabel.refresh({card: null})
+    if (wasOpen) this._onCardClosed.invoke()
   }
 
   /** "How do I ask?" on the card: close it and hand the word to WbwMain (the help shows how to ask for it). */
@@ -454,18 +460,22 @@ export class WbwLearnController extends BaseScriptComponent {
   private applyBrackets(): void {
     const set = this.active ? this.bracketedIds : this.highlightIds
     const labelled = this.labelForId
-    const cardId = this.active && this.wordCard.isVisible ? this.activeCardWordId : ""
+    const cardId = this.active && this.wordCard.isVisible ? this.activeCardKey : ""
     let turnedOn = false
     for (const t of this.tracked) {
       const id = t.l.id
       const look: MarkerLook = !this.active ? "live" : id === cardId ? "focus" : "learn"
+      const on = set.indexOf(id) >= 0 && id !== labelled
+      if (!t.bracket) {
+        if (!on) continue
+        t.bracket = this.makeBracket(t.l)
+      }
       if (look !== t.look) {
         t.look = look
         tint(t.bracket, markerTint(look), true)
         const s = look === "focus" ? 1.08 : 1
         t.bracket.getTransform().setLocalScale(new vec3(s, s, s))
       }
-      const on = set.indexOf(id) >= 0 && id !== labelled
       if (on && !t.bracket.enabled) turnedOn = true
       t.bracket.enabled = on
     }
@@ -474,21 +484,17 @@ export class WbwLearnController extends BaseScriptComponent {
   }
 
   private tick(): void {
-    if (!this.active) {
-      if (this.highlightIds.length > 0) this.faceBrackets(camPos())
-      return
-    }
     const cam = camPos()
-    this.faceBrackets(cam)
+    if (this.active || this.highlightIds.length > 0) this.faceBrackets(cam)
     // walk-away hides the card
     if (this.wordCard.isVisible && this.activeCardWordId && horizDist(cam, this.openedAt) > this.walkAwayCm) this.closeCard()
-    this.scan(cam)
+    if (this.active) this.scan(cam)
   }
 
   private faceBrackets(cam: vec3): void {
     // brackets face the user and stay attached (children of the object)
     for (const t of this.tracked) {
-      if (!t.bracket.enabled) continue
+      if (!t.bracket || !t.bracket.enabled) continue
       const bt = t.bracket.getTransform()
       const p = bt.getWorldPosition()
       const d = flat(cam.sub(p))
@@ -504,7 +510,9 @@ export class WbwLearnController extends BaseScriptComponent {
     this.nextScan = now + 0.2
     const look = flat(camLook())
     const cands: {t: Tracked; d: number}[] = []
+    const inside = !!this.sight && this.sight.isInside(cam)
     for (const t of this.tracked) {
+      if (!t.l.marker || (this.sight && t.l.outside === inside)) continue // markers only on this side of the wall
       const p = t.l.so.getTransform().getWorldPosition()
       const to = p.sub(cam)
       const dist = to.length
@@ -514,6 +522,7 @@ export class WbwLearnController extends BaseScriptComponent {
       const yaw = (Math.acos(Math.max(-1, Math.min(1, flat(to).dot(look)))) * 180) / Math.PI
       const pitch = (Math.atan2(-to.y, Math.sqrt(to.x * to.x + to.z * to.z)) * 180) / Math.PI
       if (yaw > this.viewConeDeg || pitch > 65 || angleToDeg(p) > 80) continue
+      if (this.quiet(t.l.id) || this.seen(t.l.id, null) === null) continue
       cands.push({t: t, d: dist})
     }
     cands.sort((a, b) => a.d - b.d)

@@ -39,7 +39,7 @@ export class WbwServerCaptionUI extends BaseScriptComponent {
   /** Size (cm) of the subtitle shown (0 when hidden). */
   sizeCm: vec2 = new vec2(0, 0)
 
-  show(hu: string, en: string): void {
+  show(hu: string, en: string, canRepeat: boolean = true): void {
     this.hide()
     this.currentHu = hu
     this.currentEn = en
@@ -63,7 +63,7 @@ export class WbwServerCaptionUI extends BaseScriptComponent {
     // the meaning, with a small "Repeat?" at its right
     const low = flexBox(p.content, "EnRow", "row", inner, enRowH, {gap: 1, justify: FlexJustify.SpaceBetween, align: FlexAlign.Center})
     if (this.showEnglish) text(low, "CaptionEn", en, "Body", d, {w: inner - repW - 1, h: enH, color: SOFT, align: "left"})
-    button(low, "CaptionRepeatButton", repW, repH, REPEAT_LABEL, d, () => this._onRepeat.invoke(), {icon: ICON_REPEAT, iconSize: 1.6, role: "Caption"})
+    if (canRepeat) button(low, "CaptionRepeatButton", repW, repH, REPEAT_LABEL, d, () => this._onRepeat.invoke(), {icon: ICON_REPEAT, iconSize: 1.6, role: "Caption"})
   }
 
   hide(): void {

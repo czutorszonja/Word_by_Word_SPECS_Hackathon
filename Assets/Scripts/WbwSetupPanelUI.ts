@@ -36,7 +36,8 @@ export class WbwSetupPanelUI extends BaseScriptComponent {
   get onConfirm(): PublicApi<void> { return this._onConfirm.publicApi() }
   get isVisible(): boolean { return this.root !== null }
 
-  show(): void {
+  /** `language`: the one being learned, as set in Languages. */
+  show(language: string = "Hungarian"): void {
     this.hide()
     const d = this.viewDistanceCm
     const pad = 1.6, gap = 1.1
@@ -63,7 +64,7 @@ export class WbwSetupPanelUI extends BaseScriptComponent {
 
     const r2 = flexBox(p.content, "LearnRow", "row", inner, rowH, {gap: 1, justify: FlexJustify.Center, align: FlexAlign.Center})
     text(r2, "LearnLabel", "I learn", "Body", d, {w: labelW, h: rowH, align: "left", color: TEXT_SOFT})
-    const hu = button(r2, "SetupLearnHungarian", choiceW, 3.8, "Hungarian", d, () => setToggleLater(hu.btn, true, this), {icon: ICON_CHECK, toggle: true})
+    const hu = button(r2, "SetupLearnHungarian", choiceW, 3.8, language, d, () => setToggleLater(hu.btn, true, this), {icon: ICON_CHECK, toggle: true})
     hu.btn.isOn = true
 
     // a reminder, not a choice: small, muted, no button

@@ -10,12 +10,17 @@
 //       it swaps the phrase for its alternative (the controller decides); it never builds a sentence.
 //       Emits onAlt(actionId).
 // Must NOT: decide which phrases to offer, advance the order, play audio, or place itself.
-// Stable names: PhraseChoices, Head / Prompt, Cards, PhraseCard_<phraseId>
+//       3 Dec: a small X closes the card (a phrase that was asked for must never be in the way); emits onClose.
+// Stable names: PhraseChoices, Head / Prompt, PhraseCloseButton, Cards, PhraseCard_<phraseId>
 //               (e.g. PhraseCard_szendvicset) with Face / Picture and Words / Hu / En; PhraseAltButton.
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {Button} from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
-import {flexBox, image, item, lineHeightCm, obj, panel, register, retire, setToggleLater, styleWhenReady, text, textWidthCm, READ_BOOST, TEXT_SOFT, useTone, TONE_LIVE} from "./WbwSharedUI"
+import {button, flexBox, image, item, lineHeightCm, obj, panel, register, retire, setToggleLater, styleWhenReady, text, textWidthCm, READ_BOOST, TEXT_SOFT, useTone, TONE_LIVE} from "./WbwSharedUI"
+
+const ICON_CLOSE = requireAsset("../Icons/close.png") as Texture
+/** The X in the head (cm, also its pointing area). */
+const CLOSE_S = 2.8
 
 // English line and the prompt are secondary: ~80 % of the Hungarian size
 const EN_SCALE = 0.8
@@ -68,6 +73,9 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
   private _onPick = new Event<string>()
   /** A card was pressed (arg: its phrase id). Fires on every press, also on the chosen card. */
   get onPick(): PublicApi<string> { return this._onPick.publicApi() }
+  private _onClose = new Event<void>()
+  /** The small X: the learner does not need this phrase. */
+  get onClose(): PublicApi<void> { return this._onClose.publicApi() }
   private _onAlt = new Event<string>()
   /** The small contextual action under the card was pressed (arg: its action id). */
   get onAlt(): PublicApi<string> { return this._onAlt.publicApi() }
@@ -86,7 +94,7 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
 
   show(cards: PhraseCardData[], prompt: string): void {
     this.hide()
-    const gap = 1.3, pad = 0.8, cardPadX = 0.6, cardPadY = 0.6, picGap = 0.5, headGap = 1
+    const gap = 1.3, pad = 0.8, cardPadX = 0.6, cardPadY = 0.6, picGap = 0.5
     const enBoost = READ_BOOST * EN_SCALE
     // compact cards: small picture on the left, Hungarian (primary) over English (smaller).
     // One line each when the row fits; otherwise wrap to at most two lines; if the row is still too
@@ -126,15 +134,17 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
     // the action sits beside a short phrase ("Itt eszem." · Takeaway instead) and under a long one
     const altBeside = !!alt && rowW + gap + altW <= this.maxRowCm
     const cardsH = altBeside ? Math.max(ch, altH) : ch
-    const innerW = Math.max(altBeside ? rowW + gap + altW : rowW, promptW, altBeside ? 0 : altW)
+    const headH = Math.max(promptH, CLOSE_S)
+    const innerW = Math.max(altBeside ? rowW + gap + altW : rowW, promptW + 2 * (CLOSE_S + 0.5), altBeside ? 0 : altW)
     const W = innerW + 2 * pad
-    const H = 2 * pad + promptH + 0.4 + cardsH + (alt && !altBeside ? 0.4 + altH : 0)
+    const H = 2 * pad + headH + 0.4 + cardsH + (alt && !altBeside ? 0.4 + altH : 0)
     this.lastSizeCm = new vec2(W, H)
     useTone(TONE_LIVE)
     const p = panel(this.sceneObject, "PhraseChoices", W, H, {gap: 0.4, padX: pad, padY: pad, justify: FlexJustify.Center, align: FlexAlign.Center})
     this.root = p.root
-    const head = flexBox(p.content, "Head", "row", innerW, promptH, {gap: headGap, justify: FlexJustify.Center, align: FlexAlign.Center})
-    text(head, "Prompt", prompt, "Caption", d, {w: promptW, h: promptH, color: TEXT_SOFT, onPanel: false, boost: enBoost})
+    const head = flexBox(p.content, "Head", "row", innerW, headH, {gap: 0.5, justify: FlexJustify.SpaceBetween, align: FlexAlign.Center})
+    text(head, "Prompt", prompt, "Caption", d, {w: innerW - CLOSE_S - 0.5, h: promptH, color: TEXT_SOFT, align: "left", onPanel: false, boost: enBoost})
+    button(head, "PhraseCloseButton", CLOSE_S, CLOSE_S, "", d, () => this._onClose.invoke(), {icon: ICON_CLOSE, iconSize: 1.5})
     const row = flexBox(p.content, "Cards", "row", altBeside ? rowW + gap + altW : rowW, cardsH, {gap: gap, justify: FlexJustify.Center, align: FlexAlign.Center})
     this.cards = {}
     this.offeredIds = []

@@ -28,20 +28,7 @@
 //       NameLabelLink, NameLabelBracket (H_*, V_*), PointerDot (PointerDotRing, PointerDotCentre).
 //       Never name anything "Brackets" here: DC2 counts the Learn discovery brackets by that name.
 //
-// Owner wiring (WbwLearnController owns the pointer side too; see the WbwPointing.ts header):
-//   nameLabel.setObstacles(cafe.learnables)                         // {id, so, size}: avoid covering them
-//   show:    nameLabel.show({id, hu: w.hu, en: w.en, so: l.so, size: l.size},
-//                           {mode, live: {phraseIds, maxSlots: MAX_SLOTS, usable: canEdit && canUseInPhrase(id)},
-//                            card: card.isVisible ? {pos: cardWorldPos, size: card.cardSize} : null})
-//   live phrase changed while shown: show() again with the same id and mode (re-layout in place), or
-//            nameLabel.refresh({live: {...}});  card opened / closed: nameLabel.refresh({card})
-//   nameLabel.onSelect.add((s) => { if (pointMode === "learn") learn.selectById(s.id) })  // live: nothing,
-//                                                    only UseThisWordButton / AddWordButton edit the phrase
-//   nameLabel.onUseWord.add((id) => learn's onUse(id));  nameLabel.onAddWord.add((id) => learn's onAdd(id))
-//     → order.useWord / addWord → PhraseHelperModel.useWord / addWord (the model refuses a stale press)
-//   LateUpdate, after hover.update():
-//            nameLabel.setPointerDot(hover.pointerDotVisible ? hover.pointerDotPos : null, pointMode)
-//   Bracket tints for the learn controller's own "Brackets": markerTint("learn" | "live" | "focus").
+// Owner wiring: WbwLearnController.init() (it owns the pointer side too, see WbwPointing.ts).
 //
 // APIs used (verified):
 //   UIKit Button.size setter resizes the visual + collider (Button.ts:152-176, Element.ts:604-624) and
@@ -72,6 +59,8 @@ import {box, cyl, group, tint} from "./WbwGeo"
 import {camTransform, faceRotation, placeFacingUser} from "./WbwSpatial"
 
 const ICON_CHECK = requireAsset("../Icons/check_circle.png") as Texture
+/** On the label: a press says the word. */
+const ICON_HEAR = requireAsset("../Icons/volume_up.png") as Texture
 
 export type NameLabelMode = "learn" | "live"
 
@@ -84,8 +73,10 @@ export interface NameLabelTarget {
   en: string
   /** The Learnable_<id> wrapper: its meshes give the world AABB. */
   so: SceneObject
-  /** Fallback box size (Learnable.size) when no mesh is found. */
+  /** Box size (Learnable.size, the object's own axes), used when the object draws nothing itself. */
   size?: vec3
+  /** The spot that is pointed at; a big thing (a street, a sofa) gets its label there. */
+  hit?: vec3 | null
 }
 
 export interface NameLabelLiveState {
@@ -130,6 +121,13 @@ interface LiveRowSpec { kind: "none" | "buttons" | "status"; h: number; w: numbe
 interface Candidate { side: string; x: number; y: number; pref: number }
 
 const DEG = 180 / Math.PI
+/** A thing is labelled at the pointed-at spot when it fills more of the view than this (deg), is longer than this
+ *  (cm), or reaches behind the head; the spot then counts as this big (half size, deg). */
+const BIG_DEG = 14, BIG_CM = 150, SPOT_HALF_DEG = 2.5
+/** The label goes along when the pointed-at spot has moved this far (deg) for this long (s). */
+const SPOT_MOVE_DEG = 6, SPOT_MOVE_SEC = 0.25
+/** Labels and brackets stay this far in front of a wall or a window pane (cm): behind it they would not be drawn. */
+const SHELL_CLEAR_CM = 12
 // Short labels: the agreed wording for the live controls.
 const LABEL_USE = "Use this word"
 const LABEL_ADD = "Add (+ és)"
@@ -169,7 +167,7 @@ export class WbwNameLabelUI extends BaseScriptComponent {
   @input
   @hint("Half height of the Specs view (deg)")
   @widget(new SliderWidget(10, 30, 0.5))
-  viewHalfHeightDeg: number = 19
+  viewHalfTallDeg: number = 18
 
   @input
   @hint("The label floats this much nearer the eye than the object, so it never cuts into neighbouring pans (cm)")
@@ -198,9 +196,9 @@ export class WbwNameLabelUI extends BaseScriptComponent {
   @ui.group_end
   @ui.group_start("Look")
   @input
-  @hint("Text size factor for the label's real distance. Word cards use READ_BOOST 2.0; a smaller value keeps the label small (about a 2.2 cm Hungarian line at ~110 cm)")
-  @widget(new SliderWidget(0.8, 2.0, 0.05))
-  labelBoost: number = 1.5 // 2026-11-25 readability pass: was 1.25
+  @hint("Text size factor for the label's real distance (word cards use 2.0)")
+  @widget(new SliderWidget(0.8, 2.6, 0.05))
+  labelTextBoost: number = 1.9 // 3 Dec: pointing is how the Lens is used, the word has to be readable at once (was 1.5)
 
   @input
   @hint("Draw the discreet focus bracket around the pointed-at object")
@@ -214,6 +212,9 @@ export class WbwNameLabelUI extends BaseScriptComponent {
   @hint("Preview and LEAF only: draw the small dot where the pointer meets the pointed-at object (on Specs SIK draws its own cursor)")
   drawPointerDot: boolean = true
   @ui.group_end
+
+  /** Distance (cm) along a direction to the room's walls and panes (set by WbwLearnController). */
+  shellDistance: ((from: vec3, dir: vec3) => number) | null = null
 
   // ── readable state for tests ──
   /** Learnable id the label shows ("" = hidden). */
@@ -276,6 +277,10 @@ export class WbwNameLabelUI extends BaseScriptComponent {
   private obstacles: NameLabelObstacle[] = []
   private target: NameLabelTarget | null = null
   private opts: NameLabelShowOpts = {mode: "learn"}
+  private hearIcon: SceneObject | null = null
+  private hit: vec3 | null = null
+  private placedHit: vec3 | null = null
+  private hitMovedAt = -1
   private placedCam: vec3 = vec3.zero()
   private placedLook: vec3 = new vec3(0, 0, -1)
   private surfaceW = 0
@@ -308,6 +313,7 @@ export class WbwNameLabelUI extends BaseScriptComponent {
     const mode = modeOf(opts.mode)
     const same = this.isVisible && this.labelForId === target.id && this.labelMode === mode
     this.target = target
+    this.hit = target.hit ?? null
     this.opts = {mode: opts.mode, live: opts.live, card: opts.card ?? null}
     this.labelForId = target.id
     this.labelHu = target.hu
@@ -320,6 +326,11 @@ export class WbwNameLabelUI extends BaseScriptComponent {
     }
     this.showCount++
     this.placeNow()
+  }
+
+  /** The spot that is pointed at now (every frame while the pointer is on the labelled object). */
+  setHit(p: vec3 | null): void {
+    if (p) this.hit = p
   }
 
   /** Update the live state / card obstacle while shown, without moving the label. */
@@ -344,6 +355,9 @@ export class WbwNameLabelUI extends BaseScriptComponent {
     this.liveControls = []
     this.connectorLengthCm = 0
     this.hoverOddSince = -1
+    this.hit = null
+    this.placedHit = null
+    this.hitMovedAt = -1
     this.setHovered(false)
   }
 
@@ -409,14 +423,15 @@ export class WbwNameLabelUI extends BaseScriptComponent {
     if (parts.btn.initialized) this.afterSurfaceInit()
     else parts.btn.onInitialized.add(() => this.afterSurfaceInit())
     // words: plain Text children of the button (no flex), sized and placed in layout()
-    this.huText = text(parts.so, "NameLabelHu", "", "Headline1", d0, {w: 6, h: 2, align: "left", onPanel: false, boost: this.labelBoost, z: WORDS_Z})
-    this.enText = text(parts.so, "NameLabelEn", "", "Body", d0, {w: 6, h: 1.4, align: "left", color: TEXT_SOFT, onPanel: false, boost: this.labelBoost, z: WORDS_Z})
+    this.huText = text(parts.so, "NameLabelHu", "", "Headline1", d0, {w: 6, h: 2, align: "left", onPanel: false, boost: this.labelTextBoost, z: WORDS_Z})
+    this.enText = text(parts.so, "NameLabelEn", "", "Body", d0, {w: 6, h: 1.4, align: "left", color: TEXT_SOFT, onPanel: false, boost: this.labelTextBoost, z: WORDS_Z})
     this.huText.horizontalOverflow = HorizontalOverflow.Shrink
     this.enText.horizontalOverflow = HorizontalOverflow.Shrink
+    this.hearIcon = image(parts.so, "NameLabelHear", ICON_HEAR, 1.4, 1.4, TEXT_SOFT, false).getSceneObject()
     // live status: check icon + "In your phrase" (success = green + check, never colour alone)
     this.statusRow = obj(parts.so, "NameLabelStatus", new vec3(0, 0, WORDS_Z))
     this.statusIcon = image(this.statusRow, "StatusIcon", ICON_CHECK, 1.4, 1.4, GREEN, false).getSceneObject()
-    this.statusText = text(this.statusRow, "StatusText", LABEL_IN_PHRASE, "Callout", d0, {w: 6, h: 1.6, align: "left", color: GREEN, onPanel: false, boost: this.labelBoost, z: 0})
+    this.statusText = text(this.statusRow, "StatusText", LABEL_IN_PHRASE, "Callout", d0, {w: 6, h: 1.6, align: "left", color: GREEN, onPanel: false, boost: this.labelTextBoost, z: 0})
     this.statusText.horizontalOverflow = HorizontalOverflow.Shrink
     this.statusRow.enabled = false
     // connector + focus bracket: thin unlit WbwGeo boxes, no colliders
@@ -549,7 +564,7 @@ export class WbwNameLabelUI extends BaseScriptComponent {
 
   /** button() sizes its label text with READ_BOOST; this distance gives the label's own boost instead. */
   private buttonDist(dL: number): number {
-    return (dL * this.labelBoost * 1.35) / READ_BOOST // 2026-11-25: button labels 35 % larger than the label text scale
+    return (dL * this.labelTextBoost * 1.35) / READ_BOOST // 2026-11-25: button labels 35 % larger than the label text scale
   }
 
   /** PointingUI sits at the world origin with identity rotation and unit scale, so local = world below it. */
@@ -572,9 +587,22 @@ export class WbwNameLabelUI extends BaseScriptComponent {
     this.resetRoot()
     const f = viewFrame()
     const b = worldBox(t.so, t.size)
-    const objR = screenRectOfBox(f, b)
-    const dNear = Math.max(25, distanceToBox(f.cam, b))
-    const dL = Math.min(this.maxLabelDistanceCm, Math.max(35, dNear - this.pullTowardEyeCm))
+    let objR = screenRectOfBox(f, b)
+    let dNear = Math.max(25, distanceToBox(f.cam, b))
+    const h = this.hit
+    if (h && toScreen(f, h).z > 10 && isBig(f, b, objR)) {
+      // a street, a sofa, a house: the label belongs to the spot that is pointed at
+      const s = toScreen(f, h)
+      const hx = Math.min(SPOT_HALF_DEG, (objR.x1 - objR.x0) / 2), hy = Math.min(SPOT_HALF_DEG, (objR.y1 - objR.y0) / 2)
+      objR = {x0: s.x - hx, x1: s.x + hx, y0: s.y - hy, y1: s.y + hy}
+      dNear = Math.max(25, h.distance(f.cam))
+    }
+    this.placedHit = h
+    this.hitMovedAt = -1
+    // the bracket and the connector stay on this side of a wall or window pane too
+    const mid = fromScreen(f, (objR.x0 + objR.x1) / 2, (objR.y0 + objR.y1) / 2, 100).sub(f.cam).normalize()
+    dNear = Math.min(dNear, this.shell(f.cam, mid))
+    let dL = Math.min(this.maxLabelDistanceCm, Math.max(35, dNear - this.pullTowardEyeCm))
     this.layout(dL)
     const hw = (DEG * (this.surfaceW / 2)) / dL
     const hh = (DEG * (this.surfaceH / 2)) / dL
@@ -599,7 +627,7 @@ export class WbwNameLabelUI extends BaseScriptComponent {
     const card = this.opts.card
     const cardR = card ? screenRectOfQuad(f, card.pos, card.size) : null
     const vx = DEG * Math.tan((this.viewHalfWidthDeg - 1) / DEG)
-    const vy = DEG * Math.tan((this.viewHalfHeightDeg - 1) / DEG)
+    const vy = DEG * Math.tan((this.viewHalfTallDeg - 1) / DEG)
     const objKeepOut = inflate(objR, 0.2)
     let best = cands[0]
     let bestScore = Number.MAX_VALUE
@@ -621,6 +649,14 @@ export class WbwNameLabelUI extends BaseScriptComponent {
     // still outside the view? clamp like the word card does; the connector stretches
     const mx = Math.max(0, vx - hw), my = Math.max(0, vy - hh)
     const x = clamp(best.x, -mx, mx), y = clamp(best.y, -my, my)
+    let room = 1e6
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      room = Math.min(room, this.shell(f.cam, fromScreen(f, x + sx * hw, y + sy * hh, 100).sub(f.cam).normalize()))
+    }
+    if (room < dL) {
+      dL = Math.max(35, room)
+      this.layout(dL)
+    }
     placeFacingUser(this.anchor, fromScreen(f, x, y, dL)) // world-locked until a switch or a big head move
     this.anchor.getTransform().setLocalScale(vec3.one())
     this.labelSide = best.side
@@ -631,6 +667,11 @@ export class WbwNameLabelUI extends BaseScriptComponent {
     this.placeBracket(f, objR, dNear)
     this.placeConnector()
     this.paintAccent()
+  }
+
+  /** How far a label may go along this direction (cm). */
+  private shell(from: vec3, dir: vec3): number {
+    return this.shellDistance ? Math.max(30, this.shellDistance(from, dir) - SHELL_CLEAR_CM) : 1e6
   }
 
   /** Re-layout for a changed live state without moving the label; the connector follows the new edge. */
@@ -650,7 +691,7 @@ export class WbwNameLabelUI extends BaseScriptComponent {
     const t = this.target!
     const parts = this.surface!
     const tone = this.tone()
-    const B = this.labelBoost
+    const B = this.labelTextBoost
     const k = (dL / 110) * B
     const padX = 0.85 * k, padY = 0.5 * k
     const huH = lineHeightCm("Headline1", dL, false, B)
@@ -659,7 +700,8 @@ export class WbwNameLabelUI extends BaseScriptComponent {
     const enW = textWidthCm(t.en.length, "Body", dL, false, B)
     const row = this.liveRowSpec(dL, k)
     const rowGap = row.kind === "none" ? 0 : 0.6 * k
-    const innerW = Math.max(huW, enW, row.w, 4 * k) + 0.3 * k
+    const hear = huH * 0.62, hearGap = 0.5 * k // a small speaker after the word: a press says it
+    const innerW = Math.max(huW + hearGap + hear, enW, row.w, 4 * k) + 0.3 * k
     const W = innerW + 2 * padX
     const H = 2 * padY + huH + enH + rowGap + row.h
     this.surfaceW = W
@@ -676,8 +718,12 @@ export class WbwNameLabelUI extends BaseScriptComponent {
     const hu = this.huText!, en = this.enText!
     hu.text = t.hu
     applyTextRole(hu, "Headline1", dL, B)
-    hu.layoutRect = Rect.create(-innerW / 2, innerW / 2, -huH / 2, huH / 2)
+    hu.layoutRect = Rect.create(-innerW / 2, innerW / 2 - hear - hearGap, -huH / 2, huH / 2)
     setTextColor(hu, TEXT_LIGHT)
+    if (this.hearIcon) {
+      this.hearIcon.getTransform().setLocalPosition(new vec3(innerW / 2 - hear / 2, y - huH / 2, WORDS_Z))
+      this.hearIcon.getTransform().setLocalScale(new vec3(hear, hear, 1))
+    }
     hu.getSceneObject().getTransform().setLocalPosition(new vec3(0, y - huH / 2, WORDS_Z))
     y -= huH
     en.text = t.en
@@ -693,7 +739,7 @@ export class WbwNameLabelUI extends BaseScriptComponent {
     const none: LiveRowSpec = {kind: "none", h: 0, w: 0, gap: 0, buttons: []}
     const live = this.opts.live
     if (this.labelMode !== "live" || !live || live.usable === false) return none
-    const B = this.labelBoost
+    const B = this.labelTextBoost
     if (live.phraseIds.indexOf(this.labelForId) >= 0) {
       const h = lineHeightCm("Callout", dL, false, B)
       return {kind: "status", h: h, w: h * 0.9 + 0.4 * k + textWidthCm(LABEL_IN_PHRASE.length, "Callout", dL, false, B), gap: 0, buttons: []}
@@ -744,7 +790,7 @@ export class WbwNameLabelUI extends BaseScriptComponent {
       this.statusIcon!.getTransform().setLocalPosition(new vec3(xL + icon / 2, 0, 0.04))
       this.statusIcon!.getTransform().setLocalScale(new vec3(icon, icon, 1))
       const st = this.statusText!
-      applyTextRole(st, "Callout", dL, this.labelBoost)
+      applyTextRole(st, "Callout", dL, this.labelTextBoost)
       st.layoutRect = Rect.create(-tw / 2, tw / 2, -row.h / 2, row.h / 2)
       setTextColor(st, GREEN)
       st.getSceneObject().getTransform().setLocalPosition(new vec3(xL + icon + 0.4 * k + tw / 2, 0, 0))
@@ -825,7 +871,21 @@ export class WbwNameLabelUI extends BaseScriptComponent {
     const f = viewFrame()
     const moved = f.cam.distance(this.placedCam) > this.replaceMoveCm
     const turned = DEG * Math.acos(clamp(f.F.dot(this.placedLook), -1, 1)) > this.replaceTurnDeg
-    if (moved || turned) this.placeNow()
+    if (moved || turned) {
+      this.placeNow()
+      return
+    }
+    // a big thing: the label follows when the pointer has gone to another part of it
+    const h = this.hit, at = this.placedHit
+    if (h && at && isBig(f, worldBox(this.target.so, this.target.size), null)) {
+      const a = h.sub(f.cam).normalize(), b = at.sub(f.cam).normalize()
+      if (DEG * Math.acos(clamp(a.dot(b), -1, 1)) > SPOT_MOVE_DEG) {
+        if (this.hitMovedAt < 0) this.hitMovedAt = getTime()
+        else if (getTime() - this.hitMovedAt > SPOT_MOVE_SEC) this.placeNow()
+      } else {
+        this.hitMovedAt = -1
+      }
+    }
   }
 }
 
@@ -872,8 +932,13 @@ export function worldBox(so: SceneObject, fallbackSize?: vec3): WorldBox {
   }
   walk(so)
   if (!any) {
+    // the box is in the object's own axes: turned with the café, its length and depth swap in the world
     const size = fallbackSize ?? new vec3(14, 10, 14)
-    return {c: so.getTransform().getWorldPosition(), h: size.uniformScale(0.5)}
+    const r = so.getTransform().getWorldRotation()
+    const ax = r.multiplyVec3(new vec3(size.x / 2, 0, 0)), ay = r.multiplyVec3(new vec3(0, size.y / 2, 0)), az = r.multiplyVec3(new vec3(0, 0, size.z / 2))
+    const h = new vec3(Math.abs(ax.x) + Math.abs(ay.x) + Math.abs(az.x), Math.abs(ax.y) + Math.abs(ay.y) + Math.abs(az.y),
+      Math.abs(ax.z) + Math.abs(ay.z) + Math.abs(az.z))
+    return {c: so.getTransform().getWorldPosition(), h: h}
   }
   return {c: mn.add(mx).uniformScale(0.5), h: mx.sub(mn).uniformScale(0.5)}
 }
@@ -944,6 +1009,13 @@ function screenRectOfBox(f: ViewFrame, b: WorldBox): ScreenRect {
     r.y1 = Math.max(r.y1, s.y)
   }
   return r
+}
+
+/** Too big to be named as a whole: it fills the view, is very long, or reaches beside the head. */
+function isBig(f: ViewFrame, b: WorldBox, r: ScreenRect | null): boolean {
+  if (2 * Math.max(b.h.x, b.h.y, b.h.z) > BIG_CM) return true
+  const s = r ?? screenRectOfBox(f, b)
+  return s.x1 - s.x0 > BIG_DEG || s.y1 - s.y0 > BIG_DEG
 }
 
 /** A user-facing quad (e.g. the word card) of `size` cm centred at `pos`. */

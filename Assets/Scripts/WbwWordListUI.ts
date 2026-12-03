@@ -16,6 +16,7 @@ import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {Button} from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
 import {button, flexBox, image, lineHeightCm, panel, retire, text, TEXT_SOFT, useTone, TONE_LEARN} from "./WbwSharedUI"
+import {getWordLanguage} from "./WbwVocab"
 
 const ICON_CLOSE = requireAsset("../Icons/close.png") as Texture
 const ICON_NEXT = requireAsset("../Icons/arrow_forward.png") as Texture
@@ -53,6 +54,14 @@ const HU_ORDER = "aábcdeéfghiíjklmnoóöőpqrstuúüűvwxyz"
 function letterRank(ch: string): number {
   const i = HU_ORDER.indexOf(ch.toLowerCase())
   return i < 0 ? 100 + ch.charCodeAt(0) : i
+}
+/** What a word is sorted by: in German, Spanish, French and Italian without its article, accents as plain letters. */
+function sortKey(hu: string): string {
+  if (getWordLanguage() === "hu") return hu
+  const plain: {[c: string]: string} = {"ä": "a", "à": "a", "â": "a", "è": "e", "ê": "e", "é": "e", "ì": "i", "í": "i", "ò": "o", "ó": "o",
+    "ö": "o", "ù": "u", "û": "u", "ú": "u", "ü": "u", "á": "a", "ç": "c", "ñ": "n", "ß": "ss"}
+  const s = hu.toLowerCase().replace(/^(?:(?:der|die|das|el|la|los|las|le|les|il|lo|i|gli)\s+|l['’])/, "")
+  return s.split("").map((c) => plain[c] ?? c).join("")
 }
 export function huCompare(a: string, b: string): number {
   const n = Math.min(a.length, b.length)
@@ -166,7 +175,7 @@ export class WbwWordListUI extends BaseScriptComponent {
       this.list = []
       this.build()
     } else {
-      this.openList(this.entries.slice().sort((a, b) => huCompare(a.hu, b.hu)))
+      this.openList(this.entries.slice().sort((a, b) => huCompare(sortKey(a.hu), sortKey(b.hu))))
     }
   }
 
@@ -174,7 +183,7 @@ export class WbwWordListUI extends BaseScriptComponent {
   openCategory(cat: string): void {
     this.view = "category"
     this.category = cat
-    this.openList(this.entries.filter((e) => e.category === cat).sort((a, b) => huCompare(a.hu, b.hu)))
+    this.openList(this.entries.filter((e) => e.category === cat).sort((a, b) => huCompare(sortKey(a.hu), sortKey(b.hu))))
   }
 
   /** Periods → the words saved in that time range, newest first unless changed. */

@@ -119,7 +119,7 @@ export class DC5_Practice extends Scenario {
       await waitFor(() => p.complete && b.state === "complete", "completion state after 4 pairs", 8000)
       expect(b.progressText, "progress 4 / 4").toBe("4 / 4 pairs")
       expect(textOf("Bravo"), "completion message: reviewed, never 'learned'").toBe("4 words reviewed.")
-      expect(t.hasEnabledInteractable("PracticeNewSetButton"), "New round button").toBe(true)
+      await waitFor(() => t.hasEnabledInteractable("PracticeNewSetButton"), "New round button", 2000) // UIKit makes it touchable a frame later
       // ── every match was recorded as a review; the words stay saved for later ──
       const s = m.getSession()
       for (const id of p.leftIds) {
@@ -142,7 +142,7 @@ export class DC5_Practice extends Scenario {
       // ── close the board ──
       await t.tap("PracticeCloseButton")
       await waitFor(() => !b.isVisible, "board closed")
-      expect(m.currentMode, "closing the board leaves Practice").toBe("none")
+      expect(m.currentMode, "closing the board returns to what was on before").toBe("learn")
       expect(p.active, "practice inactive").toBe(false)
 
       // ── turned away from every table: the board opens in front of the learner (26 Nov: it used to

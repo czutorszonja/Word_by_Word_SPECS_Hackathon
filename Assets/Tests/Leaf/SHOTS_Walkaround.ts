@@ -44,7 +44,7 @@ export class SHOTS_Walkaround extends Scenario {
       await t.tap("SetupLearnHungarian")
       await t.tap("SetupConfirmButton")
       await waitFor(() => m.setupComplete && !m.setupPanel.isVisible, "setup complete")
-      // the arrival offer comes at the door (or after offerFallbackSec outside): Not now, then Learn from the menu
+      // the arrival offer comes at the door: Look around, then Learn from the menu
       await t.setHead(at(-715, 20), t.yawToward(at(-715, 20), posOf("Sign")), 0)
       await waitFor(() => m.suggestionVisible && t.hasEnabledInteractable("SuggestLaterButton"), "arrival offer", 20000)
       await t.tap("SuggestLaterButton")
@@ -56,19 +56,19 @@ export class SHOTS_Walkaround extends Scenario {
 
       // ── inside ──
       await shot("03-just-inside", at(-430, 40), at(0, 120, 120))
-      await shot("04-counter-wide", at(0, 220), posOf("ServerSpot", 110))
+      await shot("04-counter-wide", at(0, 120), posOf("ServerSpot", 110))
       await shot("05-counter-close", at(0, 0), posOf("SandwichCounter", 95), -6)
       await shot("06-pastry-case", at(-40, 60), posOf("PastryDisplay", 100))
       await shot("07-coffee-station", at(40, 60), posOf("CoffeeArea", 105))
       await shot("08-menu-board", at(0, 90), posOf("MenuBoard"))
       await shot("09-seating-from-counter", at(0, 0), at(0, 320, 100))
-      await shot("10-table-2", at(-190, 120), posOf("Table_2", 85))
-      await shot("11-table-5", at(10, 120), posOf("Table_5", 85))
-      await shot("12-table-7", at(200, 120), posOf("Table_7", 85))
+      await shot("10-table-2", at(-360, 250), posOf("Table_2", 85))
+      await shot("11-table-5", at(60, 60), posOf("Table_5", 85))
+      await shot("12-table-7", at(165, 90), posOf("Table_7", 85))
       await shot("13-table-10", at(0, 300), posOf("Table_10", 85))
-      await shot("14-tables-4-8-12", at(0, 160), at(0, 410, 80))
-      await shot("15-window-bar", at(250, 200), at(470, 190, 100)) // WindowBar is a group at the café origin
-      await shot("16-lounge", at(150, 300), posOf("Lounge", 70))
+      await shot("14-tables-4-8-12", at(-125, 120), at(-60, 410, 80))
+      await shot("15-window-bar", at(370, 60), at(510, 25, 100)) // WindowBar is a group at the café origin
+      await shot("16-lounge", at(300, 285), at(420, 440, 60))
       await shot("17-back-to-counter", at(-150, 480), posOf("ServerSpot", 120))
       await shot("18-entrance-from-inside", at(-200, 120), posOf("Entrance", 120))
       log("SHOTS done")

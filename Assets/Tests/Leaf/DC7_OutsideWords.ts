@@ -1,22 +1,16 @@
-// DC7_OutsideWords — words from earlier outings in the street outside (learner's request, 2026-11-25).
+// DC7_OutsideWords — words of the street and the park outside (learner's request, 2026-11-25).
 // "When we are outside the café, before going in, we can look left and right and see some of the other
 // words we learnt from different categories."
-// Checks: right after the setup, with no mode picked yet (review), pointing at the street and park things
-// outside names them (Street: megálló, posta · Park: szökőkút) and a pinch says the word once, without a
-// card; café words (NYITVA on the door) stay quiet in review. After picking Learn, selecting an outside
-// thing opens its card already "Saved ✓" (saved on an earlier outing) and without the Use it live link.
-// Drives: real SIK triggers on SetupSpeakEnglish, SetupLearnHungarian, SetupConfirmButton, Learnable_megallo,
-//         SuggestLaterButton (the arrival offer: Not now), MenuButton → ModeLearnButton, Learnable_pad, WordCardCloseButton; pointer hover via WbwTester.pointHold /
-//         pointer.hold. Head moves with WbwTester.setHead.
+// 3 Dec: they answer like everything else, from the start and with no mode picked: pointing names the thing, selecting
+// it opens its card and says the word; what stands behind something (the fountain, seen from the door) answers only
+// from where it can be seen; NYITVA on the door answers from the street.
+// Drives: real SIK triggers on SetupConfirmButton, Learnable_megallo, Learnable_pad, MenuButton → ModeLearnButton,
+//         WordCardCloseButton; pointer hover via WbwTester.pointHold. Head moves with WbwTester.setHead.
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {expect} from "Leaf.lspkg/Utils/common/Expect"
-import {findInteractablesByName} from "Leaf.lspkg/Interactors/InteractableUtils"
-import {sleep} from "Leaf.lspkg/Utils/common/Utils"
 import {findEnabled, log, textOf, waitFor, WbwTester} from "./WbwLeafHelpers"
 import {InteractionManager} from "SpectaclesInteractionKit.lspkg/Core/InteractionManager/InteractionManager"
 import {InteractorInputType} from "SpectaclesInteractionKit.lspkg/Core/Interactor/Interactor"
-
-const D2R = Math.PI / 180
 
 @component
 export class DC7_OutsideWords extends Scenario {
@@ -24,28 +18,17 @@ export class DC7_OutsideWords extends Scenario {
     const t = new WbwTester()
     try {
       const m = t.main, cafe = m.cafe, learn = t.learn
-      await waitFor(() => m.setupPanel.isVisible && t.hasEnabledInteractable("SetupConfirmButton"), "setup panel visible", 15000)
-      t.quietMouse()
-      t.quietMic()
+      await t.startOutside()
       expect(cafe.startedOutside, "the café starts the user outside the entrance").toBe(true)
 
-      const cafeT = cafe.getSceneObject().getTransform()
-      const at = (x: number, z: number, h: number = 160) => cafeT.getWorldTransform().multiplyPoint(new vec3(x, h, z))
       const posOf = (id: string) => findEnabled(`Learnable_${id}`)!.getTransform().getWorldPosition()
-      const start = at(-760, 20)
-      const lookAt = async (target: vec3) => {
-        const d = target.sub(start)
-        await t.setHead(start, t.yawToward(start, target), Math.atan2(d.y, Math.hypot(d.x, d.z)) / D2R)
-      }
+      let start = t.camPos()
+      const lookAt = async (target: vec3) => { await t.lookAt(start, target) }
       const label = () => [textOf("NameLabelHu", findEnabled("NameLabel")), textOf("NameLabelEn", findEnabled("NameLabel"))]
 
-      // ── setup out here; no mode is picked yet ──
-      await t.tap("SetupSpeakEnglish")
-      await t.tap("SetupLearnHungarian")
-      await t.tap("SetupConfirmButton")
-      await waitFor(() => m.setupComplete && !m.setupPanel.isVisible, "setup complete")
+      // ── out here; no mode is picked yet ──
       expect(m.currentMode, "no mode yet").toBe("none")
-      expect(learn.pointMode, "pointing reviews the outside words").toBe("review")
+      expect(learn.pointMode, "pointing is on").toBe("learn")
       // the hand / mouse ray reaches the street (SIK stops at 5 m; the shop signs stand ~12 m away)
       // (the learner's hands, mouse and phone; LEAF's own test pointer is a CustomController made later)
       let checked = 0
@@ -62,47 +45,47 @@ export class DC7_OutsideWords extends Scenario {
       await lookAt(posOf("megallo"))
       await t.pointHold("megallo")
       expect(label().join(" / "), "the tram stop is named").toBe("megálló / stop")
-      expect(learn.labelMode, "review label").toBe("review")
+      expect(learn.labelMode, "the same label as everywhere").toBe("learn")
       await t.pointRelease()
-      const plays = learn.reviewPlays
       await t.tap("Learnable_megallo")
-      await waitFor(() => learn.reviewPlays === plays + 1 && t.audio.lastVoiceKey === "w_megallo", "a pinch says megálló")
-      expect(t.card.isVisible, "review opens no card").toBe(false)
+      await waitFor(() => t.card.isVisible && t.card.currentWordId === "megallo" && t.audio.lastVoiceKey === "w_megallo", "a pinch opens its card and says megálló")
+      expect(t.card.savedShown, "not saved yet: anyone can save it").toBe(false)
+      await t.tap("WordCardCloseButton")
+      await waitFor(() => !t.card.isVisible, "card closed")
 
-      // ── behind: the post office across the road (Street) ──
+      // ── the post office across the road (Street) ──
       await lookAt(posOf("posta"))
       await t.pointHold("posta")
       expect(label().join(" / "), "the post office is named").toBe("posta / post office")
       await t.pointRelease()
 
-      // ── right: the fountain in the park (Park) ──
+      // ── the sign on the door answers from the street ──
+      await lookAt(posOf("nyitva"))
+      await t.pointHold("nyitva")
+      expect(label().join(" / "), "the sign on the door").toBe("nyitva / open")
+      await t.pointRelease()
+
+      // ── the park is round the corner: not from in front of the shop, but from where it is in sight ──
+      start = t.at(-620, 20)
+      await lookAt(posOf("szokokut"))
+      expect(learn.canAnswer("szokokut"), "the fountain is behind the café's corner").toBe(false)
+      start = t.at(-800, 520)
       await lookAt(posOf("szokokut"))
       await t.pointHold("szokokut")
       expect(label().join(" / "), "the fountain is named").toBe("szökőkút / fountain")
       await t.pointRelease()
 
-      // ── café words stay quiet until a mode is picked ──
-      await lookAt(findEnabled("Sign")!.getTransform().getWorldPosition())
-      const nyitva = findInteractablesByName("Learnable_nyitva", undefined, true)[0]
-      await t.pointer.hold(nyitva, "Learnable_nyitva")
-      await sleep(600)
-      expect(learn.labelForId, "no label for a café word in review").toBe("")
-      await t.pointRelease()
-
-      // ── Learn: an outside word opens its card, saved already, no Use it live ──
-      // standing outside without going to the door: the offer comes after offerFallbackSec
-      await waitFor(() => m.suggestionVisible && t.hasEnabledInteractable("SuggestLaterButton"), "arrival offer", 20000)
-      await t.tap("SuggestLaterButton")
-      await waitFor(() => !m.suggestionVisible && m.currentMode === "none", "Not now")
+      // ── Learn changes nothing about it: the bench's card, nothing to ask for ──
       await t.switchModeViaMenu("ModeLearnButton", "learn")
       await lookAt(posOf("pad"))
       await t.tap("Learnable_pad")
       await waitFor(() => t.card.isVisible && t.card.currentWordId === "pad", "word card for pad")
       await waitFor(() => t.audio.lastVoiceKey === "w_pad", "the card plays w_pad")
-      expect(t.card.savedShown, "saved on an earlier outing").toBe(true)
+      expect(t.card.savedShown, "not saved yet: anyone can save it").toBe(false)
       expect(t.hasEnabledInteractable("WordCardAskButton"), "no How do I ask? for a park word").toBe(false)
       await t.tap("WordCardCloseButton")
       await waitFor(() => !t.card.isVisible, "card closed")
+      expect(m.suggestionVisible, "standing out here, the café offers nothing").toBe(false)
       log("DC7 done")
     } finally {
       t.restoreHead()

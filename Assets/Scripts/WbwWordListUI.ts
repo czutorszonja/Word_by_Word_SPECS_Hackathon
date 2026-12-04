@@ -15,7 +15,7 @@
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {Button} from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
-import {button, flexBox, image, lineHeightCm, panel, retire, text, TEXT_SOFT, useTone, TONE_LEARN} from "./WbwSharedUI"
+import {button, flexBox, image, lineHeightCm, panel, retire, text, textWidthCm, TEXT_SOFT, useTone, TONE_LEARN} from "./WbwSharedUI"
 import {getWordLanguage} from "./WbwVocab"
 
 const ICON_CLOSE = requireAsset("../Icons/close.png") as Texture
@@ -85,6 +85,8 @@ const PERIODS: [WordPeriod, string][] = [["recent", "Most recent"], ["week", "La
 const VIEWS: [WordView, string, string][] = [["category", "WordsViewCategory", "By category"], ["date", "WordsViewDate", "By date added"], ["alpha", "WordsViewAlpha", "A to Z"]]
 
 const PER_PAGE = 6
+/** Room in a word tile besides the picture, the words and the listen icon (margins and gaps). */
+const TILE_PAD = 2.0
 // layout (cm)
 const PAD = 1.4, GAP = 1.3, CLOSE = 3.8, CHOICE_H = 5.6, ORDER_H = 3.8, TILE_H = 5.6, PAGER_H = 3.8, PIC = 3.6, ARROW = 2.2
 
@@ -128,7 +130,18 @@ export class WbwWordListUI extends BaseScriptComponent {
   page: number = 0
   /** Title shown at the top. */
   title: string = ""
-  get pageCount(): number { return Math.max(1, Math.ceil(this.list.length / PER_PAGE)) }
+  get pageCount(): number { return Math.max(1, Math.ceil(this.list.length / this.perPage)) }
+  /** Six tiles in two columns, or three full-width tiles when a word would not fit half the width
+   *  (most languages other than Hungarian carry an article), so no word has to shrink to fit. */
+  get perPage(): number { return this.oneColumn ? 3 : PER_PAGE }
+  get oneColumn(): boolean {
+    const d = this.viewDistanceCm
+    const half = (this.widthCm - 2 * PAD - GAP) / 2 - PIC - LISTEN - TILE_PAD
+    // the generic estimate runs wide for this font in a tile ("l'aire de jeux": 5.1 cm drawn, 9.6 cm estimated),
+    // so 0.65 of it still leaves a margin; Shrink covers the rest
+    const fits = (chars: number, role: "Subheadline" | "Body") => textWidthCm(chars, role, d, false) * 0.65 <= half
+    return this.list.some((e) => !fits(e.hu.length, "Subheadline") || !fits(e.en.length, "Body"))
+  }
   /** Word ids on the page shown, in order. */
   shownIds: string[] = []
   /** All saved words. */
@@ -326,9 +339,10 @@ export class WbwWordListUI extends BaseScriptComponent {
   private buildWords(): void {
     const d = this.viewDistanceCm
     const dated = this.view === "date"
-    const start = this.page * PER_PAGE
-    const pageEntries = this.list.slice(start, start + PER_PAGE)
-    const rows = Math.max(1, Math.ceil(pageEntries.length / 2))
+    const cols = this.oneColumn ? 1 : 2
+    const start = this.page * this.perPage
+    const pageEntries = this.list.slice(start, start + this.perPage)
+    const rows = Math.max(1, Math.ceil(pageEntries.length / cols))
     const paged = this.pageCount > 1
     const gridH = rows * TILE_H + (rows - 1) * GAP
     const bodyH = gridH + (dated ? ORDER_H : 0) + (paged ? PAGER_H : 0)
@@ -347,14 +361,14 @@ export class WbwWordListUI extends BaseScriptComponent {
       }
     }
 
-    // up to six tiles: two columns
+    // six tiles in two columns, or three full-width ones for long words
     const grid = flexBox(f.content, "Grid", "column", f.inner, gridH, {gap: GAP, justify: FlexJustify.Start, align: FlexAlign.Center})
     this.shownIds = pageEntries.map((e) => e.id)
-    const tileW = (f.inner - GAP) / 2
+    const tileW = cols === 1 ? f.inner : (f.inner - GAP) / 2
     for (let r = 0; r < rows; r++) {
       const row = flexBox(grid, `Row${r}`, "row", f.inner, TILE_H, {gap: GAP, justify: FlexJustify.Start, align: FlexAlign.Center})
-      for (let c = 0; c < 2; c++) {
-        const e = pageEntries[r * 2 + c]
+      for (let c = 0; c < cols; c++) {
+        const e = pageEntries[r * cols + c]
         if (e) this.tile(row, e, tileW)
       }
     }
@@ -378,7 +392,7 @@ export class WbwWordListUI extends BaseScriptComponent {
     this.track(b.btn)
     const face = b.face
     if (e.picture) image(face, "Picture", e.picture, PIC)
-    const tw = w - PIC - LISTEN - 2.6
+    const tw = w - PIC - LISTEN - TILE_PAD
     const col = flexBox(face, "Words", "column", tw, TILE_H - 0.8, {gap: 0, justify: FlexJustify.Center, align: FlexAlign.Start})
     const huH = lineHeightCm("Subheadline", d, false), enH = lineHeightCm("Body", d, false), capH = lineHeightCm("Caption", d, false)
     const hu = text(col, "Hu", e.hu, "Subheadline", d, {w: tw, h: huH, align: "left", onPanel: false})

@@ -1,6 +1,8 @@
 // WbwPlaceWords.ts — which authored objects carry which word, beyond the hand-placed `Learnable_<id>` ones:
-// chairs, tables, plants, lamps, shelves, people, windows, houses, trees… (3 Dec, learner: "point at a chair, point
-// at a plant, point at an ingredient, point at whatever").
+// chairs, tables, plants, lamps, shelves, the barista, windows, houses, trees… (3 Dec, learner: "point at a chair, point
+// at a plant, point at an ingredient, point at whatever"). Guests keep a head-and-torso box so the pointer stops at them
+// and other labels keep off them, but they never answer (4 Dec: aiming at a stranger to get a label is awkward on real
+// glasses, and the brief says "Don't record, identify, or follow people"; WbwLearnController treats SILENT_WORDS as quiet).
 // Owns: the table below and the search through the café; every match gets an empty anchor `Learnable_<id>[__n]`
 //       under the Cafe root at the middle of what is drawn, and its hit box size. The authored objects stay untouched.
 // Expects: called by WbwCafeBuilder.build() after its own Learnables, with the café turned by a multiple of 90°.
@@ -37,9 +39,12 @@ export interface PlaceAnchor {
 
 /** Ground and house fronts: too big to point at by chance from indoors, so they answer only to someone outside. */
 export const OUTSIDE_ONLY = ["utca", "jarda", "fu", "osveny", "haz", "zebra"]
+/** Words whose objects stop the pointer but never show a label or open a card: the café's guests. */
+export const SILENT_WORDS = ["vendeg"]
 
-/** Head and torso: not the arms over the table, or the cup and plate in front of them would say "guest". */
+/** Head and torso: not the arms over the table, or the cup and plate in front of them would block them. */
 const PERSON_SEATED = {size: [46, 120, 36], at: [0, 64, -2]}
+
 const RULES: Rule[] = [
   // the tables and who sits at them (a table is its top: chairs and legs below it stay pointable)
   {root: "Seating", name: /^(TableModel|WindowTable_2)$/, word: "asztal", y0: 64},
@@ -48,7 +53,7 @@ const RULES: Rule[] = [
   {root: "Seating", name: /^TableCup$/, word: "csesze"},
   {root: "Seating", name: /^TablePlate$/, word: "tanyer"},
   {root: "Seating", name: /^TableSandwich$/, word: "szendvics"},
-  {root: "Seating", name: /^Guest_/, word: "vendeg", box: PERSON_SEATED},
+  {root: "Seating", name: /^Guest_/, word: "vendeg", box: PERSON_SEATED}, // silent: see SILENT_WORDS
   {root: "Seating", name: /^PottedPlant_OliveTree/, word: "olajfa", shrink: 0.7},
   {root: "Seating", name: /^PottedPlant/, word: "noveny", shrink: 0.8},
   // the lounge corner

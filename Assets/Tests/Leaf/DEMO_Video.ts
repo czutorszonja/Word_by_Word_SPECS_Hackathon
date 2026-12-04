@@ -4,7 +4,8 @@
 // ordinary interaction, choose where to sit, and review a mixture of new and previously saved vocabulary
 // while waiting"):
 //   outside   on the street: the tram stop on the left is pointed at (its word is heard), a look to the right
-//   offer     a few steps on the café is detected: the pin chip "Kifli Kávézó · café", the nudge "Ordering?" → ✕; Menu → Learn
+//   offer     a few steps on the café is detected: the pin chip "Kifli Kávézó · café", the nudge "Ordering?" → ✕; in
+//             through the door to the counter, no mode picked (pointing answers in every mode)
 //   discover  point at the ham and the olives (labels before any click), open each card, hear it, Save
 //   use       How do I ask? on the olives: "Kérek olívabogyót a szendvicsembe."; then on the latte: the phrase
 //             changes to "Egy tejeskávét kérek." (one phrase at a time, never a stale one)
@@ -13,7 +14,8 @@
 //             takeaway?" gets help only after a pause ("Itt eszem.")
 //   table     turn to the tables: table 4's number is read ("4 = négy"), then table 8's; "Sit here" on 8;
 //             back to him: "A nyolcas asztalnál ülök."; "Jó étvágyat!"
-//   practice  walk to table 8, sit, Menu → Practice: Mixed review with the two words just saved and two
+//   practice  walk to table 8, sit, the hand comes up with its small menu, Menu → Practice: Mixed review with
+//             the two words just saved and two
 //             saved on the earlier visit; two pairs matched
 //   pause     the order arrives: the board is closed; reopened, the same round with its two pairs is back
 //   finish    the last two pairs: "4 words reviewed."; close
@@ -93,7 +95,7 @@ export class DEMO_Video extends Scenario {
       await go(s0.x, s0.z, -90, -2, 1.1) // and to the café
       await go(-712, 20, -90, -2, 1.8)
 
-      // ════════ offer: the pin chip and "Ordering?"; ✕; Menu → Learn ════════
+      // ════════ offer: the pin chip and "Ordering?"; ✕; in to the counter ════════
       this.mark("offer")
       await waitFor(() => m.suggestionVisible && t.hasEnabledInteractable("SuggestLaterButton"), "the offer at the door", 8000)
       await tour.glide({look: "SuggestionPanel", dPitch: 0}, 0.8)
@@ -107,11 +109,9 @@ export class DEMO_Video extends Scenario {
       await this.shot("03-inside")
       await go(-150, 30, -40, -10, 2.4)
       await go(0, 0, 0, -18, 1.6)
-      await tour.pressMenu(1300) // the hand with its small menu, then the full menu
-      await waitFor(() => m.menuOpen, "the menu: Learn, Use it live, Practice")
-      await sleep(1600)
-      await tour.tap("ModeLearnButton")
-      await waitFor(() => m.currentMode === "learn", "Learn")
+      await sleep(700) // a look along the counter
+      // no mode is picked: pointing, the word card, Save and How do I ask? answer in every mode (WbwMain.applyMode)
+      await waitFor(() => m.currentMode === "none" && !m.suggestionVisible && !m.panelOpen && !m.palmOpen, "nothing on, nothing open: just looking", 2000)
 
       // ════════ discover: point, open, hear, save ════════
       this.mark("discover")
@@ -230,7 +230,8 @@ export class DEMO_Video extends Scenario {
       await sleep(900) // the learner's own table: 8
       await this.shot("14-seated-at-table-8")
       await tour.glide({look: W(t8.x, t8.z, t8.y + 106)}, 0.7)
-      await tour.pressMenu()
+      await tour.pressMenu(1300) // the hand with its small menu (Home, language, sound, Menu), then the full menu
+      await waitFor(() => m.menuOpen, "the full menu")
       await sleep(800)
       await tour.tap("ModePracticeButton")
       const p = t.practice, b = t.board

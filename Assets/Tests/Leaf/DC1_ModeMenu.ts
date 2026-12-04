@@ -32,8 +32,8 @@ export class DC1_ModeMenu extends Scenario {
       for (const b of ["ModeLearnButton", "ModePracticeButton", "ModeUseLiveButton", "ModeMenuCloseButton", "WordsSavedButton"]) {
         expect(t.hasEnabledInteractable(b), `menu shows ${b}`).toBe(true)
       }
-      expect(textOf("CurrentCaption"), "menu header caption").toBe("Current mode")
-      expect(textOf("ActiveLabel"), "menu header names the current mode (Learn)").toBe("Learn")
+      expect(findEnabled("CurrentCaption") === undefined, "no 'Current mode' header: the mode's own tile shows it").toBe(true)
+      expect(findEnabled("ActiveLabel") === undefined, "no mode name above the tiles").toBe(true)
       expect(textOf("Label", findEnabled("MenuButton")), "while something is open the DEMO card puts it down").toBe("Put down")
       expect(textOf("DemoTag", findEnabled("MenuButton")), "and that it is a demo stand-in").toBe("DEMO")
       expect(textOf("Label", findEnabled("LanguagesButton")), "the language being learned").toBe("Hungarian")
@@ -57,7 +57,8 @@ export class DC1_ModeMenu extends Scenario {
       // ── reopen: active indicator follows, pick Use it live ──
       await t.pressMenu()
       await waitFor(() => m.menuOpen, "menu reopened")
-      expect(textOf("ActiveLabel"), "menu header names the current mode (Practice)").toBe("Practice")
+      const learnNow = findEnabled("ModeLearnButton")!.getComponent(Button.getTypeName()) as Button
+      expect(learnNow.isOn, "only the tile of the mode that is on is selected (Learn is off)").toBe(false)
       const pracBtn = findEnabled("ModePracticeButton")!.getComponent(Button.getTypeName()) as Button
       expect(pracBtn.isOn, "Practice button toggled on").toBe(true)
       await t.tap("ModeUseLiveButton")

@@ -126,7 +126,7 @@ export class DC12_AnyOrder extends Scenario {
       // ════════ inside: everything in sight names itself ════════
       const want: {[w: string]: boolean} = {}
       const got: {[w: string]: boolean} = {}
-      for (const l of all) if (!l.outside) want[l.wordId] = true
+      for (const l of all) if (!l.outside && l.wordId !== "vendeg") want[l.wordId] = true // guests never answer (4 Dec)
       for (const [x, z, h] of [[0, 0, 160], [-60, 60, 160], [60, 60, 160], [-125, 120, 160], [-360, 250, 160], [300, 250, 160], [300, 285, 160], [370, 60, 160], [0, 300, 160], [-430, 40, 160], [165, 90, 160], [-125, 300, 125]]) {
         for (const l of all) {
           if (l.outside || got[l.wordId]) continue
@@ -146,7 +146,7 @@ export class DC12_AnyOrder extends Scenario {
       const missing = Object.keys(want).filter((w) => !got[w])
       log(`DC12 words that named themselves inside: ${Object.keys(got).length} of ${Object.keys(want).length}; not: ${missing.join(", ")}`)
       expect(missing.length <= Math.ceil(Object.keys(want).length * 0.12), `nearly every kind of thing names itself (not: ${missing.join(", ")})`).toBe(true)
-      for (const w of ["szek", "asztal", "noveny", "vendeg", "barista", "kavegep", "csesze", "ablak", "sonka", "sajt", "etlap"]) {
+      for (const w of ["szek", "asztal", "noveny", "barista", "kavegep", "csesze", "ablak", "sonka", "sajt", "etlap"]) {
         expect(!!got[w], `${w} names itself`).toBe(true)
       }
       await ray.away()

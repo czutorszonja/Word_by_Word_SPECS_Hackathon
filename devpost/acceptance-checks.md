@@ -144,6 +144,31 @@ All scenarios after the change, in Lens Studio 5.25.1 (started by `LeafIndex`'s 
   far from its words (the chip was sized from a wide estimate); fixed and looked at again.
 - Not re-run: SHOTS_Walkaround (no arrival change in its views) and the unit tests (no change to the store or review).
 
+## 4 Dec, evening: the game-like cuts, silent guests, Practice sizing and text fit
+
+All scenarios after the change, in Lens Studio 5.25.1 (started by `LeafIndex`'s "Run at start", cleared afterwards):
+
+| Scenario | Result | Time |
+|---|---|---|
+| DC1_ModeMenu (no "Current mode" line) | pass | 41.7 s |
+| DC2_Learn (Save plays one ordinary click) | pass | 27.3 s |
+| DC3_CoffeeOnly | pass | 27.2 s |
+| DC4_RepeatAndChange | pass | 40.9 s |
+| DC5_Practice (no counter, no jingles, "More words"; a matched card is muted and can no longer be pressed) | pass | 27.7 s |
+| DC6_Entrance | pass | 17.2 s |
+| DC7_OutsideWords | pass | 6.8 s |
+| DC8_SaveForRestart | pass | 5.8 s |
+| DC9_SavedAfterRestart (right after DC8) | pass | 23.8 s |
+| DC10_MixedReview | pass | 24.8 s |
+| DC11_SmallCollections | pass | 31.2 s |
+| DC12_AnyOrder (the other guests are no longer among the names) | pass | 119.8 s |
+| DC13_PalmMenu | pass | 30.5 s |
+| DEMO_Prepare, then DEMO_Video | pass | 8.5 s, 124.5 s |
+
+- Looked at in the preview: the Practice board (fits the view, cards easy to read and press, matched pairs dimmed in
+  their own shape), the saved-words viewer in French (long words fit at full size), and every beat of the demo run.
+- Not re-run: the unit tests (no TypeScript compiler on this laptop; no change to the store or review code).
+
 ## Layout problems the preview showed, and the fixes (2 Dec)
 
 - The conversation strip (his subtitle with Repeat?, the phrase with its action, the listening line) ran off the

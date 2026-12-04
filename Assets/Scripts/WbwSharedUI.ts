@@ -463,7 +463,7 @@ export const HEADER_RULE_H = 0
 
 /**
  * Formerly a three-dash "word · by · word" heading mark. The learner found it meaningless, so it draws
- * nothing now: panels name their content instead (e.g. the menu's "Current mode"). Kept as a no-op so
+ * nothing now: panels name their content instead (e.g. a list's title). Kept as a no-op so
  * existing callers stay valid; the returned object is empty, disabled and not a flex item.
  */
 export function headerRule(parent: SceneObject, rowW: number = 0, name: string = "HeaderRule"): SceneObject {

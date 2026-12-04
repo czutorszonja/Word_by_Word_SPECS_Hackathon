@@ -1,19 +1,20 @@
 // WbwModeMenuUI.ts — the hand menu (passive view): Learn / Practice / Use it live, Words saved, Languages.
-// Owns: a header that names the current mode ("Current mode" + the mode, or "Looking around" when none is on:
-//       pointing always works), three mode tiles with a selected state (each in its own mode colour; pressing the
-//       one that is on turns it off again), a "Words saved" button that opens the saved-words viewer, the language
-//       being learned (a press switches it), and a close button. Panel sized around its contents. Emits onPick(mode), onWords, onLanguages and onClose.
+// Owns: a slim row of controls (sound, close), three mode tiles, each in its own mode colour, with plain icons (the
+//       tile of the mode that is on shows its selected state: deeper fill and outline; pressing it turns the mode off again,
+//       pointing always works), a "Words saved" button that opens the saved-words viewer and the language being
+//       learned (a press switches it). Panel sized around its contents. Emits onPick(mode), onWords, onLanguages and onClose.
 // Must NOT: change the mode itself (WbwMain does) or position itself (WbwMain makes it follow the gaze).
 // Stable names: ModeMenu, ModeLearnButton, ModePracticeButton, ModeUseLiveButton, ModeMenuCloseButton,
-//               ActiveLabel (the current mode's name), WordsSavedButton, LanguagesButton.
+//               SoundToggleButton, WordsSavedButton, LanguagesButton.
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {Button} from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
-import {button, ButtonParts, flexBox, lineHeightCm, panel, retire, setTextColor, setToggleLater, text, TEXT_SOFT, useTone, Tone, TONE_LEARN, TONE_LIVE, TONE_PRACTICE} from "./WbwSharedUI"
+import {button, ButtonParts, flexBox, panel, retire, setTextColor, setToggleLater, useTone, Tone, TONE_LEARN, TONE_LIVE, TONE_PRACTICE} from "./WbwSharedUI"
 
-const ICON_LEARN = requireAsset("../Icons/school.png") as Texture
-const ICON_PRACTICE = requireAsset("../Icons/extension.png") as Texture
-const ICON_LIVE = requireAsset("../Icons/local_cafe.png") as Texture
+// plain, neutral icons (no graduation cap, no jigsaw piece): a sign that names things, review again, the café
+const ICON_LEARN = requireAsset("../Icons/signpost.png") as Texture
+const ICON_PRACTICE = requireAsset("../Icons/refresh.png") as Texture
+const ICON_LIVE = requireAsset("../Icons/forum.png") as Texture // speech bubbles: help in a conversation, anywhere (not only a café)
 const ICON_CLOSE = requireAsset("../Icons/close.png") as Texture
 const ICON_WORDS = requireAsset("../Icons/bookmark_add.png") as Texture
 const ICON_SOUND = requireAsset("../Icons/volume_up.png") as Texture
@@ -23,8 +24,6 @@ const ICON_LANGUAGES = requireAsset("../Icons/translate.png") as Texture // Mate
  *  matching appeared "while talking to someone"). */
 const PRACTICE_WAITS = "Practice words later"
 const DIM = 0.65
-
-const NO_MODE = "Looking around"
 
 const MODE_NAMES: {[m: string]: string} = {learn: "Learn", practice: "Practice", live: "Use it live"}
 
@@ -48,7 +47,6 @@ export class WbwModeMenuUI extends BaseScriptComponent {
   private buttons: {[mode: string]: Button} = {}
   private practice: ButtonParts | null = null
   private activeMode = ""
-  private activeText: Text | null = null
   private hoverCount = 0
   private _onPick = new Event<string>()
   private _onWords = new Event<void>()
@@ -109,30 +107,24 @@ export class WbwModeMenuUI extends BaseScriptComponent {
     ev.reset(0.02)
   }
 
-  /** `activeMode` "learn" | "practice" | "live" | "none"; `activeLabel` its display name. */
+  /** `activeMode` "learn" | "practice" | "live" | "none". `activeLabel` is no longer shown (the tile of the mode that
+   *  is on shows it: its selected state); kept so callers stay valid. */
   show(activeMode: string, activeLabel: string, soundOn: boolean = true, language: string = "Languages"): void {
     this.hide()
     this.activeMode = activeMode
     const d = this.viewDistanceCm
     const pad = 1.4, gap = 0.9, tileH = 3.8, closeS = 3.4
-    const capH = lineHeightCm("Caption", d)
-    const nameH = lineHeightCm("Headline2", d)
-    const headH = Math.max(closeS, capH + nameH)
     const inner = this.buttonWidthCm + closeS + 1
     const W = inner + 2 * pad
-    // three mode tiles, then Words saved and Languages side by side: five full rows would not fit the
-    // Specs view at 55 cm (the Languages row was cut off at the bottom)
-    const H = 2 * pad + headH + 4 * tileH + 4 * gap + 0.6
+    // a slim row of controls, three mode tiles, then Words saved and Languages side by side: five full rows would
+    // not fit the Specs view at 55 cm (the Languages row was cut off at the bottom)
+    const H = 2 * pad + closeS + 4 * tileH + 4 * gap + 0.6
     useTone(TONE_LEARN)
     const p = panel(this.sceneObject, "ModeMenu", W, H, {gap: gap, padX: pad, padY: pad, justify: FlexJustify.Center, align: FlexAlign.Center})
     this.root = p.root
-    // header: which mode is on now (named, never colour alone), and close
-    const head = flexBox(p.content, "Header", "row", inner, headH, {gap: 1, justify: FlexJustify.SpaceBetween, align: FlexAlign.Center})
-    const colW = inner - 2 * closeS - 2
-    const col = flexBox(head, "Current", "column", colW, headH, {gap: 0, justify: FlexJustify.Center, align: FlexAlign.Start})
-    text(col, "CurrentCaption", "Current mode", "Caption", d, {w: colW, h: capH, align: "left", color: TEXT_SOFT})
-    this.activeText = text(col, "ActiveLabel", activeLabel === "—" ? NO_MODE : activeLabel, "Headline2", d, {w: colW, h: nameH, align: "left"})
-    this.activeText.horizontalOverflow = HorizontalOverflow.Shrink
+    // controls only, at the right (no mode header: the tile of the mode that is on shows it)
+    const head = flexBox(p.content, "Header", "row", inner, closeS, {gap: 1, justify: FlexJustify.SpaceBetween, align: FlexAlign.Center})
+    flexBox(head, "Spacer", "row", inner - 2 * closeS - 2, closeS)
     // sound is optional (1 Dec): on = toggled; muting never stops the help from working
     this.soundOn = soundOn
     const snd = button(head, "SoundToggleButton", closeS, closeS, "", d, () => {
@@ -143,7 +135,8 @@ export class WbwModeMenuUI extends BaseScriptComponent {
     snd.btn.isOn = soundOn
     this.track(snd.btn)
     this.track(button(head, "ModeMenuCloseButton", closeS, closeS, "", d, () => this._onClose.invoke(), {icon: ICON_CLOSE, iconSize: 1.9}).btn)
-    // each mode button wears its own mode colour, so the colours become learnable
+    // each mode tile wears its own mode colour (with its name, never colour alone); the one that is on is
+    // selected (deeper fill, outline) and keeps its own icon, so every icon says what the button is for
     const entries: [string, string, string, Texture, Tone][] = [
       ["learn", "ModeLearnButton", "Learn", ICON_LEARN, TONE_LEARN],
       ["practice", "ModePracticeButton", "Practice", ICON_PRACTICE, TONE_PRACTICE],
@@ -151,8 +144,9 @@ export class WbwModeMenuUI extends BaseScriptComponent {
     ]
     this.buttons = {}
     for (const [mode, name, label, icon, tn] of entries) {
+      const on = mode === activeMode
       const b = button(p.content, name, inner, tileH, label, d, () => this.pick(mode), {icon: icon, toggle: true, iconSize: 2.4, tone: tn})
-      b.btn.isOn = mode === activeMode
+      b.btn.isOn = on
       this.buttons[mode] = b.btn
       if (mode === "practice") this.practice = b
       this.track(b.btn)
@@ -170,7 +164,6 @@ export class WbwModeMenuUI extends BaseScriptComponent {
     this.root = null
     this.buttons = {}
     this.practice = null
-    this.activeText = null
     this.hoverCount = 0
   }
 
@@ -183,8 +176,6 @@ export class WbwModeMenuUI extends BaseScriptComponent {
     }
     const on = mode === this.activeMode ? "none" : mode // the one that is on: off again, just looking around
     for (const m in this.buttons) setToggleLater(this.buttons[m], m === on, this)
-    // the header changes with the choice
-    if (this.activeText && !isNull(this.activeText)) this.activeText.text = MODE_NAMES[on] ?? NO_MODE
     this._onPick.invoke(on)
   }
 

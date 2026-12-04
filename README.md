@@ -68,7 +68,7 @@ doubles as a quick review.
 ### Point at anything, in any order
 - **Point** at anything you can see and its name appears beside it, silently: the word you are learning,
   large, and its meaning in your language under it. This works from the first moment, in any mode or
-  none, on about 240 things: food, furniture, plants, lamps, people, the street and the park. Only what
+  none, on about 240 things: food, furniture, plants, lamps, the barista, the street and the park (never the other guests). Only what
   you can really see answers: nothing outside answers through the café walls, and nothing inside from the
   street.
 - **Pinch** and a calm word card opens with the word and its meaning, and plays the pronunciation.
@@ -123,16 +123,16 @@ board of words **you saved**, on this visit and on earlier ones.
   meaning and Listen; with none, **Starter words** (coffee, table, chair, window…) and a note on how to
 practise your own. The demo's sample words never fill a
   board.
-- A correct match turns green, plays the word and records a review. A wrong pair says *Try again*,
+- A correct match dims quietly, plays the word and records a review. A wrong pair says *Try again*,
   quietly, and those words come back sooner. The end says *"4 words reviewed."*, never "learned".
 - Matched words stay in your collection and come back later: a simple schedule brings a word back after
   about 1, 3, 7 and 14 days (a starting guess, adjustable). Earlier words that are due, or were in a
   mistake, come first. Matching a word again on the same visit is recorded but does not count as a
   later review.
 - Close the board when your order arrives; reopen Practice and the same round is back, cards in the same
-  places. **New round** (the arrow at the top) starts another.
+  places. **More words** (the arrow at the top, or the button at the end of a round) starts another.
 
-![The matching board at the table](docs/readme/practice-matching.jpg)
+![The matching board at table 8: matched pairs dimmed with a soft checkmark, perec and pretzel still to match](docs/readme/practice-matching.jpg)
 
 ### Saved words
 One step at a time: first choose how to look at them (**By category**, **By date added**, **A to Z**),
@@ -249,20 +249,23 @@ The demo shows one ordinary visit: discover two words at the counter, get help u
 sit, and review new and earlier words while waiting.
 
 1. Run **`DEMO_Prepare`** from the LEAF panel. It is the earlier visit: in a separate `demo` profile it
-   saves the pretzel and the savoury scone through the real word card . Your own saved words are not touched.
+   saves the pretzel and the savoury scone through the real word card. Your own saved words are not touched.
 2. Run **`DEMO_Video`** right after it, alone, with the Preview large, the mouse off the Preview and the
    Preview mic off. LEAF restarts the Lens first, so this is a later visit and the two words are
    genuinely earlier saved words.
-3. The run (about 2.5 minutes): the tram stop outside, the pin and "Ordering?" at the door (✕), the palm
-   menu → Learn; point at the ham and the olives, hear and save
+3. The run (about 2 minutes): the tram stop outside, the pin and "Ordering?" at the door (✕), in to the
+   counter with no mode picked; point at the ham and the olives, hear and save
    them; How do I ask? on the olives, then on the latte (the phrase changes); the barista's greeting with
    the latte phrase under it; Repeat?; "here or takeaway?" with help after a pause; table 4's number read,
-   then table 8's, **Sit here**; the table reply; at table 8, Practice in Mixed review (the two new words
+   then table 8's, **Sit here**; the table reply; at table 8, the palm menu → Practice in Mixed review (the two new words
    and the two earlier ones); two pairs, the board closed when the order arrives and reopened with the
    same round; the last two pairs, "4 words reviewed."
 4. It hides the test tool's own overlay and prints `DEMO beat <name> at <seconds>` for each shot, so a
    voice-over can be timed to the log. To record again, run `DEMO_Prepare` again first (the run saves two
    words in the demo profile).
+
+The step-by-step sheet for recording day (preview settings, beat times, an intro and a close to read
+over it) is [`devpost/recording-sheet.md`](devpost/recording-sheet.md).
 
 A coffee-only visit (`DC3_CoffeeOnly`), takeaway (`DC4_RepeatAndChange`) and a restart (`DC8` then `DC9`)
 are checked separately.
@@ -283,6 +286,7 @@ bash agent/tests/run.sh
   solved, and the open items.
 - [`devpost/development-timeline/`](devpost/development-timeline/): dated screenshots of every stage
   ([`devpost/timeline/index.html`](devpost/timeline/index.html) shows them as a visual timeline).
+- [`devpost/recording-sheet.md`](devpost/recording-sheet.md): how to record the demo video, with beat times.
 - [`devpost/audio-recording-list.md`](devpost/audio-recording-list.md): every voice clip and its file name.
 - [`devpost/acceptance-checks.md`](devpost/acceptance-checks.md): the acceptance checks, what does
   each one and how far it has been verified (latest run: 4 Dec, Lens Studio 5.25.1, all pass).

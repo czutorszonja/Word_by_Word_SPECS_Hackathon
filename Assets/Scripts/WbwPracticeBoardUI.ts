@@ -1,29 +1,29 @@
 // WbwPracticeBoardUI.ts — the Practice matching board (passive view).
-// Owns: an upright board sized around its cards: header (Practice, progress "x / 4 pairs", New round, close),
+// Owns: an upright board sized around its cards: header (Practice, More words arrow, close; no pairs counter, 4 Dec),
 //       the review pool control under it ("Mixed review · Change" → Mixed review / This visit / Earlier saved,
 //       3 Dec), 2–4 Hungarian cards (left) + their English cards (right), words only (2 Dec, learner: with a
 //       picture "even a kid can match the symbol to the word"), selected = cyan state
-//       (never reveals the pair), matched = green + checkmark + inactive, calm "Try again" feedback,
+//       (never reveals the pair), matched = quietly dimmed (deeper fill, muted label, soft checkmark) + inactive,
+//       calm "Try again" feedback,
 //       completion ("4 words reviewed." — never "learned" or "mastered"), a one-word review state (the word,
 //       its meaning, Listen) and short empty states with one useful next action.
 //       Emits onCardPick({side,id}), onNewSet, onClose, onChangePool, onPickPool(pool), onListen, onAction.
 // Must NOT: pick words, shuffle, judge matches, record reviews, play audio or place itself
 //           (WbwPracticeController does).
-// Stable names: PracticeBoard, PracticeHu_<wordId>, PracticeEn_<wordId>, PracticeProgress, PracticeFeedback,
+// Stable names: PracticeBoard, PracticeHu_<wordId>, PracticeEn_<wordId>, PracticeFeedback,
 //               PracticeNewRoundButton (header), PracticeChangePoolButton, PracticePool_<mixed|visit|earlier>,
 //               PracticePoolNote, PracticeNewSetButton + PracticeDoneButton (completion), PracticeListenButton
 //               (one word), PracticeActionButton (empty states), PracticeCloseButton, Bravo, Need.
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {Button} from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
-import {button, flexBox, image, item, lineHeightCm, obj, panel, register, retire, setTextColor, setToggleLater, styleWhenReady, text, textWidthCm, AMBER, GREEN, TEXT_SOFT, useTone, headerRule, HEADER_RULE_H, TONE_PRACTICE} from "./WbwSharedUI"
+import {button, flexBox, image, item, lineHeightCm, obj, panel, register, retire, setInactiveColor, setTextColor, setToggleLater, shade, styleWhenReady, text, textWidthCm, AMBER, MUTED, TEXT_SOFT, useTone, headerRule, HEADER_RULE_H, TONE_PRACTICE} from "./WbwSharedUI"
 
 const ICON_CLOSE = requireAsset("../Icons/close.png") as Texture
 const ICON_CHECK = requireAsset("../Icons/check_circle.png") as Texture
 const ICON_REFRESH = requireAsset("../Icons/refresh.png") as Texture
 const ICON_LEARN = requireAsset("../Icons/school.png") as Texture
 const ICON_LISTEN = requireAsset("../Icons/volume_up.png") as Texture
-const FILL = requireAsset("../Illustrations/ui_fill.png") as Texture
 
 export interface PracticeLeft { id: string; hu: string }
 export interface PracticeRight { id: string; en: string }
@@ -36,6 +36,8 @@ const CTRL_H = 3.8
 /** The whole board is drawn at this scale: text, buttons and pointing areas shrink together. 2 Dec, learner: full
  *  size was "like having a screen in front of my face", then 0.7 could be "a bigger card". */
 const BOARD_SCALE = 0.85
+/** Fill of a matched card: a deeper shade of the Practice tone, so a done pair recedes (4 Dec: no green success fill). */
+const MATCHED_FILL = shade(TONE_PRACTICE.base, -0.35)
 
 @component
 export class WbwPracticeBoardUI extends BaseScriptComponent {
@@ -48,15 +50,14 @@ export class WbwPracticeBoardUI extends BaseScriptComponent {
   viewDistanceCm: number = 65
 
   @input
-  @hint("Colour of a matched pair")
+  @hint("Unused since 4 Dec (kept so the saved scene loads): a matched pair is dimmed in the Practice tone")
   @widget(new ColorWidget())
   matchedColor: vec4 = new vec4(0.32, 0.6, 0.4, 1)
   @ui.group_end
 
   private root: SceneObject | null = null
-  private progress: Text | null = null
   private feedback: Text | null = null
-  private cards: {[key: string]: {btn: Button; check: SceneObject; fill: SceneObject; matched: boolean}} = {}
+  private cards: {[key: string]: {btn: Button; check: SceneObject; fill: SceneObject; label: Text; matched: boolean}} = {}
   private _onCardPick = new Event<PracticePick>()
   private _onNewSet = new Event<void>()
   private _onClose = new Event<void>()
@@ -65,7 +66,7 @@ export class WbwPracticeBoardUI extends BaseScriptComponent {
   private _onListen = new Event<void>()
   private _onAction = new Event<void>()
   get onCardPick(): PublicApi<PracticePick> { return this._onCardPick.publicApi() }
-  /** New round (header) or New round on the completion state. */
+  /** The arrow in the header, or More words on the completion state. */
   get onNewSet(): PublicApi<void> { return this._onNewSet.publicApi() }
   get onClose(): PublicApi<void> { return this._onClose.publicApi() }
   /** "Mixed review · Change" was pressed. */
@@ -98,21 +99,21 @@ export class WbwPracticeBoardUI extends BaseScriptComponent {
 
   /** "board" | "complete" | "single" | "empty" | "" (hidden) */
   state: string = ""
-  /** Text of the progress line, e.g. "1 / 4 pairs". */
-  progressText: string = ""
   /** Text of the feedback line, e.g. "Try again". */
   feedbackText: string = ""
   /** Headline of the empty / one-word / completion state. */
   messageText: string = ""
 
-  showSet(left: PracticeLeft[], right: PracticeRight[], matched: number, total: number): void {
+  showSet(left: PracticeLeft[], right: PracticeRight[]): void {
     const d = this.viewDistanceCm
-    const cardH = 4.2, cardGap = 1.0, colGap = 1.6
+    // easy to pinch (4 Dec): the board is drawn at BOARD_SCALE (0.85), so these give cards of at least 11 x 4.1 cm
+    // with about 1.3 cm between them, like the app's other buttons (3.8 cm tall, at least 1.3 cm apart)
+    const cardH = 4.8, cardGap = 1.55, colGap = 1.8
     // columns are as wide as their longest word (cards are buttons: plain text, no outline)
     let huMax = 0, enMax = 0
     for (const l of left) huMax = Math.max(huMax, textWidthCm(l.hu.length, "Headline2", d, false))
     for (const r of right) enMax = Math.max(enMax, textWidthCm(r.en.length, "Subheadline", d, false))
-    const colL = Math.max(11, huMax + 4.6), colR = Math.max(11, enMax + 4.6) // room for the matched checkmark
+    const colL = Math.max(13, huMax + 7.4), colR = Math.max(13, enMax + 7.4) // the word centred, room for the matched checkmark on both sides
     const colH = left.length * cardH + (left.length - 1) * cardGap
     const p = this.frame(colL + colGap + colR, colH + 0.8 + lineHeightCm("Body", d), true)
     this.state = "board"
@@ -125,7 +126,6 @@ export class WbwPracticeBoardUI extends BaseScriptComponent {
     for (const r of right) this.makeCard(rc, "en", r.id, r.en, colR, cardH, d)
     this.feedback = text(p.content, "PracticeFeedback", "", "Body", d, {h: lineHeightCm("Body", d)})
     this.feedbackText = ""
-    this.setProgress(matched, total)
   }
 
   /** The round is done: "N words reviewed." (a review, not a claim that the words are learned). */
@@ -136,11 +136,11 @@ export class WbwPracticeBoardUI extends BaseScriptComponent {
     const p = this.frame(bodyW, 5 + 0.8 + lineHeightCm("Headline2", d) + 0.8 + 4.4, true)
     this.state = "complete"
     this.messageText = msg
-    this.setProgress(total, total)
-    image(p.content, "Done", ICON_CHECK, 5, 5, GREEN)
-    text(p.content, "Bravo", msg, "Headline2", d, {h: lineHeightCm("Headline2", d), color: GREEN})
+    // a plain note that the round is done, not a prize: soft check, normal text colour (4 Dec)
+    image(p.content, "Done", ICON_CHECK, 5, 5, TEXT_SOFT)
+    text(p.content, "Bravo", msg, "Headline2", d, {h: lineHeightCm("Headline2", d)})
     const row = flexBox(p.content, "Actions", "row", bodyW, 4.4, {gap: 1.3, justify: FlexJustify.Center, align: FlexAlign.Center})
-    button(row, "PracticeNewSetButton", 12, 4.2, "New round", d, () => this._onNewSet.invoke(), {icon: ICON_REFRESH, primary: true})
+    button(row, "PracticeNewSetButton", 12, 4.2, "More words", d, () => this._onNewSet.invoke(), {icon: ICON_REFRESH, primary: true})
     button(row, "PracticeDoneButton", 10, 4.2, "Close", d, () => this._onClose.invoke(), {icon: ICON_CLOSE})
   }
 
@@ -152,8 +152,6 @@ export class WbwPracticeBoardUI extends BaseScriptComponent {
     const p = this.frame(bodyW, huH + enH + 0.8 + 4.4 + 0.8 + noteH, true)
     this.state = "single"
     this.messageText = hu
-    this.progressText = "1 word"
-    if (this.progress) this.progress.text = this.progressText
     text(p.content, "Need", hu, "Headline1", d, {h: huH})
     text(p.content, "Meaning", en, "Subheadline", d, {h: enH, color: TEXT_SOFT})
     const row = flexBox(p.content, "Actions", "row", bodyW, 4.4, {gap: 1.3, justify: FlexJustify.Center, align: FlexAlign.Center})
@@ -169,8 +167,6 @@ export class WbwPracticeBoardUI extends BaseScriptComponent {
     const p = this.frame(bodyW, 4.4 + 0.8 + lineHeightCm("Headline2", d) + lineHeightCm("Body", d) + 0.8 + 4.4, true)
     this.state = "empty"
     this.messageText = headline
-    this.progressText = ""
-    if (this.progress) this.progress.text = ""
     image(p.content, "LearnIcon", ICON_LEARN, 4.4, 4.4)
     text(p.content, "Need", headline, "Headline2", d, {h: lineHeightCm("Headline2", d)})
     text(p.content, "Have", how, "Body", d, {h: lineHeightCm("Body", d), color: TEXT_SOFT})
@@ -182,25 +178,19 @@ export class WbwPracticeBoardUI extends BaseScriptComponent {
   hide(): void {
     retire(this.root, this)
     this.root = null
-    this.progress = null
     this.feedback = null
     this.cards = {}
     this.state = ""
-    this.progressText = ""
     this.feedbackText = ""
     this.messageText = ""
-  }
-
-  setProgress(matched: number, total: number): void {
-    this.progressText = `${matched} / ${total} pairs`
-    if (this.progress) this.progress.text = this.progressText
   }
 
   setFeedback(msg: string, good: boolean): void {
     this.feedbackText = msg
     if (this.feedback) {
       this.feedback.text = msg
-      setTextColor(this.feedback, good ? GREEN : AMBER)
+      // a match reads as plain information ("sajt = cheese"), not a green success flash; "Try again" stays amber
+      setTextColor(this.feedback, good ? TEXT_SOFT : AMBER)
     }
   }
 
@@ -215,27 +205,41 @@ export class WbwPracticeBoardUI extends BaseScriptComponent {
       if (!c) continue
       c.matched = true
       setToggleLater(c.btn, false, this)
+      this.dimLater(c.btn)
       c.fill.enabled = true
       c.check.enabled = true
+      setTextColor(c.label, MUTED)
     }
   }
 
+  /** A matched card recedes in its own shape: the button's inactive state in a deeper shade of the Practice tone
+   *  (outline kept), set after the toggle has been turned off so UIKit does not repaint over it. */
+  private dimLater(btn: Button): void {
+    const ev = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
+    ev.bind(() => {
+      if (!isNull(btn)) setInactiveColor(btn, MATCHED_FILL)
+    })
+    ev.reset(0.05)
+  }
+
   // ── private ────────────────────────────────────────────────────────────
-  /** Board sized around its body: header (title, progress, New round, close), the pool control, body. */
+  /** Board sized around its body: header (title, More words arrow, close), the pool control, body. */
   private frame(bodyW: number, bodyH: number, poolRow: boolean): {content: SceneObject} {
     this.hide()
     const d = this.viewDistanceCm
     const pad = 1.5, gap = 0.8, closeS = 3.8
     const headH = Math.max(closeS, lineHeightCm("Headline2", d))
     const titleW = textWidthCm("Practice".length, "Headline2", d)
-    const progW = textWidthCm("4 / 4 pairs".length + 1, "Body", d)
     // the pool control: "Mixed review · Change", or the three choices while choosing
     const changeLabel = `${this.poolLabel} · Change`
     const choiceWs = POOLS.map(([, l]) => textWidthCm(l.length, "Button", d, false) + 2.2)
     const poolW = !poolRow ? 0 : this.choosingPool ? choiceWs.reduce((a, b) => a + b, 0) + (POOLS.length - 1) * 1.0
       : textWidthCm(changeLabel.length, "Button", d, false) + 2.4
-    const noteH = poolRow && this.poolNote ? lineHeightCm("Caption", d) : 0
-    const inner = Math.max(bodyW, titleW + progW + 2 * closeS + 3, poolW)
+    const inner = Math.max(bodyW, titleW + 2 * closeS + 3, poolW)
+    // the note ("To practise your own: …") never sets the board's width (the cards would look lost on a wide
+    // board): it wraps onto a second line inside the board when one line is not enough
+    const noteLines = !(poolRow && this.poolNote) ? 0 : textWidthCm(this.poolNote.length, "Caption", d) + 1.0 > inner ? 2 : 1
+    const noteH = noteLines * lineHeightCm("Caption", d)
     const W = inner + 2 * pad
     const H = 2 * pad + headH + HEADER_RULE_H + gap + (poolRow ? CTRL_H + gap : 0) + (noteH > 0 ? noteH + gap : 0) + gap + bodyH
     useTone(TONE_PRACTICE)
@@ -243,8 +247,8 @@ export class WbwPracticeBoardUI extends BaseScriptComponent {
     this.root = p.root
     p.root.getTransform().setLocalScale(new vec3(BOARD_SCALE, BOARD_SCALE, BOARD_SCALE))
     const head = flexBox(p.content, "Header", "row", inner, headH, {gap: 1, justify: FlexJustify.SpaceBetween, align: FlexAlign.Center})
-    text(head, "Title", "Practice", "Headline2", d, {w: titleW + 0.5, h: headH, align: "left"})
-    this.progress = text(head, "PracticeProgress", "", "Body", d, {w: inner - titleW - 2 * closeS - 3.5, h: headH, color: TEXT_SOFT, align: "right"})
+    // the title takes the free width (title + 2 gaps of 1 + two buttons = inner), so the arrow and close stay together at the right
+    text(head, "Title", "Practice", "Headline2", d, {w: inner - 2 * closeS - 2, h: headH, align: "left"})
     button(head, "PracticeNewRoundButton", closeS, closeS, "", d, () => this._onNewSet.invoke(), {icon: ICON_REFRESH, iconSize: 2})
     button(head, "PracticeCloseButton", closeS, closeS, "", d, () => this._onClose.invoke(), {icon: ICON_CLOSE, iconSize: 2})
     headerRule(p.content, inner)
@@ -258,7 +262,7 @@ export class WbwPracticeBoardUI extends BaseScriptComponent {
       } else {
         button(row, "PracticeChangePoolButton", poolW, CTRL_H, changeLabel, d, () => this._onChangePool.invoke())
       }
-      if (noteH > 0) text(p.content, "PracticePoolNote", this.poolNote, "Caption", d, {h: noteH, color: TEXT_SOFT})
+      if (noteH > 0) text(p.content, "PracticePoolNote", this.poolNote, "Caption", d, {w: inner, h: noteH, color: TEXT_SOFT, wrap: true})
     }
     return {content: p.content}
   }
@@ -271,19 +275,22 @@ export class WbwPracticeBoardUI extends BaseScriptComponent {
     btn.setIsToggleable(true)
     // selection shows as the cyan "selected" state only; it never hints at the matching card
     styleWhenReady(btn)
-    // green "matched" fill sits behind the card content (created first = painted first)
+    // "matched" fill sits behind the card content (created first = painted first): a deeper shade of the
+    // Practice tone, so a matched pair quietly recedes instead of lighting up (4 Dec)
+    // "MatchedFill" only marks the matched state now (tests read it): the dimming itself is the button's own
+    // inactive look (dimLater), which keeps the card's rounded shape and outline
     const fill = obj(so, "MatchedFill", new vec3(0, 0, 0.05))
-    image(fill, "Fill", FILL, w - 0.5, h - 0.5, this.matchedColor, false)
     fill.enabled = false
     const face = flexBox(so, "Face", "row", w, h, {gap: 0.8, justify: FlexJustify.Center, align: FlexAlign.Center})
-    // content sits a little left so the matched checkmark at the right edge never covers the label
-    face.getTransform().setLocalPosition(new vec3(-1.3, 0, 0.08))
-    text(face, "Label", label, side === "hu" ? "Headline2" : "Subheadline", d, {w: w - 4.6, h: 3.4, onPanel: false})
+    // the word sits in the middle of the card; the checkmark's room is kept on both sides so it never covers the word
+    face.getTransform().setLocalPosition(new vec3(0, 0, 0.08))
+    const labelText = text(face, "Label", label, side === "hu" ? "Headline2" : "Subheadline", d, {w: w - 7.2, h: 3.4, onPanel: false})
+    // a small soft checkmark: the cue that does not depend on colour
     const check = obj(so, "Check", new vec3(w / 2 - 1.8, 0, 0.2))
-    image(check, "CheckIcon", ICON_CHECK, 2.4, 2.4, new vec4(1, 1, 1, 1), false)
+    image(check, "CheckIcon", ICON_CHECK, 2, 2, MUTED, false)
     check.enabled = false
     register(parent, item(so, w, h))
-    const entry = {btn: btn, check: check, fill: fill, matched: false}
+    const entry = {btn: btn, check: check, fill: fill, label: labelText, matched: false}
     btn.onTriggerUp.add(() => {
       if (entry.matched) {
         setToggleLater(btn, false, this)

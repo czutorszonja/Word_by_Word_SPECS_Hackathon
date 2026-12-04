@@ -12,7 +12,7 @@ records what was built, what went wrong, how it was solved, and what is still op
 Word by Word is a Snap Specs Lens (Lens Studio 5.23, TypeScript, SIK + UI Kit, LEAF tests) for learning Hungarian
 words where you use them. In the demo you stand in a Budapest bakery-café, point at things to see the Hungarian
 and English word, tap to hear it, save it, reuse it in a sentence while ordering from the barista, choose a table
-by its number, practise saved words in a matching game, and browse saved words by category, A–Z or date. On real
+by its number, review saved words by matching them with their meanings, and browse saved words by category, A–Z or date. On real
 glasses the café and the people would be real life; the 3D café exists only for the preview demo. The product
 is the learning layer.
 
@@ -695,3 +695,28 @@ under on a separate panel something like do you need help ordering?"): done.**
   Practice counter and match sounds).
 - *Tests:* DC1–DC13 and DEMO_Prepare + DEMO_Video (129.4 s) pass (see `acceptance-checks.md`).
 - *Picture:* `development-timeline/2026-12-04_0748_31_arrival_pin-chip-and-ordering-nudge.png`, timeline page stage 16.
+
+**Stage 32, 4 Dec (learner: "do the game-like cuts next … I want to record the demo tomorrow, so pls make sure it is
+well done"): done.**
+- *Game-like touches cut.* The menu's "Current mode" line and its "on" mark are gone; the modes keep their own colours
+  (the learner: "i think we can keep them in separate colours"). Icons: Learn a signpost, Practice a refresh arrow, Use it
+  live speech bubbles (it was a café cup, "not always accurate"). Practice: no "x / 4 pairs" counter, no success
+  jingles (the word itself is still said), "New round" became "More words", and a matched pair dims quietly in its own
+  shape and can no longer be pressed, instead of turning green. No pop when the palm comes up; Save clicks like any
+  other button; the "how to begin" hint in Use it live is gone. The line under the café's name reads *Pékség · Kávé*
+  (bakery · coffee), like a real sign, instead of the app's name.
+- *The other guests are silent.* Pointing at a person no longer names them. Taking them out of the pointable things
+  made the pointer name the chair behind them and labels draw over them (found in review), so they stay in the
+  pointer's way but say nothing (`SILENT_WORDS` in `WbwPlaceWords`).
+- *The Practice board.* Its note ran off the panel (the learner's screenshot). Widening it made "the board too big,
+  and the buttons on it too small", so: the board back at 85 %, bigger cards (4.8 cm tall, 1.55 cm apart), the note
+  wraps to two lines, labels centred, the board centred where the learner looks. Checked in the preview.
+- *Text that could leave its panel (learner: "check for the same kind of issue in all the panels").* An audit of every
+  panel in all five languages found three: saved-word tiles (more room for the word; one full-width column only when
+  a word would not fit half the width; checked in French, where "le gâteau aux carottes" fits at full size), the pin
+  chip (shrinks a little rather than run out), and the reply card with its gap (now measured at the size it is drawn).
+- *Tests:* DC1–DC13 and DEMO_Prepare + DEMO_Video (124.5 s) pass. DC5 now checks that a matched card cannot be pressed
+  (it used to tap it and expect nothing to happen). Every demo beat was looked at in the preview. The unit tests were
+  not re-run: no TypeScript compiler on this laptop, and the store and review code did not change.
+- *Recording:* `recording-sheet.md`: preview settings, how to start the run without the LEAF panel, beat times, and an
+  intro and a close to read over it.

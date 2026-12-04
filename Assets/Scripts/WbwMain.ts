@@ -210,7 +210,7 @@ export class WbwMain extends BaseScriptComponent {
       else this.closeOpenThings()
     })
     if (this.palm) {
-      this.palm.onMenu.add(() => this.openMenu())
+      this.palm.onMenu.add(() => { this.audio.playSfx("UiClick"); this.openMenu() })
       this.palm.onLookUp.add(() => this.openMenu())
       this.palm.onLanguage.add(() => this.openLanguages())
       this.palm.onSound.add(() => this.setSound(this.audio.muted))
@@ -511,7 +511,6 @@ export class WbwMain extends BaseScriptComponent {
     }
     if (!this.palm.isUp) {
       this.closeOpenThings()
-      this.audio.playSfx("ToastPop")
       this.palm.carry(r.beside)
       this.palm.raise(false, this.pairLabel, !this.audio.muted)
       this.raisedByHand = true
@@ -544,7 +543,6 @@ export class WbwMain extends BaseScriptComponent {
       return
     }
     this.closeOpenThings() // one thing open at a time
-    this.audio.playSfx("ToastPop")
     this.palm.raise(true, this.pairLabel, !this.audio.muted)
   }
 
@@ -566,7 +564,6 @@ export class WbwMain extends BaseScriptComponent {
 
   /** The full menu, where the learner looks (looking up from the palm, or Menu in it). Works in every phase and mode. */
   openMenu(): void {
-    this.audio.playSfx("ToastPop")
     this.closeOpenThings()
     this.modeMenu.setPracticeWaits(this.practiceWaits)
     this.modeMenu.show(this.session.mode, MODE_LABEL[this.session.mode], !this.audio.muted, this.pairLabel)
@@ -715,7 +712,7 @@ export class WbwMain extends BaseScriptComponent {
   private applyMode(m: Mode, restart: boolean = false): void {
     this.modeSwitches++
     if (restart) {
-      // Practice resumes a paused round (New round on the board starts another one)
+      // Practice resumes a paused round (More words on the board starts another one)
       if (m === "practice") this.practice.setActive(false)
       if (m === "learn") this.learn.setActive(false)
       // 3 Dec: re-selecting Use it live never restarts a conversation in progress; only a finished (or not

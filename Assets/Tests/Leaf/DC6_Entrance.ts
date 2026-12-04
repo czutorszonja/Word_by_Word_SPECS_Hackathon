@@ -61,6 +61,7 @@ export class DC6_Entrance extends Scenario {
       await waitFor(() => !t.toast.isVisible, "the chip goes by itself", 9000)
       expect(m.suggestionVisible, "the card stays a little longer").toBe(true)
       expect(textOf("FacadeName"), "the sign over the door names the café").toBe(CAFE_NAME.toUpperCase())
+      expect(textOf("FacadeSub"), "the sign carries the café's own subtitle, not the app's name").toBe("Pékség · Kávé")
       await t.tap("MenuButton")
       await waitFor(() => m.palmOpen && !m.suggestionVisible, "the offer waits while the hand is up", 3000)
       await t.tap("PalmHomeButton")

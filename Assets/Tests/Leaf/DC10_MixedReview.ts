@@ -71,7 +71,7 @@ export class DC10_MixedReview extends Scenario {
       await t.switchModeViaMenu("ModePracticeButton", "practice")
       await waitFor(() => b.state === "board" && p.pairsMatched === 1, "the same round is back", 5000)
       expect(p.leftIds.join(",") + "|" + p.rightIds.join(","), "cards in the same places").toBe(left + "|" + right)
-      expect(b.progressText, "progress kept").toBe("1 / 4 pairs")
+      expect(p.matchedIds.join(","), "the matched pair kept").toBe(first)
 
       // finish: "4 words reviewed.", the words stay saved
       for (const id of p.leftIds.slice()) if (p.matchedIds.indexOf(id) < 0) await t.matchPair(id)

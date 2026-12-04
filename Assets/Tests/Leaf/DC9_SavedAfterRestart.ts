@@ -70,7 +70,7 @@ export class DC9_SavedAfterRestart extends Scenario {
       await t.switchModeViaMenu("ModePracticeButton", "practice")
       await waitFor(() => b.state === "board" && p.pairsMatched === 1 && p.pairsTotal === 2, "the same round, one pair still matched", 5000)
       expect(p.leftIds.join(",") + "|" + p.rightIds.join(","), "cards in the same places").toBe(left + "|" + right)
-      expect(b.progressText, "progress kept").toBe("1 / 2 pairs")
+      expect(p.matchedIds.join(","), "the matched pair kept").toBe(id)
       log("DC9 done")
     } finally {
       t.main.getSession().clearSaved()

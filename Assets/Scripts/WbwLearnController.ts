@@ -27,6 +27,7 @@ import {WbwHudUI} from "./WbwHudUI"
 import {Learnable} from "./WbwCafeBuilder"
 import {WbwSession} from "./WbwSession"
 import {WORDS, earlierWordById, getWordLanguage, learnableWord, wordIdOf} from "./WbwVocab"
+import {SILENT_WORDS} from "./WbwPlaceWords"
 import {box, group, tint} from "./WbwGeo"
 import {angleToDeg, camLook, camPos, flat, horizDist, placeFacingUser} from "./WbwSpatial"
 
@@ -250,6 +251,8 @@ export class WbwLearnController extends BaseScriptComponent {
   }
 
   private quiet(key: string): boolean {
+    // the café's guests stop the pointer but never answer (no label, no card): nobody is labelled (4 Dec)
+    if (SILENT_WORDS.indexOf(wordIdOf(key)) >= 0) return true
     return !!this.quietSource && this.quietSource(key, wordIdOf(key))
   }
 
@@ -411,7 +414,7 @@ export class WbwLearnController extends BaseScriptComponent {
     const id = this.activeCardWordId
     if (!id) return
     this.session.save(id)
-    this.audio.playSfx("SaveConfirm")
+    this.audio.playSfx("UiClick")
     this.wordCard.setSaved()
   }
 

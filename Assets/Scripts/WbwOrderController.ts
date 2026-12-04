@@ -40,7 +40,7 @@ import {WbwAudioController} from "./WbwAudioController"
 import {WbwVoiceActivity} from "./WbwVoiceActivity"
 import {WbwSession} from "./WbwSession"
 import {WbwLearnController} from "./WbwLearnController"
-import {ServerLine, getWordLanguage, numberWord, tableByNum, wordIdOf} from "./WbwVocab"
+import {ServerLine, numberWord, tableByNum, wordIdOf} from "./WbwVocab"
 import {WbwSightLines} from "./WbwSightLines"
 import {AskPhrase, askPhrase, canAsk, canAskWithout, herePhrase, itemKind, repeatPhrase, requestBlank, tableBlank, tablePhrase, takeawayPhrase, Utterance, withoutPhrase} from "./WbwAskModel"
 import {WbwDemoBarista} from "./WbwDemoBarista"
@@ -52,9 +52,6 @@ import {camLook, camLookFlat, camPos, flat, horizDist, placeFacingUser} from "./
 const SUGGEST = "You could say"
 const TO_ASK = "To ask for it, say"
 const TO_REPEAT = "To ask them to repeat, say"
-/** How to begin, when Use it live opens (gone as soon as anything is said or shown). */
-const HOW_TO_BEGIN = "Look at the person at the counter to start, or point at something you want."
-const HOW_IN_HUNGARIAN = "People here speak Hungarian: look at the person at the counter, or point at something."
 /** Away from the person this long (s): the strip folds away; this long: the conversation is over. */
 const FOLD_SEC = 6, FORGET_SEC = 90
 /** After the goodbye: away this long (s) and he greets again next time. */
@@ -67,7 +64,7 @@ export class WbwOrderController extends BaseScriptComponent {
   @ui.group_start("References")
   @input @hint("The person's subtitle") caption!: WbwServerCaptionUI
   @input @hint("The one phrase card") phrases!: WbwPhraseChoicesUI
-  @input @hint("Hint line: how to begin, when Use it live opens") hint!: WbwHintUI
+  @input @hint("Hint line (nothing shows it since 4 Dec; kept for the scene wiring)") hint!: WbwHintUI
   @input @hint("The scripted demo person behind the counter") server!: WbwServerCharacter
   @input @hint("Seating root: children Table_<n>, each with a TableCard_<n> child") seating!: SceneObject
   @input @allowUndefined @hint("Unused since 1 Dec (kept for the scene wiring)") phraseTray: SceneObject | undefined
@@ -329,9 +326,6 @@ export class WbwOrderController extends BaseScriptComponent {
       else if (this.nearHim) this.resumeConversation()
       else this.folded = true // not at the counter: it comes back when they go to him
       if (e.wordId) this.askFor(e.wordId)
-      else if (this.waitingFor === "ready") {
-        this.hint.showHint(getWordLanguage() === "hu" ? HOW_TO_BEGIN : HOW_IN_HUNGARIAN, 7)
-      }
     } else {
       if (!this.folded) this.pause()
       else {

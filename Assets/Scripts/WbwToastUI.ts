@@ -39,7 +39,7 @@ export class WbwToastUI extends BaseScriptComponent {
     this.hideNow()
     this.lastMessage = message
     const d = this.viewDistanceCm
-    const tw = textWidthCm(message.length, "Subheadline", d) * 0.8 + 0.4 // the estimate runs wide for short mixed-case lines; keeps the pin next to the words
+    const tw = textWidthCm(message.length, "Subheadline", d) * 0.92 + 0.4 // the estimate runs a little wide for mixed-case lines; keeps the pin next to the words
     const th = lineHeightCm("Subheadline", d)
     const pinS = Math.min(3, th)
     const W = tw + pinS + 1 + 2.4, H = th + 1.6
@@ -48,7 +48,8 @@ export class WbwToastUI extends BaseScriptComponent {
     this.root = p.root
     const row = flexBox(p.content, "Row", "row", W - 2.4, th, {gap: 1, justify: FlexJustify.Center, align: FlexAlign.Center})
     image(row, "Pin", ICON_PIN, pinS, pinS, this.iconColor)
-    text(row, "Message", message, "Subheadline", d, {w: tw, h: th})
+    const msg = text(row, "Message", message, "Subheadline", d, {w: tw, h: th})
+    msg.horizontalOverflow = HorizontalOverflow.Shrink // a long line shrinks a little rather than leaving the panel
     this.sceneObject.getTransform().setLocalScale(vec3.one())
     this.hideAt = getTime() + seconds
     this.fadeT = -1

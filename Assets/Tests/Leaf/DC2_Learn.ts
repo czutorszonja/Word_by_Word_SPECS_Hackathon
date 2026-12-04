@@ -134,7 +134,7 @@ export class DC2_Learn extends Scenario {
       expect(findEnabled("WordCard")!.getTransform().getWorldPosition().distance(cardPos0) < 0.5, "the card does not move").toBe(true)
 
       // ── Save: "Saved ✓", the card stays, nothing is ordered ──
-      const saved0 = m.savedCount
+      const saved0 = m.savedCount, sfx0 = audio.sfxPlayCount
       await t.tap("WordCardSaveButton")
       await waitFor(() => m.savedCount === saved0 + 1, "Save adds to collection")
       expect(m.savedWords.indexOf("olivabogyo") >= 0, "olives in savedWords").toBe(true)
@@ -143,7 +143,8 @@ export class DC2_Learn extends Scenario {
       expect(t.order.orderStep, "saving never orders").toBe(0)
       expect(t.order.answers.length, "saving never answers").toBe(0)
       await waitFor(() => textOf("SavedBadge") === `Saved: ${saved0 + 1}`, "HUD SavedBadge updated")
-      expect(audio.lastSfxKey, "save confirmation sound").toBe("SaveConfirm")
+      expect(audio.lastSfxKey, "Save gives only the press click, no confirmation sound").toBe("UiClick")
+      expect(audio.sfxPlayCount, "Save plays one sound (the click)").toBe(sfx0 + 1)
       await t.tap("WordCardCloseButton")
       await waitFor(() => !card.isVisible, "card closed after saving")
 

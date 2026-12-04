@@ -10,7 +10,8 @@
 //       street and park samples never fill a board. A correct match records a review (the word stays in the
 //       collection and comes back later); a wrong pair records a mistake for both words (they come back
 //       sooner); no punishing sound. A paused round keeps its words, positions and matched pairs; a pool
-//       change applies to the next round once a pair of this one is matched; New round starts another.
+//       change applies to the next round once a pair of this one is matched; More words starts another.
+//       4 Dec (less like a game): no pairs counter and no jingles; a match is confirmed by the word's own voice.
 //       3 Dec (learner: "if I want to go in and sit down and practice, then that's what I should be able to do"):
 //       with nothing saved yet a round of café starter words opens (never saved, nothing recorded); walking off with
 //       a board open brings it along once the learner stands still again.
@@ -217,9 +218,8 @@ export class WbwPracticeController extends BaseScriptComponent {
       }
       const left: PracticeLeft[] = this.leftIds.map((id) => ({id: id, hu: learnableWord(id)!.hu}))
       const right: PracticeRight[] = this.rightIds.map((id) => ({id: id, en: learnableWord(id)!.en}))
-      this.board.showSet(left, right, this.pairsMatched, this.pairsTotal)
+      this.board.showSet(left, right)
       for (const id of this.matchedIds) this.board.markMatched(id)
-      this.board.setProgress(this.pairsMatched, this.pairsTotal)
       if (this.selected) {
         const [side, id] = this.selected.split(":")
         this.board.setSelected(side, id, true)
@@ -298,11 +298,10 @@ export class WbwPracticeController extends BaseScriptComponent {
       this.matchedIds.push(id)
       this.pairsMatched++
       this.board.markMatched(id)
-      this.board.setProgress(this.pairsMatched, this.pairsTotal)
       const w = learnableWord(id)!
       this.board.setFeedback(`${w.hu} = ${w.en}`, true)
       this.session.recordMatch(id, this.mistakeIds.indexOf(id) >= 0)
-      this.audio.playSfx("MatchCorrect")
+      // the word's own voice is the confirmation: no success jingle (4 Dec)
       this.audio.playVoice(w.audio)
       if (this.pairsMatched >= this.pairsTotal) {
         // after the word has been heard; never waits on the clip itself (sound off or a missing clip)
@@ -325,7 +324,6 @@ export class WbwPracticeController extends BaseScriptComponent {
 
   private completeSet(): void {
     this.complete = true
-    this.audio.playSfx("PracticeComplete")
     this.board.showComplete(this.pairsTotal)
   }
 
@@ -385,7 +383,7 @@ export class WbwPracticeController extends BaseScriptComponent {
     } else {
       // a little above the gaze, clear of the low HUD; follows the gaze down to 45° (27 Nov: opened while
       // looking down at the counter, a 30° limit put the board above the gaze with its title at the top edge)
-      placeFacingUser(this.board.getSceneObject(), inView(this.boardDistanceCm, 3, 0, 45))
+      placeFacingUser(this.board.getSceneObject(), inView(this.boardDistanceCm, 0, 0, 45)) // centred on the gaze: the whole board fits the view
       this.placedAt = "front"
       this.boardTable = 0
     }

@@ -21,7 +21,7 @@ const ICON_SAID = requireAsset("../Icons/check_circle.png") as Texture
 /** Distance (cm): nearer than every panel (menu 55, board 65, cards 68–80), so nothing covers the cards. */
 const DIST = 50
 /** Card size and where its middle sits in the view at DIST (cm; the view is 14.45 × 16.5 cm to each edge there). */
-const CARD_W = 5.0, CARD_H = 2.6, X = -11.35, MENU_Y = -14.6, SAID_Y = -11.6
+const CARD_W = 5.0, CARD_H = 2.6, X = -11.35, MENU_Y = -14.6, SAID_Y = -11.1 // 5 Dec: 0.9 cm apart (was 0.4)
 const ICON = 1.1
 const REST = 0.85
 

@@ -48,7 +48,7 @@ const TARGET_SEC = 178
 const DEMO_NEW = ["sonka", "olivabogyo"]
 /** Seconds held still at the start (the opening line) and at the end (the closing line). */
 const OPENING_SEC = 4.0
-const CLOSING_SEC = 12.0
+const CLOSING_SEC = 13.5
 /** Things near table 8 that answer in French at the end, in order of preference. */
 const FRENCH_FIRST = ["csesze", "asztal", "noveny"]
 
@@ -148,6 +148,11 @@ export class DEMO_Video extends Scenario {
         await tour.tap("WordCardSaveButton")
         await waitFor(() => t.card.savedShown, `${id} saved`)
         await this.shot(id === DEMO_NEW[0] ? "05-ham-saved" : "06-olives-saved")
+        if (id === DEMO_NEW[0]) {
+          // room for one voice-over sentence between the two words (5 Dec, after the new voices made this gap 6 s)
+          this.quiet("after the first saved word", 1.2)
+          await sleep(1200)
+        }
         await sleep(700)
         await tour.unpoint()
         if (id !== "olivabogyo") {
@@ -184,8 +189,8 @@ export class DEMO_Video extends Scenario {
       await waitFor(() => o.lastServerLineId === "mit_ker", "the barista notices and greets", 6000)
       o.serverNotices = false
       await waitFor(() => !!o.phrase && o.phrase.id === "ask_tejeskave" && o.waitingFor === "user", "the latte phrase under his greeting", 8000)
-      this.quiet("his words and their meaning, read", 2.4)
-      await sleep(2400) // his line, its meaning under it, and my answer under that
+      this.quiet("his words and their meaning, read", 3.4)
+      await sleep(3400) // his line, its meaning under it, and my answer under that
       await this.shot("09-he-greets-you")
       await hearPhrase("ask_tejeskave")
       await t.sayIt()
@@ -259,8 +264,8 @@ export class DEMO_Video extends Scenario {
       log(`demo: round ${p.leftIds.join(",")} — this visit ${p.visitIdsInRound.join(",")}, earlier ${p.earlierIdsInRound.join(",")}`)
       if (p.visitIdsInRound.length !== 2 || p.earlierIdsInRound.length !== 2) log("demo: WARNING the round is not two new + two earlier")
       await this.shot("15-practice-starts")
-      this.quiet("Mixed review on the board", 2.0)
-      await sleep(2000) // "Mixed review": two words from today, two from an earlier visit
+      this.quiet("Mixed review on the board", 3.0)
+      await sleep(3000) // "Mixed review": two words from today, two from an earlier visit
       const order = p.visitIdsInRound.slice(0, 2) // the words just learned
       const matchOne = async (id: string) => {
         const n = p.pairsMatched

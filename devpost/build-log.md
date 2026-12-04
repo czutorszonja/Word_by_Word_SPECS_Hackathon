@@ -756,3 +756,38 @@ write the script"): done.**
 - *Tests:* DC1–DC13, DEMO_Prepare + DEMO_Video (161.6 s) and SHOTS_Story pass (see `acceptance-checks.md`).
 - *Open:* the learner is recording more natural voices; when they are on GitHub, pull them, run DEMO_Prepare and
   DEMO_Video again and re-time the voice-over and the recording sheet.
+
+**Stage 34, 5 Dec (learner: "the voice to GitHub now … if you see the changes, just pull … triple check how it
+feels now. Does it still have the game elements that I pointed out before? … the person I'm interacting with is
+repeating itself. Like this is not realistic … read through the entire conversation history … point out anything
+that you think I would be unhappy with").**
+- *The new voices.* The learner pushed Hungarian clips made with Telnyx voice clones (Szonja for the learner, Levente
+  for the barista). Pulled; Lens Studio reloaded all 189 changed files by itself (same names, no code change), and
+  the run's `AUDIO` lengths matched the new files. The clips are longer, so the demo's gap after the first saved word
+  was widened (1.2 s) and the voice-over and recording sheet re-timed. README credits updated.
+- *The audit.* Every user message in every session was mined and checked against the code and the live preview by
+  parallel agents, with skeptics trying to refute each finding. What the learner would have been unhappy with, and
+  the fixes:
+  - The barista repeated himself: coming back after looking away made him say his line again; 4 s after the goodbye
+    he greeted "Jó napot! Mit kér?" again; after a change of order he re-asked "here or takeaway?" even when it was
+    answered. Now his last line is only shown again (a reply he had not started yet is said, once), he stays quiet
+    after the goodbye until the learner asks for something new, and a change goes on with the open question.
+  - Sounds nobody asked for: a pop on arriving (removed), and a glance at a table said its number (now only a tap
+    does). A tap that should speak but didn't: a Hungarian practice card now says its word.
+  - Things that looked like game controls or replay buttons: the speaker icon beside his subtitle (removed); the
+    arrival's café-cup icon became speech bubbles.
+  - Text and pictures: "Actually, i'd like …" (capital I kept); the croissant phrase card had no picture; a card
+    without a picture kept empty space; 10 pictures did not read as their word (sandwich drawn as a burger, coffee
+    machine like a toaster, small/large as grey blocks, pickles = fresh cucumber, counter, pharmacy as a symbol tile,
+    zebra crossing, pavement, café = shop): redrawn in the same style (`agent/staging/draw_illustrations_4.py`).
+  - Sizes: palm buttons 3.3 cm (were 2.9) and 0.7 cm apart, arrival buttons 3.8 cm, the phrase ✕ 3.4 cm, menu gaps
+    1.1 cm, the two corner DEMO cards 0.9 cm apart; the pager's Previous got its arrow, and page buttons that can't
+    be used fade.
+  - Leftovers of Repeat: the unused clip and five unused jingles left the audio table; the design brief no longer
+    describes "Elnézést, megismételné?".
+  - The demo's camera whipped round (a 180° turn in 1.4 s): head turns are now never faster than about 60°/s.
+- *Tests:* DC1, DC3, DC4, DC5, DC6, DC10, DC11, DC12, DC13 and DEMO_Prepare + DEMO_Video (159.9 s) pass (see
+  `acceptance-checks.md`). The voice-over and recording sheet follow the 159.9 s run.
+- *Left for the learner:* the voice-over is not yet in their own words (a cloud session is rewriting it); the README
+  has no demo-video link or copyright line yet; `n_10.wav` still seems to be the old voice; "Try again" in amber and
+  the demo samples' invented "yesterday" dates were kept on purpose and are open to change.

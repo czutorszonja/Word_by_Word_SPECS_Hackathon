@@ -202,6 +202,36 @@ white symbols). All scenarios, in Lens Studio 5.25.1 (started by `LeafIndex`'s "
   saved words newest first and by category with the new pictures, and French at the end.
 - Not re-run: the unit tests (no change to the store or review code).
 
+## 5 Dec: the new voices, and an audit against all of the learner's feedback
+
+The Hungarian clips were replaced with the Telnyx voice clones (Lens Studio reloaded all of them by itself). An
+audit compared every piece of the learner's feedback across all sessions with the app. Fixed: the barista never says
+a line twice (coming back after looking away shows his last line, without replaying it; no second "Jó napot!" a few
+seconds after the goodbye; no re-asking "here or takeaway?" once it was answered); no pop sound on arriving; a
+glance at a table shows its number silently, a tap says it; a Hungarian practice card says its word when tapped;
+no speaker icon on the subtitle (it looked like a replay button); speech bubbles on "Help me order"; the croissant
+phrase card has its picture, and a card without one keeps no empty space; "Actually, I'd like…" keeps its capital
+I; bigger palm buttons (3.3 cm, 0.7 cm apart), taller arrival buttons (3.8 cm), a bigger ✕ on the phrase card
+(3.4 cm), wider menu gaps (1.1 cm at 55 cm), the corner DEMO cards 0.9 cm apart; the saved-words pager's Previous
+has its arrow and both page buttons fade when they can't be used; unused clips (the Repeat line, the jingles)
+dropped from the audio table; 10 unclear pictures redrawn (sandwich, coffee machine, small, large, pickles,
+counter, pharmacy, zebra crossing, pavement, café). The demo's head turns are never faster than about 60°/s.
+
+| Scenario | Result | Time |
+|---|---|---|
+| DC1_ModeMenu | pass | 42.5 s |
+| DC3_CoffeeOnly | pass | 29.2 s |
+| DC4_RepeatAndChange | pass | 41.4 s |
+| DC5_Practice | pass | 29.2 s |
+| DC6_Entrance | pass | 18.6 s |
+| DC10_MixedReview | pass | 25.3 s |
+| DC11_SmallCollections | pass | 31.5 s |
+| DC12_AnyOrder | pass | 122.6 s |
+| DC13_PalmMenu | pass | 31.1 s |
+| DEMO_Prepare, then DEMO_Video | pass | 7.8 s, 159.9 s |
+
+- Not re-run: DC2 and DC7–DC9 (none of their code changed).
+
 ## Layout problems the preview showed, and the fixes (2 Dec)
 
 - The conversation strip (his subtitle with Repeat?, the phrase with its action, the listening line) ran off the

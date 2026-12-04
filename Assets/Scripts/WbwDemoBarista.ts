@@ -8,8 +8,8 @@
 //       counts as him understanding anything.
 // Script: "Jó napot! Mit kér?" → a request (any food or drink; a sandwich → "Mit kér bele?" → a filling)
 //         → "Itt fogyasztja vagy elvitelre?" → here → "Hányas asztalnál ül?" → a table → "Jó étvágyat!"
-//         (takeaway → "Jó étvágyat!"). At any point "Elnézést, megismételné?" makes him say his last line
-//         again, and asking for something else changes the order (he asks "here or takeaway?" again).
+//         (takeaway → "Jó étvágyat!"). Asking for something else changes the order; he then goes on with
+//         the question still open (5 Dec: he never re-asks "here or takeaway?" once it was answered).
 //         3 Dec: "… nélkül, kérem." answers "Mit kér bele?" (order gets "-<id>"); said later it only notes it.
 // Must NOT: touch the scene, play audio, or decide what the learner should say.
 import {itemKind, Utterance} from "./WbwAskModel"
@@ -51,8 +51,7 @@ export class WbwDemoBarista {
       const kind = itemKind(u.itemId)
       if (this.state === "askFilling" && kind === "filling") {
         this.order.push(u.itemId)
-        this.state = "askHere"
-        return this.say("itt_vagy_elvitel")
+        return this.nextQuestion()
       }
       if (kind === "sandwich") {
         this.replaceOrAdd(u)
@@ -61,8 +60,7 @@ export class WbwDemoBarista {
       }
       if (kind === "food" || kind === "drink" || kind === "filling") {
         this.replaceOrAdd(u)
-        this.state = "askHere"
-        return this.say("itt_vagy_elvitel")
+        return this.nextQuestion()
       }
       return null
     }
@@ -70,10 +68,7 @@ export class WbwDemoBarista {
       // "Uborka nélkül, kérem." answers "Mit kér bele?"; later it only changes the sandwich
       const tag = "-" + u.itemId
       if (this.order.indexOf(tag) < 0) this.order.push(tag)
-      if (this.state === "askFilling") {
-        this.state = "askHere"
-        return this.say("itt_vagy_elvitel")
-      }
+      if (this.state === "askFilling") return this.nextQuestion()
       return null
     }
     if (u.kind === "here" && this.state === "askHere") {
@@ -97,6 +92,16 @@ export class WbwDemoBarista {
   /** The kinds of reply that fit his last question (the assistance may use it to suggest one). */
   get question(): string {
     return this.state
+  }
+
+  /** After the order: "here or takeaway?", unless that was already answered ("here" → the table question). */
+  private nextQuestion(): ServerLine {
+    if (this.where === "here") {
+      this.state = "askTable"
+      return this.say("hanyas_asztal")
+    }
+    this.state = "askHere"
+    return this.say("itt_vagy_elvitel")
   }
 
   private replaceOrAdd(u: {itemId: string; change: boolean}): void {

@@ -339,7 +339,7 @@ export class WbwMain extends BaseScriptComponent {
     this.arrivalPhase = "walkIn"
   }
 
-  /** Every frame. Plays no voice; the only sounds of the arrival are ToastPop and the pick's UiClick. */
+  /** Every frame. Plays no voice; the only sound of the arrival is the pick's UiClick. */
   private tickArrival(): void {
     if (this.toast.isVisible) {
       this.toastFollowing = lazyFollowStep(this.toast.getSceneObject(), TOAST_DIST, this.toastUp, getDeltaTime(), this.toastFollowing)
@@ -352,7 +352,7 @@ export class WbwMain extends BaseScriptComponent {
       this.toastTrigger = trigger
       print(`WbwMain: arrival → café detected (${trigger}, walked ${Math.round(this.walkedSinceStartCm)} cm)`)
       // the place is told by the pin chip; the one offer (help ordering) is a separate card under it
-      this.audio.playSfx("ToastPop")
+      // 5 Dec: no pop sound: arriving somewhere is quiet, as in real life
       this.showToast(`${CAFE_NAME} · café`, CHIP_SEC, CHIP_UP)
       if (this.session.mode !== "none" || !this.arrivalSuggestion) {
         this.arrivalPhase = "done" // already doing something: told, not asked

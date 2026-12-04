@@ -77,7 +77,8 @@ doubles as a quick review.
 - **Learn** only adds soft corner brackets on three or four things in view, so you can see what has a word.
 - Pointing works the same way in Use it live, so you can look something up mid-conversation.
 - About 100 words in all (counter ingredients, pastries, drinks, the menu board, furniture, the door's
-  *NYITVA / ZÁRVA* sign, the street and park), each voiced in every language by Microsoft neural voices.
+  *NYITVA / ZÁRVA* sign, the street and park), each voiced in every language: Hungarian by cloned voices of
+  real people (Telnyx), the other four languages by Microsoft neural voices.
 
 ### Use it live: help with what you actually want to say
 Use it live does not order for you and does not follow a script. You talk to a real person; the glasses
@@ -304,6 +305,7 @@ bash agent/tests/run.sh
   (`agent/staging/draw_illustrations*.py`).
 - The outside street's models and textures, and the picture of the preview's DEMO hand, were generated
   with Lens Studio's built-in generators; the lawn, sky and shop signs were drawn by our own scripts.
-- Voices: Microsoft neural voices (via edge-tts), pre-made clips.
+- Voices: Hungarian, Telnyx Ultra voice clones (Szonja for the learner, Levente for the barista), from 5 Dec;
+  German, Spanish, French and Italian, Microsoft neural voices (via edge-tts). All are pre-made clips.
 
 Details are in [`licenses/README.md`](licenses/README.md).

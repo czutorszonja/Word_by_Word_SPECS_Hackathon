@@ -88,7 +88,7 @@ export function askPhrase(id: string, change: boolean = false): AskPhrase | null
   if (change) {
     // "Actually, … instead": no clip for "inkább", so the changed phrase is shown only
     hu = "Inkább " + lowerFirst(hu)
-    en = "Actually, " + lowerFirst(en)
+    en = "Actually, " + (/^I\b/.test(en) ? en : lowerFirst(en)) // "I'd like…" keeps its capital I
     audio = ""
   }
   return {id: (change ? "change_" : "ask_") + id, hu, en, audio, says: kind === "table" ? null : {kind: "request", itemId: id, change}}

@@ -278,7 +278,11 @@ export class WbwPracticeController extends BaseScriptComponent {
 
   private onPick(p: PracticePick): void {
     if (!this.active || this.complete || this.matchedIds.indexOf(p.id) >= 0) return
-    this.audio.playSfx("UiClick")
+    // 5 Dec: a Hungarian card says its word when tapped; an English card just clicks. Every pair has one
+    // Hungarian tap, so the word is heard once per pair and a match needs no sound of its own.
+    const said = p.side === "hu" ? learnableWord(p.id) : null
+    if (said) this.audio.playVoice(said.audio)
+    else this.audio.playSfx("UiClick")
     if (!this.selected) {
       this.selected = `${p.side}:${p.id}`
       this.board.setSelected(p.side, p.id, true)
@@ -301,8 +305,7 @@ export class WbwPracticeController extends BaseScriptComponent {
       const w = learnableWord(id)!
       this.board.setFeedback(`${w.hu} = ${w.en}`, true)
       this.session.recordMatch(id, this.mistakeIds.indexOf(id) >= 0)
-      // the word's own voice is the confirmation: no success jingle (4 Dec)
-      this.audio.playVoice(w.audio)
+      // the word's own voice (from the Hungarian tap) is the confirmation: no success jingle (4 Dec)
       if (this.pairsMatched >= this.pairsTotal) {
         // after the word has been heard; never waits on the clip itself (sound off or a missing clip)
         const ev = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent

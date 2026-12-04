@@ -17,7 +17,7 @@ import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/L
 import {button, flexBox, lineHeightCm, panel, retire, text, textWidthCm, MUTED, TEXT_SOFT, useTone, TONE_LEARN} from "./WbwSharedUI"
 import {CAFE_NAME} from "./WbwVocab"
 
-const ICON_LIVE = requireAsset("../Icons/local_cafe.png") as Texture
+const ICON_LIVE = requireAsset("../Icons/forum.png") as Texture
 const ICON_CLOSE = requireAsset("../Icons/close.png") as Texture
 
 // ── Wording
@@ -27,7 +27,7 @@ const YES = "Help me order"
 const DEMO_NOTE = "Location is simulated in this demo"
 
 // layout (cm): buttons 1.3 cm apart so the ray cannot hit the wrong one
-const PAD = 1.3, GAP = 0.4, BTN_GAP = 1.3, BTN_H = 3.0, YES_W = 14
+const PAD = 1.3, GAP = 0.4, BTN_GAP = 1.3, BTN_H = 3.8, YES_W = 14
 
 interface PanelLayout { W: number; H: number; inner: number; qH: number; lineH: number; noteH: number }
 

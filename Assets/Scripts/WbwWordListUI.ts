@@ -15,7 +15,7 @@
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {Button} from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
-import {button, flexBox, image, lineHeightCm, panel, retire, text, textWidthCm, TEXT_SOFT, useTone, TONE_LEARN} from "./WbwSharedUI"
+import {button, ButtonParts, flexBox, image, lineHeightCm, panel, retire, text, textWidthCm, TEXT_SOFT, useTone, TONE_LEARN} from "./WbwSharedUI"
 import {getWordLanguage} from "./WbwVocab"
 
 const ICON_CLOSE = requireAsset("../Icons/close.png") as Texture
@@ -375,13 +375,30 @@ export class WbwWordListUI extends BaseScriptComponent {
 
     if (paged) {
       const pager = flexBox(f.content, "Pager", "row", f.inner, PAGER_H, {gap: GAP, justify: FlexJustify.Center, align: FlexAlign.Center})
-      const prev = button(pager, "WordsPrevButton", 9, PAGER_H, "Previous", d, () => this.setPage(this.page - 1))
+      // 5 Dec: Previous has its own (backward) arrow, and a page button that can't be used is dimmed
+      const prev = button(pager, "WordsPrevButton", 9, PAGER_H, "Previous", d, () => this.setPage(this.page - 1), {icon: ICON_NEXT})
+      if (prev.icon) prev.icon.getSceneObject().getTransform().setLocalRotation(quat.fromEulerAngles(0, 0, Math.PI))
       prev.btn.inactive = this.page <= 0
+      this.dimIfInactive(prev)
       this.track(prev.btn)
       text(pager, "WordsPage", `${this.page + 1} / ${this.pageCount}`, "Body", d, {w: 7, h: PAGER_H, color: TEXT_SOFT})
       const next = button(pager, "WordsNextButton", 9, PAGER_H, "Next", d, () => this.setPage(this.page + 1), {icon: ICON_NEXT})
       next.btn.inactive = this.page >= this.pageCount - 1
+      this.dimIfInactive(next)
       this.track(next.btn)
+    }
+  }
+
+  /** A page button that does nothing here reads as faded (label and arrow at 35 %). */
+  private dimIfInactive(b: ButtonParts): void {
+    if (!b.btn.inactive) return
+    if (b.label) {
+      const c = b.label.textFill.color
+      b.label.textFill.color = new vec4(c.r, c.g, c.b, 0.35)
+    }
+    if (b.icon) {
+      const c = b.icon.mainPass.baseColor
+      b.icon.mainPass.baseColor = new vec4(c.r, c.g, c.b, 0.35)
     }
   }
 

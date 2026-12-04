@@ -186,7 +186,10 @@ export class Tour {
     if (turn === "left" && dy < 0) dy += 360
     if (turn === "right" && dy > 0) dy -= 360
     const y0 = this.yaw, p0 = this.pitch
-    const dur = Math.max(0.15, secs * PACE)
+    // 5 Dec: a recorded head turn is never faster than about 60°/s on average (a 180° turn takes 3 s), so big
+    // turns look like a person turning, not a camera whip. Regression pace (< 0.5) stays fast.
+    const turnDeg = Math.max(Math.abs(dy), Math.abs(tp - p0))
+    const dur = Math.max(0.15, secs * PACE, PACE >= 0.5 ? turnDeg / 60 : 0)
     const t0 = getTime()
     for (;;) {
       const k = Math.min(1, (getTime() - t0) / dur)

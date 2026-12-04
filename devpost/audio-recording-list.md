@@ -2,7 +2,7 @@
 
 Updated 2026-11-21 (complete list: every clip the app can play, including the pre-saved words).
 
-Every clip below already exists as a generated placeholder voice (Microsoft neural voices: Noémi for your words and phrases, Tamás for the barista). When you record your own versions, they replace the placeholders one by one. No code change is needed.
+Every clip below exists. Since 5 Dec they are Telnyx Ultra voice clones with a Hungarian boost (Szonja for your words and phrases, Levente for the barista; `agent/tts/make_hu_voice.py`), replacing the first Microsoft neural voices (Noémi and Tamás). Any clip can still be replaced by a recording under the same name. No code change is needed: Lens Studio reloads a replaced file by itself.
 
 ## How to record
 

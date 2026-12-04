@@ -1,14 +1,12 @@
 // WbwServerCaptionUI.ts — the person's subtitle (passive view): the top of the conversation strip in
 // the line of sight to their face (28 Nov).
-// Owns: the line in the language being learned (large) with its meaning underneath (smaller) and a
-//       speaking indicator. Nothing to press: it is read, the way you read a subtitle (4 Dec, learner: a
+// Owns: the line in the language being learned (large) with its meaning underneath (smaller). No icon
+//       (5 Dec: a speaker symbol beside it looked like a button to hear it again). Nothing to press: it is read, the way you read a subtitle (4 Dec, learner: a
 //       "Repeat?" button that makes the person say it again the same way is not real life; it was removed).
 // Must NOT: play audio, time the conversation, or position itself (WbwOrderController does).
 // Stable names: ServerCaption, CaptionHu, CaptionEn.
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
-import {flexBox, image, lineHeightCm, panel, retire, text, textWidthCm, SOFT, useTone, TONE_LIVE} from "./WbwSharedUI"
-
-const ICON_SPEAK = requireAsset("../Icons/volume_up.png") as Texture
+import {flexBox, lineHeightCm, panel, retire, text, textWidthCm, SOFT, useTone, TONE_LIVE} from "./WbwSharedUI"
 
 @component
 export class WbwServerCaptionUI extends BaseScriptComponent {
@@ -41,8 +39,7 @@ export class WbwServerCaptionUI extends BaseScriptComponent {
     const huW = textWidthCm(hu.length, "Headline2", d) + 0.6
     const enW = textWidthCm(en.length, "Body", d) + 0.6
     const huH = lineHeightCm("Headline2", d), enH = lineHeightCm("Body", d)
-    const iconS = Math.min(3, huH)
-    const inner = Math.max(huW + iconS + 1, this.showEnglish ? enW : 0)
+    const inner = Math.max(huW, this.showEnglish ? enW : 0)
     const W = inner + 3
     const H = 2 + huH + (this.showEnglish ? 0.3 + enH : 0)
     this.sizeCm = new vec2(W, H)
@@ -50,7 +47,6 @@ export class WbwServerCaptionUI extends BaseScriptComponent {
     const p = panel(this.sceneObject, "ServerCaption", W, H, {gap: 0.3, padX: 1.5, padY: 1, justify: FlexJustify.Center, align: FlexAlign.Center}, true)
     this.root = p.root
     const row = flexBox(p.content, "HuRow", "row", inner, huH, {gap: 1, justify: FlexJustify.Center, align: FlexAlign.Center})
-    image(row, "Speaking", ICON_SPEAK, iconS)
     text(row, "CaptionHu", hu, "Headline2", d, {w: huW, h: huH})
     // the meaning underneath
     if (this.showEnglish) text(p.content, "CaptionEn", en, "Body", d, {w: inner, h: enH, color: SOFT})

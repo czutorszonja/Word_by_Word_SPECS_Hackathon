@@ -26,7 +26,7 @@ const ICON_MENU = requireAsset("../Icons/apps.png") as Texture
 const DIST = 50, DOWN = 8.5, RIGHT = 2.5
 /** The picture (cm): an adult hand at its real size; its palm's middle is this far from the picture's. */
 const HAND_W = 16.95, HAND_H = 31.5, HAND_X = -0.4, HAND_Y = -2.2
-const BTN = 2.9, GAP = 0.45, ICON = 1.25
+const BTN = 3.3, GAP = 0.7, ICON = 1.4 // 5 Dec: bigger, further apart (was 2.9 / 0.45)
 /** Looking up from the palm: this many degrees above where the hand came up, for this long (s). */
 const LOOK_UP_DEG = 14, LOOK_UP_SEC = 0.35
 const RISE_SEC = 0.3, BELOW = 24
@@ -183,7 +183,7 @@ export class WbwPalmMenuUI extends BaseScriptComponent {
     const face = obj(b.so, "PalmFace", new vec3(0, 0, 0.12)) // not the button's own Face: that lays its children out in a row
     b.icon = image(face, "Icon", icon, ICON, ICON, new vec4(1, 1, 1, 1), false)
     b.icon.getSceneObject().getTransform().setLocalPosition(new vec3(0, 0.34, 0.05))
-    const t = text(face, "Label", label, "Caption", DIST * 0.46, {w: BTN - 0.55, h: 0.75, align: "center", onPanel: false})
+    const t = text(face, "Label", label, "Caption", DIST * 0.52, {w: BTN - 0.5, h: 0.8, align: "center", onPanel: false})
     t.horizontalOverflow = HorizontalOverflow.Shrink
     t.getSceneObject().getTransform().setLocalPosition(new vec3(0, -0.72, 0.05))
     b.btn.onHoverEnter.add(() => { this.hoverCount++ })

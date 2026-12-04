@@ -55,8 +55,8 @@ const SUGGEST = "You could say"
 const TO_ASK = "To ask for it, say"
 /** Away from the person this long (s): the strip folds away; this long: the conversation is over. */
 const FOLD_SEC = 6, FORGET_SEC = 90
-/** After the goodbye: away this long (s) and he greets again next time. */
-const AGAIN_SEC = 4
+// 5 Dec: after the goodbye he no longer greets the same learner again a few seconds later (a real barista
+// who has just served you doesn't start over). A new order starts only when the learner asks for something.
 
 @component
 export class WbwOrderController extends BaseScriptComponent {
@@ -245,10 +245,7 @@ export class WbwOrderController extends BaseScriptComponent {
     }
     if (this.awaySince < 0) this.awaySince = getTime()
     const away = getTime() - this.awaySince
-    if (st === "done") {
-      if (away > AGAIN_SEC && this.waitingFor === "done") this.enterPrep()
-      return
-    }
+    if (st === "done") return // served: he stays quiet until the learner asks for something new
     if (!this.folded && away > FOLD_SEC) {
       const asked = this.phrase && this.phraseSource === "ask" ? {p: this.phrase, prompt: this.phrasePrompt} : null
       this.pause()
@@ -287,7 +284,7 @@ export class WbwOrderController extends BaseScriptComponent {
   private phrasePrompt: string = ""
   /** What was on screen when Use it live was left, to show again on return. */
   private pausedPhrase: {p: AskPhrase; source: string; prompt: string} | null = null
-  /** The person was speaking (or about to) when Use it live was left: he says it again on return. */
+  /** The person was speaking (or about to) when Use it live was left (his line is shown, never re-said). */
   private interrupted = false
 
   init(session: WbwSession, audio: WbwAudioController, learn?: WbwLearnController, vad?: WbwVoiceActivity | null): void {
@@ -322,7 +319,8 @@ export class WbwOrderController extends BaseScriptComponent {
       this.vad?.setMicActive(true)
       const e = this.session.takeLiveEntry()
       this.tickNear()
-      if (this.barista.state === "idle" || this.barista.state === "done") this.enterPrep()
+      if (this.barista.state === "idle") this.enterPrep()
+      else if (this.barista.state === "done") { /* served: nothing to resume, no second greeting */ }
       else if (this.nearHim) this.resumeConversation()
       else this.folded = true // not at the counter: it comes back when they go to him
       if (e.wordId) this.askFor(e.wordId)
@@ -380,9 +378,12 @@ export class WbwOrderController extends BaseScriptComponent {
     this.pausedPhrase = null
     // a table was chosen meanwhile: the reply with its gap has become the real one
     if (paused && paused.p.id === "table_blank" && this.chosenTable > 0) paused = null
-    if (this.interrupted) {
-      // he was cut off (or about to answer): he says it again
-      this.interrupted = false
+    // 5 Dec: he never says a line again (a real person doesn't repeat himself because the learner looked
+    // away). His last line stays readable under his face instead. A reply he had not started yet (the
+    // learner left during his short pause) is said now, for the first time.
+    const unsaid = this.interrupted && line.id !== this.lastServerLineId
+    this.interrupted = false
+    if (unsaid) {
       this.speak(line)
       if (paused && paused.source === "ask") this.showPhrase(paused.p, paused.source, paused.prompt)
       return
@@ -581,6 +582,13 @@ export class WbwOrderController extends BaseScriptComponent {
     if (p) this.showPhrase(p, this.phraseSource, this.phrasePrompt)
   }
 
+  /** The thing's picture: from its word, else by the item's own id (the croissant has a picture but no word entry). */
+  private pictureFor(p: AskPhrase, w: {picture: string} | null): Texture | null {
+    if (w && PICTURES[w.picture]) return PICTURES[w.picture]
+    if (p.says && p.says.kind === "request" && PICTURES[p.says.itemId]) return PICTURES[p.says.itemId]
+    return null
+  }
+
   private showPhrase(p: AskPhrase, source: string, prompt: string): void {
     this.hint.hideHint()
     this.phrase = p
@@ -589,7 +597,7 @@ export class WbwOrderController extends BaseScriptComponent {
     this.hesitating = false
     this.learnerSpoke = false
     const w = p.says && p.says.kind === "request" ? wordById(p.says.itemId) : null
-    const card: PhraseCardData = {id: p.id, hu: p.hu, en: p.en, picture: w ? PICTURES[w.picture] ?? null : null, chosen: false, blank: !!p.blank, alt: this.altFor(p)}
+    const card: PhraseCardData = {id: p.id, hu: p.hu, en: p.en, picture: this.pictureFor(p, w), chosen: false, blank: !!p.blank, alt: this.altFor(p)}
     this.phrases.show([card], prompt)
     this.showListeningLine()
     if (p.says) this.armMic()
@@ -625,7 +633,7 @@ export class WbwOrderController extends BaseScriptComponent {
   }
 
   // ── tables ──
-  /** A table's number was read (looked at while the person asks, or tapped): "8 = nyolc" + audio. It only
+  /** A table's number was read (looked at while the person asks, or tapped): "8 = nyolc", heard on a tap. It only
    *  translates: a free table's pop-up offers "Sit here", and only that chooses it. */
   private readTable(n: number, by: string): void {
     const info = tableByNum(n), card = this.tableCards[n]
@@ -636,7 +644,8 @@ export class WbwOrderController extends BaseScriptComponent {
     const w = numberWord(n)
     for (const k in this.tableCards) if (this.tableCards[k] !== card) this.tableCards[k].hideTranslation()
     if (card) card.showTranslation(`${n} = ${w.word}`, info.empty && this.chosenTable !== n)
-    if (this.audio.has(w.audio)) this.audio.playVoice(w.audio)
+    // 5 Dec: only a tap speaks; a glance just shows the number's word (nothing plays by itself)
+    if (by === "tap" && this.audio.has(w.audio)) this.audio.playVoice(w.audio)
   }
 
   private canSee(p: vec3): boolean {

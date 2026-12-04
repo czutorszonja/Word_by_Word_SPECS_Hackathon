@@ -113,7 +113,7 @@ export class WbwModeMenuUI extends BaseScriptComponent {
     this.hide()
     this.activeMode = activeMode
     const d = this.viewDistanceCm
-    const pad = 1.4, gap = 0.9, tileH = 3.8, closeS = 3.4
+    const pad = 1.4, gap = 1.1, tileH = 3.8, closeS = 3.4 // 5 Dec: gap 0.9 → 1.1 (about 1.4 cm at 70 cm)
     const inner = this.buttonWidthCm + closeS + 1
     const W = inner + 2 * pad
     // a slim row of controls, three mode tiles, then Words saved and Languages side by side: five full rows would

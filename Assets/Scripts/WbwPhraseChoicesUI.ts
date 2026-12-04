@@ -20,7 +20,7 @@ import {button, flexBox, image, item, lineHeightCm, obj, panel, register, retire
 
 const ICON_CLOSE = requireAsset("../Icons/close.png") as Texture
 /** The X in the head (cm, also its pointing area). */
-const CLOSE_S = 2.8
+const CLOSE_S = 3.4 // 5 Dec: easier to hit (was 2.8)
 
 // English line and the prompt are secondary: ~80 % of the Hungarian size
 const EN_SCALE = 0.8
@@ -100,7 +100,8 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
     // One line each when the row fits; otherwise wrap to at most two lines; if the row is still too
     // wide (many cards), size the text for a closer distance — never below minViewDistanceCm.
     const measure = (d: number) => {
-      const picS = this.showPictures ? (this.pictureSizeCm * d) / this.readDistanceCm : 0
+      // 5 Dec: no picture on any card → no space kept for one
+      const picS = this.showPictures && cards.some((c) => !!c.picture) ? (this.pictureSizeCm * d) / this.readDistanceCm : 0
       const extra = 2 * cardPadX + (picS > 0 ? picS + picGap : 0)
       // the generic width estimate runs ~20 % wide for these fonts on phrases; 0.95 keeps a safety margin.
       // A short word has few narrow letters to average out ("Köszönöm!" wrapped its "!"), so it gets more.

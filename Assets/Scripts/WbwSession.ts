@@ -1,5 +1,5 @@
 // WbwSession.ts — the single owner of session-wide state (pure logic, no scene access).
-// Owns: active mode, setup completion and the chosen language pair, the saved-word collection with its review
+// Owns: active mode, the chosen language pair, the saved-word collection with its review
 //       history (through WbwVocabStore), this visit's number, the review clock, and the word carried from a
 //       word card into Use it live ("How do I ask?").
 //       1 Dec: saved words are kept in the Lens's persistent storage, so they survive reopening the Lens.
@@ -27,7 +27,7 @@ export const MODE_LABEL: {[m: string]: string} = {
 /** How Use it live is being entered: from a word card (with that card's word) or from the menu / suggestion. */
 export interface LiveEntry { via: "card" | "menu"; wordId: string }
 
-/** Remembers the chosen language pair, so the setup panel is not shown on every start. */
+/** Remembers the language pair between starts. */
 const SETUP_KEY = "wbw_setup_pair"
 
 /** The pair chosen on an earlier start ("" = none, or not one this demo has words for). */
@@ -64,7 +64,6 @@ export class WbwSession {
   reviewConfig: ReviewConfig = DEFAULT_REVIEW
   private clockOffsetMs = 0
   private vocab: VocabStore = this.openProfile(USER_PROFILE)
-  setupComplete: boolean = false
   /** Last word carried from a word card into Use it live ("" if none). Read by the order controller's seeding. */
   liveWord: string = ""
 
@@ -104,7 +103,7 @@ export class WbwSession {
     const profile = this.vocab.profile
     this._pair = `en>${code}`
     this.vocab = this.openProfile(profile)
-    if (profile === USER_PROFILE) this.rememberSetup()
+    if (profile === USER_PROFILE) this.rememberPair()
     this._onSavedChanged.invoke(this.saved)
     return true
   }
@@ -156,15 +155,11 @@ export class WbwSession {
     return ok
   }
 
-  // ── language setup ──
-  /** True if the language pair was chosen on an earlier start (the setup panel need not show again). */
-  get setupRemembered(): boolean {
-    return storedPair() !== ""
-  }
-  /** Remember the chosen pair (called when the setup is confirmed). */
-  rememberSetup(): void {
+  // ── language pair ──
+  /** Remember the pair for the next start. */
+  private rememberPair(): void {
     const s = store()
-    try { if (s) s.putString(SETUP_KEY, this.pair) } catch (e) { /* not stored: the panel shows next time */ }
+    try { if (s) s.putString(SETUP_KEY, this.pair) } catch (e) { /* not stored: Hungarian next time */ }
   }
 
   /** Remember how Use it live is being entered; read once by the order controller when it activates. */

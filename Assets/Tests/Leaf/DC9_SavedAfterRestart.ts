@@ -26,7 +26,7 @@ export class DC9_SavedAfterRestart extends Scenario {
       await t.completeSetup()
 
       // it shows in the saved words
-      await t.tap("MenuButton")
+      await t.pressMenu()
       await waitFor(() => m.menuOpen, "menu")
       await t.tap("WordsSavedButton")
       await waitFor(() => m.wordListOpen, "saved words")

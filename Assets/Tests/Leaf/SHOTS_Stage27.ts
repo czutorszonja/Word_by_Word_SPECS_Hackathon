@@ -47,7 +47,7 @@ export class SHOTS_Stage27 extends Scenario {
       await hold("phrase-action-takeaway-instead")
 
       // ── the menu in the middle of the conversation: Practice waits ──
-      await t.tap("MenuButton")
+      await t.pressMenu()
       await waitFor(() => m.menuOpen, "menu open")
       await hold("menu-practice-waits")
       await t.tap("ModeMenuCloseButton")

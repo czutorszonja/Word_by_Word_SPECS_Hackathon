@@ -1,7 +1,7 @@
 // WbwHudUI.ts — the DEMO stand-ins in the corner of the view (passive view).
 // Owns: two small clear cards, low at the left edge, each with a little "DEMO" line over its name:
-//       Menu (stands in for raising the hand, which the Preview has no gesture for; always there, in every phase and
-//       mode) and Said it (stands in for the microphone hearing the learner; only while a reply is due, above Menu).
+//       Menu (stands in for looking into the palm, which the Preview has no gesture for: the hand comes up with the
+//       small menu in it, or what is open is put down; always there, in every phase and mode) and Said it (stands in for the microphone hearing the learner; only while a reply is due, above Menu).
 //       They are not part of the app: neutral clear glass with a thin white edge, never one of the mode colours the
 //       app's own panels wear, small, in the corner, quiet until pointed at.
 //       3 Dec (learner: "it needs to be very obvious that this is a demo button… not the same color as the rest of
@@ -104,6 +104,8 @@ export class WbwHudUI extends BaseScriptComponent {
     tag.getSceneObject().getTransform().setLocalPosition(new vec3(x0 + w / 2, 0.55, 0.05))
     const lbl = text(face, "Label", label, "Caption", DIST * 0.64, {w: w, h: 1.1, align: "left", onPanel: false, color: new vec4(1, 1, 1, REST)})
     lbl.getSceneObject().getTransform().setLocalPosition(new vec3(x0 + w / 2, -0.42, 0.05))
+    lbl.horizontalOverflow = HorizontalOverflow.Shrink
+    if (name === "MenuButton") this.menuText = lbl
     const paint = (a: number) => {
       if (isNull(b.so)) return
       const c = new vec4(1, 1, 1, a)
@@ -115,6 +117,16 @@ export class WbwHudUI extends BaseScriptComponent {
     b.btn.onHoverExit.add(() => paint(REST))
     return b
   }
+
+  /** What the Menu card does now: "Menu" (the hand comes up) or "Put down". */
+  setMenuLabel(s: string): void {
+    if (s === this.menuLabel) return
+    this.menuLabel = s
+    if (this.menuText && !isNull(this.menuText)) this.menuText.text = s
+  }
+
+  private menuLabel = "Menu"
+  private menuText: Text | null = null
 
   private render(): void {
     if (this.savedText) this.savedText.text = `Saved: ${this.savedN}`

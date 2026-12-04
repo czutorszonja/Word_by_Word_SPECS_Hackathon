@@ -128,9 +128,8 @@ export class WbwTester {
 
   /** Every scenario works in its own vocabulary profile ("test" unless `profile` says otherwise), so it never
    *  reads or changes the wearer's own saved words (3 Dec). `keepSaved`: keep that profile's words from
-   *  storage (the restart checks); otherwise the scenario starts with none. The language setup panel is
-   *  shown even when the pair was remembered on an earlier start, because the scenarios drive it. */
-  constructor(opts?: {keepSaved?: boolean; profile?: string; keepSetup?: boolean}) {
+   *  storage (the restart checks); otherwise the scenario starts with none. */
+  constructor(opts?: {keepSaved?: boolean; profile?: string}) {
     this.main = getMain()
     const session = this.main.getSession()
     session.useProfile(opts && opts.profile ? opts.profile : "test")
@@ -138,8 +137,6 @@ export class WbwTester {
     session.setLearnLanguage("hu")
     setWordLanguage("hu")
     session.setTestClockOffsetDays(0)
-    // `keepSetup` (the demo run): a remembered language pair skips the setup panel, as for the wearer
-    if (!opts || !opts.keepSetup) this.main.showSetupAgain()
     if (!opts || !opts.keepSaved) session.clearSaved()
     this.interactor = new DefaultLeafInteractor("WbwLeafInteractor")
     this.pointer = new WbwPointer("WbwLeafPointer")
@@ -196,6 +193,19 @@ export class WbwTester {
     }
     if (!fired) throw new Error(`"${name}" never received onTriggerEnd`)
     await sleep(120)
+  }
+
+  /** What a learner does for the full menu in the preview: the DEMO Menu card brings the hand up, Menu in its palm
+   *  opens it. With something open, the card puts it down. */
+  async pressMenu(lookMs: number = 350): Promise<void> {
+    if (this.main.panelOpen) {
+      await this.tap("MenuButton")
+      return
+    }
+    if (!this.main.palmOpen) await this.tap("MenuButton")
+    await waitFor(() => this.main.palmOpen && this.hasEnabledInteractable("PalmMenuButton"), "the hand comes up", 3000)
+    await sleep(lookMs) // up
+    await this.tap("PalmMenuButton")
   }
 
   hasEnabledInteractable(name: string): boolean {
@@ -314,31 +324,22 @@ export class WbwTester {
   }
 
   // ── flows shared by several scenarios ───────────────────────────────────
-  /** Setup panel → choose English/Hungarian → Start → inside the café: the offer "Café detected · Kifli Kávézó. Need
+  /** The normal start (no start panel, 4 Dec) → inside the café: the offer "Café detected · Kifli Kávézó. Need
    *  help here?" (nothing starts by itself) → Look around → Menu → Learn → head at the counter spot. The DEMO cards
    *  are there all along (3 Dec). */
   async completeSetup(): Promise<void> {
-    await waitFor(() => this.main.setupPanel.isVisible && this.hasEnabledInteractable("SetupConfirmButton"), "setup panel visible", 15000)
+    await waitFor(() => this.main.arrivalPhase !== "", "the app is on", 15000)
     // lazily: WbwMain.start() has run by now, so the voice detector and SIK's mouse interactor exist
     this.quietMouse()
     this.quietMic()
-    if (this.main.setupComplete) throw new Error("setupComplete was already true before Start was pressed")
+    if (this.main.panelOpen || this.main.palmOpen || this.card.isVisible) throw new Error("nothing is open at the start: nothing has to be started first")
     if (!this.hud.isVisible || !this.hasEnabledInteractable("MenuButton")) throw new Error("the Menu DEMO card is there from the start")
-    if (this.main.currentMode !== "none") throw new Error(`mode before setup should be 'none', got '${this.main.currentMode}'`)
+    if (this.main.currentMode !== "none") throw new Error(`mode at the start should be 'none', got '${this.main.currentMode}'`)
     // these scenarios begin at the counter (the café normally starts the user outside the entrance;
     // DC6_Entrance covers that start)
     this.main.cafe.useCounterStart()
     // face the counter as a user standing at the start spot would
     await this.faceCounter()
-    // functional heading; a small muted line says the pair can be changed later in the menu's Languages
-    await waitFor(() => textOf("Title", this.main.setupPanel.getSceneObject()) === "Choose your languages", "setup heading 'Choose your languages'")
-    await waitFor(() => (textOf("SetupNote", this.main.setupPanel.getSceneObject()) ?? "").indexOf("Languages") >= 0, "muted line: change the pair later in Languages")
-    if (this.hasEnabledInteractable("SetupSpeakOther")) throw new Error("unavailable languages must not be selectable")
-    await this.tap("SetupSpeakEnglish")
-    await this.tap("SetupLearnHungarian")
-    await this.tap("SetupConfirmButton")
-    await waitFor(() => this.main.setupComplete, "setupComplete after SetupConfirmButton")
-    await waitFor(() => !this.main.setupPanel.isVisible, "setup panel hidden")
     // the arrival offer: nothing starts until the learner answers; no "Café detected" toast any more
     await waitFor(() => this.main.suggestionVisible && this.hasEnabledInteractable("SuggestLaterButton"), "arrival offer", 8000)
     if (this.toast.isVisible) throw new Error("no toast on arrival (the offer names the café)")
@@ -354,7 +355,7 @@ export class WbwTester {
     await this.switchModeViaMenu("ModeLearnButton", "learn")
     if (!this.learn.active) throw new Error("WbwLearnController.active is false after picking Learn")
     await waitFor(() => textOf("ModeLabel") === "Mode: Learn", "HUD ModeLabel 'Mode: Learn'", 3000)
-    log("setup complete → offer: Look around → Menu → Learn")
+    log("start → offer: Look around → Menu → Learn")
   }
 
   /** Café-local (x, z, height) in the world, also when the café is turned for the outside start. */
@@ -362,20 +363,18 @@ export class WbwTester {
     return this.main.cafe.getSceneObject().getTransform().getWorldTransform().multiplyPoint(new vec3(x, h, z))
   }
 
-  /** The café's normal start: outside, the language pair confirmed, nothing picked. */
+  /** The café's normal start: outside, nothing picked. */
   async startOutside(): Promise<void> {
-    await waitFor(() => this.main.setupPanel.isVisible && this.hasEnabledInteractable("SetupConfirmButton"), "setup panel visible", 15000)
+    await waitFor(() => this.main.arrivalPhase !== "", "the app is on", 15000)
     this.quietMouse()
     this.quietMic()
-    await this.tap("SetupConfirmButton")
-    await waitFor(() => this.main.setupComplete && !this.main.setupPanel.isVisible, "setup complete")
   }
 
   /** Open the mode menu with the "Menu" stand-in and pick a mode button. */
   async switchModeViaMenu(buttonName: string, expectedMode: string): Promise<void> {
     if (this.main.currentMode === expectedMode && !this.main.menuOpen) return // pressing the active tile turns it off
-    if (!this.main.menuOpen) await this.tap("MenuButton")
-    await waitFor(() => this.main.menuOpen, "mode menu open after MenuButton")
+    if (!this.main.menuOpen) await this.pressMenu()
+    await waitFor(() => this.main.menuOpen, "the full menu opens")
     await this.tap(buttonName)
     await waitFor(() => this.main.currentMode === expectedMode && !this.main.menuOpen, `mode '${expectedMode}' via ${buttonName}`)
   }

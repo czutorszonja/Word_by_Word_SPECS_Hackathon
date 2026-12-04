@@ -1,5 +1,5 @@
 // SHOTS_Stage24 — not a done-criterion test: holds the menu and the language settings still for the
-// development-timeline screenshots (stage 24): the setup panel's note, the five-tile menu, the Languages
+// development-timeline screenshots (stage 24): the five-tile menu, the Languages
 // first step (I speak / I'm learning) and the I'm-learning list with the "not in this demo yet" note.
 // Prints "SHOT:<name>" at the start of each hold.
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
@@ -18,13 +18,9 @@ export class SHOTS_Stage24 extends Scenario {
     }
     try {
       const m = t.main
-      await waitFor(() => m.setupPanel.isVisible && t.hasEnabledInteractable("SetupConfirmButton"), "setup panel", 15000)
-      t.quietMouse()
-      await sleep(1500)
-      await hold("setup-note")
       await t.completeSetup() // Learn, at the counter
       await t.setHead(t.eyeAt(0, 0), 0, -6)
-      await t.tap("MenuButton")
+      await t.pressMenu()
       await waitFor(() => m.menuOpen && t.hasEnabledInteractable("LanguagesButton"), "menu with Languages")
       await sleep(1200)
       await hold("menu-five-tiles")

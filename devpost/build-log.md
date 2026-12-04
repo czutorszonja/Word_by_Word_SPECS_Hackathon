@@ -637,3 +637,41 @@ states of Practice were tested (DC11) but not looked at; `run.sh` unit tests wer
 - *UIKit:* a toggle button paints itself in its default state on start whatever `inactive` says, so `inactive` is set
   again 0.02 s later (found by code review, seen fixed in the picture).
 - Not done: a Practice round opened far away stays open if the learner then walks up to him.
+
+**Stage 30, 3–4 Dec (learner: "it's not a game"; then, after trying the real Specs, the menu on the palm; then "less
+like a quest that I start, more like something actually useful"): done.**
+- *Not a game, in any order (3 Dec, commit b9f3f65):* pointing at anything in sight names it and says it, from the first
+  frame, in any mode or none; street and park words never answer from inside; five languages; a roomier café; quiet
+  DEMO cards; a gentle "Café detected · Need help here?" at the door.
+- *Lens Studio 5.25.1 (4 Dec).* The learner installed it and the project opened in it. What changed: the preview tools
+  now default to a hidden "Headless Preview" (pass `previewName: "Preview 1"`), the LEAF panel is not installed (so
+  `LeafIndex` got a "Run at start" field that starts one scenario in the editor only; it is cleared before saving), and
+  after the upgrade Lens Studio re-compressed every texture for about 1.5 hours (EtcConvertor). That, plus five stray
+  `find /` searches started by helper agents, made the preview so slow that the learner's clicks on the start panel
+  were lost. The searches were stopped and the compressor set to idle priority; real mouse clicks were then checked
+  to work. Lens Studio also rewrote some project files itself (`.gitattributes`, `.gitignore`, script `.meta` files,
+  the packages); those are committed apart from the work.
+- *No start panel (4 Dec):* "I'm unable to even click on it … something that looks too much like a game." Nothing has
+  to be started: the Lens opens in the pair used last, and the language is changed from the palm or the full menu.
+  Recognising the language by itself was left as a later idea ("we don't need to overcomplicate this").
+- *The menu on the palm (4 Dec).* On the Specs the learner saw the system's menu "basically right in my palm … then I
+  would look up and see the full menu", and asked for the same: "pull up and put down the menu … see a hand, it is on
+  the hand". `WbwPalmMenuUI`: four round buttons in the palm (Home, the language, Sound, Menu); looking up from the
+  palm, or Menu, opens the full menu where the learner looks. In the preview the DEMO Menu card (or M) raises a drawn
+  left hand (made from a picture generated in Lens Studio, cut out, "DEMO hand" under it) and then reads "Put down".
+  On the glasses `WbwRaiseHand` finds an open, flat palm facing the eyes and looked at, and `WbwSystemMenu` registers
+  the Lens with the system's own palm menu (SystemMenuModule); when that works the Lens leaves the palm to the system.
+  Neither can be tried in the preview. The registration answers in the preview ("states known: true").
+- *Review (22 findings, each checked twice), fixed:* the hand detection (strict open-palm check, a looser angle while held,
+  no flicker while a button is being pressed, the menu not popping up again before the hand drops); Home also answers
+  the arrival offer; no offer while the hand is up; the drawn hand comes up where the learner looks, even looking
+  down, and swallows presses so nothing behind it is pressed; a word card closes when the hand comes up; buttons do
+  nothing while the hand is going down; the system menu handler is attached before it counts as ready; leftover
+  setup-panel wording in code and tests.
+- *Looked at, every area (23 walkaround views):* the NYITVA sign read as dim green on grey-brown from the street → light
+  cream letters (`WbwSignageUI`). Two badly aimed views (tables 4, 8, 12 and the window bar) were re-aimed. The dark
+  green shape outside a window is the mound at the foot of a park tree. Nothing else needed fixing.
+- *Tests:* DC1–DC13, the walkaround, DEMO_Prepare + DEMO_Video (147.4 s) and the 18 unit tests pass (see
+  `acceptance-checks.md`).
+Left open: the palm menu and the system palm menu on the real glasses; the root `README.md` still describes the
+start panel (not edited in this session).

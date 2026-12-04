@@ -1,24 +1,25 @@
 // WbwMain.ts — Word by Word orchestrator (entry point).
 // Owns: start-up sequence (build café → host the views that are not wired + the voice detector →
-//       setup panel → arrival: outside → the door → "Café detected … Need help here?"; no mode starts by
-//       itself), the mode menu (opened from the raised hand or its DEMO card, in every phase), mode and language
+//       arrival: outside → the door → "Café detected … Need help here?"; no mode starts by
+//       itself), the small menu in the palm (the DEMO card brings the hand up; on the glasses the real palm) and the full menu, mode and language
 //       switching, the saved-words viewer and the language settings, the hand-off of a word card's "How do I ask?"
 //       word, and the WbwSession instance. Exposes readable session and arrival state for tests.
 //       3 Dec (learner: "not a game… in any order"): pointing, the DEMO cards and the menu work from the first frame;
 //       the arrival offer only offers: whoever is already doing something just gets a short "Café detected" note,
 //       and an offer nobody needs goes by itself. Only one thing is open at a time (menu, lists, word card).
-//       3 Dec: the chosen language pair is remembered, so the setup panel shows only on the first start
-//       (the pair stays in the menu's Languages); re-selecting Use it live never restarts a conversation in
-//       progress; the saved-words viewer shows the real save dates ("date unknown" for words saved before
+//       4 Dec (learner: "less like a quest that I start, more like something actually useful"): there is no start
+//       panel. It is on from the first frame in the pair used last (Hungarian at first); the language is
+//       changed in the menu. Re-selecting Use it live never restarts a conversation in progress; the saved-words viewer shows the real save dates ("date unknown" for words saved before
 //       dates were kept, "demo sample" for the demo's street and park words).
-// Expects @inputs: the UI modules (setup, toast, HUD, mode menu), the café builder, the three
+// Expects @inputs: the UI modules (toast, HUD, mode menu), the café builder, the three
 //       mode controllers and the audio controller — all wired by the scene bootstrap. Optional:
 //       the arrival suggestion panel (created at start if empty) and a Microphone Audio asset
 //       (empty = only the Said it button ends a speak turn).
 // Must NOT: build UI, create text, or implement mode logic (each controller owns its mode). For a
 //       view that is not wired it only creates the empty host object and the view component.
-import {WbwSetupPanelUI} from "./WbwSetupPanelUI"
 import {WbwToastUI} from "./WbwToastUI"
+import {WbwPalmMenuUI} from "./WbwPalmMenuUI"
+import {WbwSystemMenu} from "./WbwSystemMenu"
 import {WbwHudUI} from "./WbwHudUI"
 import {WbwModeMenuUI} from "./WbwModeMenuUI"
 import {WbwSuggestionUI} from "./WbwSuggestionUI"
@@ -40,7 +41,7 @@ import {clipCount} from "./WbwClips"
 import {WbwVoiceActivity} from "./WbwVoiceActivity"
 import {MODE_LABEL, Mode, WbwSession} from "./WbwSession"
 import {USER_PROFILE} from "./WbwVocabStore"
-import {camLook, camPos, horizDist, lazyFollowStep, placeFacingUser, placeInView, setWallDistance} from "./WbwSpatial"
+import {camLook, camPos, horizDist, lazyFollowStep, placeInView, setWallDistance} from "./WbwSpatial"
 import {WbwRaiseHand} from "./WbwRaiseHand"
 import {BackPlate} from "SpectaclesUIKit.lspkg/Scripts/BackPlate"
 
@@ -58,12 +59,11 @@ const WORDS_DIST = 80, WORDS_UP = -2
 
 @component
 export class WbwMain extends BaseScriptComponent {
-  @ui.label('<span style="color: #60A5FA;">WbwMain – Word by Word café (setup, menu, modes)</span>')
+  @ui.label('<span style="color: #60A5FA;">WbwMain – Word by Word café (menu, modes)</span>')
   @ui.separator
   @ui.group_start("References")
-  @input @hint("Language setup panel") setupPanel!: WbwSetupPanelUI
   @input @hint("'Café detected (demo)' toast") toast!: WbwToastUI
-  @input @hint("HUD with the ✋ Menu stand-in button") hud!: WbwHudUI
+  @input @hint("HUD with the DEMO cards (Menu, Said it)") hud!: WbwHudUI
   @input @hint("Mode menu") modeMenu!: WbwModeMenuUI
   @input @hint("Café builder (virtual café stand-in)") cafe!: WbwCafeBuilder
   @input @hint("Learn mode controller") learn!: WbwLearnController
@@ -82,21 +82,12 @@ export class WbwMain extends BaseScriptComponent {
   toastSeconds: number = 3
 
   @input
-  @hint("Distance of the setup panel in front of the user (cm) — brief: ~70 cm")
-  @widget(new SliderWidget(40, 110, 1))
-  setupDistanceCm: number = 70
-
-  @input
-  @hint("On Specs: raising an open hand (palm toward you) opens the mode menu next to it. The HUD Menu button is the preview stand-in.")
+  @hint("On Specs: an open palm held up shows the small menu beside it (only when the system's own palm menu cannot open this Lens's menu). The DEMO Menu card is the preview stand-in.")
   raiseHandOpensMenu: boolean = true
 
   @input
-  @hint("Skip the setup panel and the arrival (handy while iterating)")
-  skipSetup: boolean = false
-
-  @input
-  @hint("Remember the chosen language pair: the setup panel shows only on the first start (change it in the menu's Languages)")
-  rememberLanguages: boolean = true
+  @hint("Skip the arrival: the café counts as detected (handy while iterating)")
+  skipArrival: boolean = false
   @ui.group_end
   @ui.group_start("Arrival")
   @input
@@ -104,7 +95,7 @@ export class WbwMain extends BaseScriptComponent {
   arrivalSuggestion: boolean = true
 
   @input
-  @hint("Inside the café: the café is detected this long after Start (s)")
+  @hint("Inside the café: the café is detected this long after the start (s)")
   @widget(new SliderWidget(0, 6, 0.1))
   toastFallbackSec: number = 1.5
 
@@ -118,6 +109,8 @@ export class WbwMain extends BaseScriptComponent {
   private door: WbwDoor | null = null
   private doorChecked = false
   private raiseHand: WbwRaiseHand | null = null
+  private palm: WbwPalmMenuUI | null = null
+  private systemMenu = new WbwSystemMenu()
   private walkStart: vec3 = vec3.zero()
   private walkT0 = 0
   private suggestT0 = 0
@@ -126,7 +119,6 @@ export class WbwMain extends BaseScriptComponent {
   private modeBeforePractice: Mode = "none"
   private toastFollowing = false
   private suggestFollowing = false
-  private setupFollowing = false
   private menuFollowing = false
   private wordsFollowing = false
   private languagesFollowing = false
@@ -136,16 +128,21 @@ export class WbwMain extends BaseScriptComponent {
   get currentModeLabel(): string { return MODE_LABEL[this.session.mode] }
   get savedWords(): string[] { return this.session.saved }
   get savedCount(): number { return this.session.savedCount }
-  get setupComplete(): boolean { return this.session.setupComplete }
   get menuOpen(): boolean { return this.modeMenu ? this.modeMenu.isVisible : false }
+  /** True while the hand with the small menu is up. */
+  get palmOpen(): boolean { return !!this.palm && this.palm.isUp }
+  /** The preview's hand is drawn (tests). */
+  get palmHandShown(): boolean { return !!this.palm && this.palm.handShown }
+  /** True once the glasses' own palm menu can open this Lens's menu. */
+  get systemMenuReady(): boolean { return this.systemMenu.ready }
   /** True while the saved-words viewer is open. */
   get wordListOpen(): boolean { return !!this.wordList && this.wordList.isVisible }
   /** True while the language settings are open. */
   get languagesOpen(): boolean { return !!this.languages && this.languages.isVisible }
   /** Number of mode switches this session. */
   modeSwitches: number = 0
-  /** Arrival: "setup" → "walkIn" (not at the café yet) → "suggest" (the offer) → "done". */
-  arrivalPhase: string = "setup"
+  /** Arrival: "" (not started) → "walkIn" (not at the café yet) → "suggest" (the offer) → "done". */
+  arrivalPhase: string = ""
   /** True while the arrival suggestion panel is up. */
   get suggestionVisible(): boolean { return !!this.suggestion && this.suggestion.isVisible }
   /** Option taken on the arrival offer: "live" (Help me order) | "later" (Look around, or it went by itself) |
@@ -159,19 +156,15 @@ export class WbwMain extends BaseScriptComponent {
   get place(): string { return this.cafe && this.cafe.sight && this.cafe.sight.isInside(camPos()) ? "cafe" : "street" }
   /** Code of the language being learned. */
   get language(): string { return this.session.learnLanguage }
-  /** Horizontal distance walked since Start, measured until the toast appears (cm). */
+  /** Horizontal distance walked since the start, measured until the toast appears (cm). */
   walkedSinceStartCm: number = 0
   /** The "say it out loud" detector, created at start (null if it could not be created). */
   vad: WbwVoiceActivity | null = null
-  /** True when this start skipped the setup panel because the pair was remembered. */
-  setupSkippedAsRemembered: boolean = false
-  private forceSetupPanel = false
-  private started = false
 
   getSession(): WbwSession { return this.session }
 
   onAwake(): void {
-    const missing = ["setupPanel", "toast", "hud", "modeMenu", "cafe", "learn", "order", "practice", "audio"]
+    const missing = ["toast", "hud", "modeMenu", "cafe", "learn", "order", "practice", "audio"]
       .filter((k) => !(this as unknown as {[k: string]: unknown})[k])
     if (missing.length > 0) {
       print(`WbwMain: required @input not wired: ${missing.join(", ")} — check the scene bootstrap.`)
@@ -195,7 +188,7 @@ export class WbwMain extends BaseScriptComponent {
     this.learn.quietSource = (key, wordId) => this.practice.isAsking(wordId)
       || (wordId === "barista" && this.order.active && this.order.inConversation)
     this.learn.coverSource = (p) => this.behindPanel(p)
-    this.order.busySource = () => this.panelOpen
+    this.order.busySource = () => this.panelOpen || this.palmOpen
     this.order.init(this.session, this.audio, this.learn, this.vad)
     this.practice.init(this.session, this.audio, this.cafe, this.order, () => this.selectMode(this.modeBeforePractice))
     // the DEMO cards are there from the first frame, in every phase and mode
@@ -204,7 +197,23 @@ export class WbwMain extends BaseScriptComponent {
     this.hud.setMode(MODE_LABEL[this.session.mode])
     this.session.onSavedChanged.add((s) => this.hud.setSaved(s.length))
     this.session.onModeChanged.add((m) => this.applyMode(m))
-    this.hud.onMenu.add(() => this.toggleMenu())
+    this.hud.onMenu.add(() => this.menuCard())
+    if (global.deviceInfoSystem.isEditor()) {
+      // the same with a key: M
+      this.createEvent("KeyPressEvent").bind((e) => { if (e.key === Keys.M) this.menuCard() })
+    }
+    this.systemMenu.start(() => this.panelOpen, (open) => {
+      if (open === this.panelOpen) return
+      if (open) this.openMenu()
+      else this.closeOpenThings()
+    })
+    if (this.palm) {
+      this.palm.onMenu.add(() => this.openMenu())
+      this.palm.onLookUp.add(() => this.openMenu())
+      this.palm.onLanguage.add(() => this.openLanguages())
+      this.palm.onSound.add(() => this.setSound(this.audio.muted))
+      this.palm.onHome.add(() => this.goHome())
+    }
     // the preview's stand-in for the microphone: "Said it (demo)" in the corner, next to Menu (demo)
     this.hud.onSaidIt.add(() => this.order.saidIt())
     this.modeMenu.onAskWaits = () => this.practiceWaits
@@ -226,7 +235,6 @@ export class WbwMain extends BaseScriptComponent {
       this.wordList.onClose.add(() => this.wordList!.hide())
       this.wordList.onPlay.add((e) => this.audio.playVoice(e.audio))
     }
-    this.setupPanel.onConfirm.add(() => this.confirmSetup())
     // "Use it live →" on a word card: carry the word, then switch mode (the order controller reads it once).
     // The label's "Use this word" / "Add" buttons need no wiring here: order.init() subscribes learn.onUse / onAdd.
     // "How do I ask?" on a word card: in Use it live the help shows the phrase at once; from Learn it
@@ -239,48 +247,22 @@ export class WbwMain extends BaseScriptComponent {
       this.session.setLiveEntry("card", id)
       this.selectMode("live")
     })
-    this.modeMenu.onSound.add((on) => this.audio.setMuted(!on))
+    this.modeMenu.onSound.add((on) => this.setSound(on))
     if (this.suggestion) this.suggestion.onPick.add((o) => this.onSuggestionPick(o))
     this.createEvent("UpdateEvent").bind(() => {
       this.hud.setSaidIt(this.order.active && this.order.saidItDue)
       this.tickArrival()
       this.followOpenPanels()
+      this.hud.setMenuLabel(this.palmOpen || this.panelOpen ? "Put down" : "Menu")
+      this.systemMenu.update()
     })
     if (this.raiseHandOpensMenu) {
       this.raiseHand = new WbwRaiseHand()
       this.createEvent("UpdateEvent").bind(() => this.checkRaisedHand())
     }
     print(`WbwMain: camera start at ${camPos()} looking ${camLook()}`)
-    this.started = true
-    if (this.skipSetup) {
-      this.confirmSetup(true)
-      return
-    }
-    // 3 Dec: the pair was chosen on an earlier start: no welcome panel, straight to the walk-in
-    if (this.rememberLanguages && this.session.setupRemembered && !this.forceSetupPanel) {
-      this.setupSkippedAsRemembered = true
-      print(`WbwMain: language pair remembered (${this.session.pair}); setup panel skipped`)
-      this.confirmSetup()
-      return
-    }
-    this.showSetupPanel()
-  }
-
-  private showSetupPanel(): void {
-    this.setupPanel.show(this.pairLabel)
-    placeInView(this.setupPanel.getSceneObject(), this.setupDistanceCm, -7)
-  }
-
-  /** Tests: show the language setup at start even if the pair was remembered (the scenarios drive it). If
-   *  the start already skipped it, it comes back now, before anything else has happened. */
-  showSetupAgain(): void {
-    this.forceSetupPanel = true
-    if (!this.started || !this.setupSkippedAsRemembered || this.session.mode !== "none") return
-    if (this.arrivalPhase !== "walkIn") return
-    this.setupSkippedAsRemembered = false
-    this.session.setupComplete = false
-    this.arrivalPhase = "setup"
-    this.showSetupPanel()
+    print(`WbwMain: words are in ${this.pairLabel} (${this.session.pair})`)
+    this.beginArrival()
   }
 
   // ── runtime views and the voice detector ──
@@ -303,6 +285,9 @@ export class WbwMain extends BaseScriptComponent {
     }
     if (!this.languages) {
       this.hostView("LanguagesRoot", made, (so) => { this.languages = so.createComponent(WbwLanguagesUI.getTypeName()) as WbwLanguagesUI })
+    }
+    if (!this.palm) {
+      this.hostView("PalmMenuRoot", made, (so) => { this.palm = so.createComponent(WbwPalmMenuUI.getTypeName()) as WbwPalmMenuUI })
     }
     if (!this.suggestion) {
       this.hostView("SuggestionRoot", made, (so) => { this.suggestion = so.createComponent(WbwSuggestionUI.getTypeName()) as WbwSuggestionUI })
@@ -338,20 +323,14 @@ export class WbwMain extends BaseScriptComponent {
     }
   }
 
-  // ── arrival: setup → walkIn → suggest → done ──
+  // ── arrival: walkIn → suggest → done ──
 
-  /** The language pair is settled: the arrival begins. `skipArrival` (or no offer panel): the café counts as detected. */
-  private confirmSetup(skipArrival: boolean = false): void {
-    if (this.session.setupComplete) return
-    this.session.setupComplete = true
-    // a test or demo run never changes the wearer's own choice
-    if (this.session.profile === USER_PROFILE || !this.session.setupRemembered) this.session.rememberSetup()
-    this.audio.playSfx("ToastPop")
-    this.setupPanel.hide()
+  /** On from the first frame; only the café is still to be noticed. */
+  private beginArrival(): void {
     this.walkStart = camPos()
     this.walkT0 = getTime()
     this.walkedSinceStartCm = 0
-    if (skipArrival || !this.suggestion) {
+    if (this.skipArrival || !this.suggestion) {
       this.arrivalPhase = "done"
       this.toastTrigger = "skip"
       return
@@ -361,9 +340,6 @@ export class WbwMain extends BaseScriptComponent {
 
   /** Every frame. Plays no voice; the only sounds of the arrival are ToastPop and the pick's UiClick. */
   private tickArrival(): void {
-    if (this.setupPanel.isVisible) {
-      this.setupFollowing = lazyFollowStep(this.setupPanel.getSceneObject(), this.setupDistanceCm, -7, getDeltaTime(), this.setupFollowing)
-    }
     if (this.toast.isVisible) {
       this.toastFollowing = lazyFollowStep(this.toast.getSceneObject(), TOAST_DIST, TOAST_UP, getDeltaTime(), this.toastFollowing)
     }
@@ -371,7 +347,7 @@ export class WbwMain extends BaseScriptComponent {
       this.walkedSinceStartCm = horizDist(camPos(), this.walkStart)
       const trigger = this.detectCafe()
       // one thing at a time: the café can be noticed once what is open has been closed
-      if (!trigger || this.panelOpen || this.learn.cardOpen) return
+      if (!trigger || this.panelOpen || this.palmOpen || this.learn.cardOpen) return
       this.toastTrigger = trigger
       print(`WbwMain: arrival → café detected (${trigger}, walked ${Math.round(this.walkedSinceStartCm)} cm)`)
       if (this.session.mode !== "none" || !this.arrivalSuggestion) {
@@ -388,8 +364,8 @@ export class WbwMain extends BaseScriptComponent {
         this.finishArrival()
         return
       }
-      if (this.panelOpen) {
-        // the menu or the languages were opened: the offer steps aside and comes back if nothing was chosen
+      if (this.panelOpen || this.palmOpen) {
+        // the hand, the menu or the languages came up: the offer steps aside and comes back if nothing was chosen
         if (!this.offerTucked) {
           this.offerTucked = true
           s.hide()
@@ -458,7 +434,7 @@ export class WbwMain extends BaseScriptComponent {
   private offerGoes(): void {
     this.suggestionPick = "later"
     this.finishArrival()
-    print("WbwMain: arrival → done (the offer went by itself)")
+    print("WbwMain: arrival → done (the offer went)")
   }
 
   private showToast(msg: string, seconds: number = this.toastSeconds): void {
@@ -511,44 +487,92 @@ export class WbwMain extends BaseScriptComponent {
     this.arrivalPhase = "done"
   }
 
-  /** Raised open hand → menu next to the palm. It stays where it opened: the hand can drop. */
+  /** Glasses: an open palm held up shows the small menu beside it; it goes when the hand drops. Where the system's own
+   *  palm menu opens this Lens's menu, that is the only way (two menus on one hand would fight). */
   private checkRaisedHand(): void {
-    if (!this.raiseHand) return
-    const palm = this.raiseHand.update()
-    if (!palm || this.modeMenu.isVisible) return
-    this.openMenuAt(palm.add(new vec3(0, 14, 0)).add(camPos().sub(palm).normalize().uniformScale(4)))
+    if (!this.raiseHand || !this.palm) return
+    if (this.systemMenu.ready) {
+      if (this.raisedByHand) this.lowerPalm()
+      return
+    }
+    const r = this.raiseHand.update()
+    if (!r) {
+      // lost while the other hand is on a button: it stays until that is done
+      if (this.raisedByHand && !this.palm.hovered) this.lowerPalm()
+      return
+    }
+    if (this.panelOpen) {
+      this.raiseHand.usedUp() // the menu is open: this hand has to drop before it shows anything again
+      return
+    }
+    if (!this.palm.isUp) {
+      this.closeOpenThings()
+      this.audio.playSfx("ToastPop")
+      this.palm.carry(r.beside)
+      this.palm.raise(false, this.pairLabel, !this.audio.muted)
+      this.raisedByHand = true
+    } else if (this.raisedByHand) this.palm.carry(r.beside)
+  }
+
+  private raisedByHand = false
+
+  private lowerPalm(): void {
+    if (this.raisedByHand && this.raiseHand) this.raiseHand.usedUp() // put down on purpose: the hand has to drop first
+    if (this.palm) this.palm.lower()
+    this.raisedByHand = false
+  }
+
+  /** The DEMO Menu card (and M in the preview): what is open is put away; otherwise the hand comes up with the small
+   *  menu in its palm. On the glasses, where no hand is drawn, the card opens the full menu. */
+  menuCard(): void {
+    if (this.panelOpen) {
+      this.modeMenu.hide()
+      if (this.wordList) this.wordList.hide()
+      if (this.languages) this.languages.hide()
+      return
+    }
+    if (this.palmOpen) {
+      this.lowerPalm()
+      return
+    }
+    if (!this.palm || !global.deviceInfoSystem.isEditor()) {
+      this.openMenu()
+      return
+    }
+    this.closeOpenThings() // one thing open at a time
+    this.audio.playSfx("ToastPop")
+    this.palm.raise(true, this.pairLabel, !this.audio.muted)
+  }
+
+  /** Home in the palm: everything is put away and nothing is on; pointing at things still answers. */
+  goHome(): void {
+    this.audio.playSfx("UiClick")
+    if (this.arrivalPhase === "suggest") this.offerGoes()
+    if (this.session.mode !== "none") this.selectMode("none")
+    else this.closeOpenThings()
+  }
+
+  private setSound(on: boolean): void {
+    this.audio.setMuted(!on)
+    if (this.palm) this.palm.setSound(on)
   }
 
   /** A menu or list is open in front of the learner. */
   get panelOpen(): boolean { return this.menuOpen || this.wordListOpen || this.languagesOpen }
 
-  /** Open/close the mode menu (what the raised hand and its DEMO card do). Works in every phase and mode. */
-  toggleMenu(): void {
-    if (this.modeMenu.isVisible) {
-      this.modeMenu.hide()
-      return
-    }
-    // opened on purpose, so it comes into view and then follows the gaze (followOpenPanels)
-    this.openMenuAt(null)
-  }
-
-  /** `pos`: next to the raised hand; null: in front of the learner. */
-  private openMenuAt(pos: vec3 | null): void {
-    if (!this.session.setupComplete) this.confirmSetup() // the pair shown on the setup panel is the one that counts
+  /** The full menu, where the learner looks (looking up from the palm, or Menu in it). Works in every phase and mode. */
+  openMenu(): void {
     this.audio.playSfx("ToastPop")
     this.closeOpenThings()
     this.modeMenu.setPracticeWaits(this.practiceWaits)
     this.modeMenu.show(this.session.mode, MODE_LABEL[this.session.mode], !this.audio.muted, this.pairLabel)
-    const menuSo = this.modeMenu.getSceneObject()
-    if (pos) {
-      menuSo.getTransform().setLocalScale(vec3.one())
-      placeFacingUser(menuSo, pos)
-    } else placeInView(menuSo, MENU_DIST, MENU_UP, PITCH)
+    placeInView(this.modeMenu.getSceneObject(), MENU_DIST, MENU_UP, PITCH)
     this.menuFollowing = false
   }
 
   /** One thing open at a time. */
   private closeOpenThings(): void {
+    this.lowerPalm()
     this.modeMenu.hide()
     if (this.wordList) this.wordList.hide()
     if (this.languages) this.languages.hide()
@@ -609,7 +633,7 @@ export class WbwMain extends BaseScriptComponent {
     const card = this.learn.activeCardKey
     if (card !== this.shownCardKey) {
       this.shownCardKey = card
-      if (card && this.setupPanel.isVisible) this.confirmSetup() // the pair shown there counts, as with the menu
+      if (card) this.lowerPalm()
       if (card && this.panelOpen) {
         this.modeMenu.hide()
         if (this.wordList) this.wordList.hide()
@@ -617,7 +641,7 @@ export class WbwMain extends BaseScriptComponent {
       }
     }
     // these open in front of, or behind, a practice board: it steps aside and keeps its round
-    this.practice.board.setTucked(this.panelOpen || this.learn.cardOpen)
+    this.practice.board.setTucked(this.panelOpen || this.palmOpen || this.learn.cardOpen)
     this.order.setTucked(this.wordListOpen || this.languagesOpen)
     if (this.modeMenu.isVisible) {
       this.modeMenu.setPracticeWaits(this.practiceWaits) // it may be picked as soon as the goodbye is said
@@ -633,12 +657,12 @@ export class WbwMain extends BaseScriptComponent {
 
   /** Is this point behind an open panel, seen from here? Then pointing means the panel, not the thing behind it. */
   private behindPanel(p: vec3): boolean {
+    if (this.palm && this.palm.covers(p)) return true
     const cam = camPos()
     const hosts: (SceneObject | null)[] = [
       this.modeMenu.isVisible ? this.modeMenu.getSceneObject() : null,
       this.wordList && this.wordList.isVisible ? this.wordList.getSceneObject() : null,
       this.languages && this.languages.isVisible ? this.languages.getSceneObject() : null,
-      this.setupPanel.isVisible ? this.setupPanel.getSceneObject() : null,
       this.suggestion && this.suggestion.isVisible ? this.suggestion.getSceneObject() : null,
       this.practice.board.isVisible && !this.practice.board.tucked ? this.practice.board.getSceneObject() : null,
       this.order.phrases.isVisible && !this.order.tucked ? this.order.phrases.getSceneObject() : null,
@@ -674,7 +698,6 @@ export class WbwMain extends BaseScriptComponent {
       return
     }
     this.closeOpenThings()
-    if (!this.session.setupComplete) this.confirmSetup()
     if (this.arrivalPhase === "suggest") this.finishArrival()
     if (m === "practice" && this.session.mode !== "practice") this.modeBeforePractice = this.session.mode
     if (m === this.session.mode) {

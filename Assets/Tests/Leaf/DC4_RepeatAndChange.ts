@@ -26,7 +26,7 @@ export class DC4_RepeatAndChange extends Scenario {
       const o = t.order
 
       // sound off in the menu
-      await t.tap("MenuButton")
+      await t.pressMenu()
       await waitFor(() => t.main.menuOpen && t.hasEnabledInteractable("SoundToggleButton"), "menu with the sound toggle")
       await t.tap("SoundToggleButton")
       await waitFor(() => a.muted, "sound is off")
@@ -104,7 +104,7 @@ export class DC4_RepeatAndChange extends Scenario {
 
       // Practice waits while the conversation is going on (no board in front of the person)
       expect(o.inConversation, "in a conversation").toBe(true)
-      await t.tap("MenuButton")
+      await t.pressMenu()
       await waitFor(() => t.main.menuOpen && textOf("Label", findEnabled("ModePracticeButton")) === "Practice words later", "Practice waits in the menu")
       t.main.selectMode("practice")
       expect(t.main.currentMode, "Practice does not open now").toBe("live")
@@ -126,7 +126,7 @@ export class DC4_RepeatAndChange extends Scenario {
 
       // the goodbye is said: Practice is there again
       await waitFor(() => o.waitingFor === "done" && !o.inConversation, "the conversation is over", 8000)
-      await t.tap("MenuButton")
+      await t.pressMenu()
       await waitFor(() => t.main.menuOpen && textOf("Label", findEnabled("ModePracticeButton")) === "Practice", "Practice may be picked again")
       await t.tap("ModePracticeButton")
       await waitFor(() => t.main.currentMode === "practice", "Practice opens")

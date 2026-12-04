@@ -3,8 +3,7 @@
 // Checks: the café starts turned around the user, who stands outside facing the door; pointing at the
 // sign from outside names NYITVA and selecting it opens the card with its clip; walking up to the door
 // opens it; once inside the door closes again and pointing at the sign names ZÁRVA.
-// Drives: real SIK triggers on SetupSpeakEnglish, SetupLearnHungarian, SetupConfirmButton,
-//         SuggestLaterButton (the arrival offer at the door: Not now), MenuButton → ModeLearnButton, Learnable_nyitva, Learnable_zarva, WordCardCloseButton; pointer hover via
+// Drives: real SIK triggers on SuggestLanguageButton, MenuButton → PalmHomeButton (puts the arrival offer away), the menu → ModeLearnButton, Learnable_nyitva, Learnable_zarva, WordCardCloseButton; pointer hover via
 //         WbwTester.pointHold. Head moves with WbwTester.setHead (world yaw from yawToward).
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {expect} from "Leaf.lspkg/Utils/common/Expect"
@@ -21,9 +20,7 @@ export class DC6_Entrance extends Scenario {
     const t = new WbwTester()
     try {
       const m = t.main, cafe = m.cafe
-      await waitFor(() => m.setupPanel.isVisible && t.hasEnabledInteractable("SetupConfirmButton"), "setup panel visible", 15000)
-      t.quietMouse()
-      t.quietMic()
+      await t.startOutside()
       expect(cafe.startedOutside, "the café starts the user outside the entrance").toBe(true)
 
       const cafeT = cafe.getSceneObject().getTransform()
@@ -42,11 +39,10 @@ export class DC6_Entrance extends Scenario {
       const dist = Math.hypot(toSign.x, toSign.z)
       expect(dist > 250 && dist < 480, `standing outside, some steps from the door (${dist.toFixed(0)} cm)`).toBe(true)
 
-      // ── finish the setup out here: nothing is offered while the learner stands back ──
-      await t.tap("SetupSpeakEnglish")
-      await t.tap("SetupLearnHungarian")
-      await t.tap("SetupConfirmButton")
-      await waitFor(() => m.setupComplete && !m.setupPanel.isVisible, "setup complete")
+      // ── nothing to start or confirm (4 Dec): the words, the DEMO cards and pointing are on; nothing is offered while the learner stands back ──
+      expect(!m.panelOpen && !m.palmOpen && !t.card.isVisible, "nothing is open").toBe(true)
+      expect(m.arrivalPhase, "waiting for the learner to walk up").toBe("walkIn")
+      expect(t.hasEnabledInteractable("MenuButton"), "the DEMO Menu card").toBe(true)
       await sleep(1500)
       expect(m.suggestionVisible, "no offer while standing back from the door").toBe(false)
       expect(m.place, "still on the street").toBe("street")
@@ -67,8 +63,12 @@ export class DC6_Entrance extends Scenario {
       await t.tap("LanguagesCloseButton")
       await waitFor(() => !m.languagesOpen && m.suggestionVisible, "the offer is back")
       expect(textOf("FacadeName"), "the sign over the door names the café").toBe(CAFE_NAME.toUpperCase())
-      await t.tap("SuggestLaterButton")
-      await waitFor(() => !m.suggestionVisible && m.currentMode === "none" && t.hud.isVisible, "Look around: no mode, the Menu card stays")
+      await t.tap("MenuButton")
+      await waitFor(() => m.palmOpen && !m.suggestionVisible, "the offer waits while the hand is up", 3000)
+      await t.tap("PalmHomeButton")
+      await waitFor(() => !m.palmOpen && m.arrivalPhase === "done", "Home is an answer too", 3000)
+      await sleep(800)
+      expect(!m.suggestionVisible && m.currentMode === "none" && t.hud.isVisible, "no offer, no mode, the Menu card stays").toBe(true)
       await t.switchModeViaMenu("ModeLearnButton", "learn")
 
       // ── NYITVA from the street ──

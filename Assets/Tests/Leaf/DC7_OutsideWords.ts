@@ -4,7 +4,7 @@
 // 3 Dec: they answer like everything else, from the start and with no mode picked: pointing names the thing, selecting
 // it opens its card and says the word; what stands behind something (the fountain, seen from the door) answers only
 // from where it can be seen; NYITVA on the door answers from the street.
-// Drives: real SIK triggers on SetupConfirmButton, Learnable_megallo, Learnable_pad, MenuButton → ModeLearnButton,
+// Drives: real SIK triggers on Learnable_megallo, Learnable_pad, MenuButton → ModeLearnButton,
 //         WordCardCloseButton; pointer hover via WbwTester.pointHold. Head moves with WbwTester.setHead.
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {expect} from "Leaf.lspkg/Utils/common/Expect"

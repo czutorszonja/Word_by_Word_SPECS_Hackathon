@@ -132,6 +132,11 @@ export class Tour {
     this.S = phaseCState(t)
   }
 
+  /** The hand comes up, then Menu in its palm. */
+  async pressMenu(lookMs: number = 350): Promise<void> {
+    await this.t.pressMenu(lookMs)
+  }
+
   beat(id: string, what: string): void {
     log(`beat ${id} — ${what}`)
   }

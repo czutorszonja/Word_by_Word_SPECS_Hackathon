@@ -1,23 +1,34 @@
-// WbwRaiseHand.ts — detects "raise an open hand" on Specs via SIK hand tracking.
-// Owns: per-frame check of both hands: tracked, palm facing the user and raised to about chest /
-//       face height, held for `holdSeconds`. Fires once per raise (the hand must drop again
-//       before it can fire a second time). Reports where the palm is so the menu can open near it.
+// WbwRaiseHand.ts — detects "an open palm held up" on Specs via SIK hand tracking.
+// Owns: per-frame check of both hands: tracked, flat, palm facing the learner, raised to about chest / face height and
+//       looked at, held for `holdSeconds`. Reports where the small menu goes: beside the palm on the little-finger side
+//       (the palm's middle belongs to the system's own button). A hand that drops, or is lost for longer than
+//       `graceSeconds`, is down.
 // Must NOT: open UI itself (WbwMain does), or run in the Lens Studio preview without hands
-//           (it simply never fires there; the HUD "Menu" button is the preview stand-in).
+//           (it simply never fires there; the DEMO Menu card is the preview stand-in).
 import {HandInputData} from "SpectaclesInteractionKit.lspkg/Providers/HandInputData/HandInputData"
-import {camPos} from "./WbwSpatial"
+import {PalmState} from "SpectaclesInteractionKit.lspkg/Providers/HandInputData/TrackedHand"
+import {angleToDeg, camPos, camRightFlat} from "./WbwSpatial"
 
 export class WbwRaiseHand {
-  /** Seconds the palm must stay raised before the menu opens. */
+  /** Seconds the palm must stay raised before it counts. */
   holdSeconds = 0.35
+  /** A raised hand may be lost or turned this long without counting as down (s). */
+  graceSeconds = 0.6
   /** The palm counts as raised when it is no more than this far below the eyes (cm). */
   maxBelowEyesCm = 35
-  /** ...and within this distance of the head (cm). */
+  /** ...within this distance of the head (cm). */
   maxReachCm = 70
+  /** ...and looked at: this close to the middle of the view (deg) to come up. */
+  maxGazeDeg = 25
+  /** The small menu sits this far beside the palm (cm). */
+  besideCm = 9
 
-  private since: {[hand: string]: number} = {left: -1, right: -1}
-  private armed: {[hand: string]: boolean} = {left: true, right: true}
   private hands: HandInputData | null = null
+  private since = -1
+  private upSide: "left" | "right" | null = null
+  private lastSeen = 0
+  private lastBeside = vec3.zero()
+  private used = false
 
   constructor() {
     try {
@@ -27,38 +38,62 @@ export class WbwRaiseHand {
     }
   }
 
-  /** Call every frame. Returns the palm position when a raise completes, else null. */
-  update(): vec3 | null {
+  /** What this raise was for is done: the hand has to drop before it counts again. */
+  usedUp(): void {
+    if (this.upSide) this.used = true
+  }
+
+  /** Call every frame. While an open palm is held up: where the small menu goes; else null. */
+  update(): {beside: vec3} | null {
     if (!this.hands) return null
     const now = getTime()
-    for (const side of ["left", "right"] as const) {
-      let hand
-      try {
-        hand = this.hands.getHand(side)
-      } catch (e) {
-        continue
+    if (this.upSide) {
+      const p = this.palmOf(this.upSide, false)
+      if (p) {
+        this.lastSeen = now
+        this.lastBeside = this.beside(p, this.upSide)
+      } else if (now - this.lastSeen > this.graceSeconds) {
+        this.upSide = null
+        this.used = false
+        this.since = -1
+        return null
       }
-      if (!hand || !hand.isTracked()) {
-        this.since[side] = -1
-        this.armed[side] = true
-        continue
-      }
-      const palm = hand.getPalmCenter()
-      const eye = camPos()
-      const raised = palm !== null && hand.isFacingCamera() && palm.y > eye.y - this.maxBelowEyesCm && palm.distance(eye) < this.maxReachCm
-      if (!raised) {
-        this.since[side] = -1
-        this.armed[side] = true
-        continue
-      }
-      if (!this.armed[side]) continue
-      if (this.since[side] < 0) this.since[side] = now
-      if (now - this.since[side] >= this.holdSeconds) {
-        this.armed[side] = false
-        this.since[side] = -1
-        return palm
-      }
+      return this.used ? null : {beside: this.lastBeside}
     }
+    for (const side of ["left", "right"] as const) {
+      const p = this.palmOf(side, true)
+      if (!p) continue
+      if (this.since < 0) this.since = now
+      if (now - this.since < this.holdSeconds) return null
+      this.upSide = side
+      this.lastSeen = now
+      this.lastBeside = this.beside(p, side)
+      return {beside: this.lastBeside}
+    }
+    this.since = -1
     return null
+  }
+
+  /** One's own left palm has its little finger on the right. */
+  private beside(palm: vec3, side: "left" | "right"): vec3 {
+    return palm.add(camRightFlat().uniformScale(side === "left" ? this.besideCm : -this.besideCm)).add(camPos().sub(palm).normalize().uniformScale(2))
+  }
+
+  private palmOf(side: "left" | "right", strict: boolean): vec3 | null {
+    try {
+      const hand = this.hands!.getHand(side)
+      if (!hand || !hand.isTracked()) return null
+      const a = hand.getFacingCameraAngle()
+      if (a === null || a > (strict ? 40 : 60)) return null
+      if (strict && hand.palmState !== PalmState.Flat) return null
+      const palm = hand.getPalmCenter()
+      if (!palm) return null
+      const eye = camPos()
+      if (palm.y < eye.y - this.maxBelowEyesCm || palm.distance(eye) > this.maxReachCm) return null
+      if (strict && angleToDeg(palm) > this.maxGazeDeg) return null
+      return palm
+    } catch (e) {
+      return null
+    }
   }
 }

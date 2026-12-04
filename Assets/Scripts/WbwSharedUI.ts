@@ -80,7 +80,7 @@ export interface Tone { name: string; label: string; base: vec4; tint: vec4 }
 function tone(name: string, label: string, base: number[], tint: number[]): Tone {
   return {name, label, base: new vec4(base[0], base[1], base[2], 1), tint: new vec4(tint[0], tint[1], tint[2], 1)}
 }
-/** Learn (and app-level screens: setup, mode menu) — dusty slate blue #4E6A84, powder-blue tint #B9CEDF. */
+/** Learn (and app-level screens: the menus) — dusty slate blue #4E6A84, powder-blue tint #B9CEDF. */
 export const TONE_LEARN = tone("learn", "Learn", [0.306, 0.416, 0.518], [0.725, 0.808, 0.875])
 /** Use it live (real-life ordering) — dusty violet #675C86, lavender tint #CBBFE0. */
 export const TONE_LIVE = tone("live", "Use it live", [0.404, 0.361, 0.525], [0.796, 0.749, 0.878])

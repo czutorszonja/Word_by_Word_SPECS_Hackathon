@@ -47,7 +47,7 @@ export class DEMO_Video extends Scenario {
   private t0 = 0
 
   async run(): Promise<void> {
-    const t = new WbwTester({profile: "demo", keepSaved: true, keepSetup: true})
+    const t = new WbwTester({profile: "demo", keepSaved: true})
     const tour = new Tour(t)
     const m = t.main, o = t.order, s = m.getSession()
     setTourPace(0.85)
@@ -58,16 +58,8 @@ export class DEMO_Video extends Scenario {
       const saved = s.saved
       const ready = DEMO_EARLIER.every((id) => saved.indexOf(id) >= 0 && !s.isThisVisit(id)) && DEMO_NEW.every((id) => saved.indexOf(id) < 0)
       if (!ready) throw new Error(`demo profile not prepared (saved: '${saved.join(",")}'): run DEMO_Prepare, then DEMO_Video`)
-      // the pair is remembered, so no setup panel; if it shows anyway (not remembered), go through it quickly
-      await waitFor(() => m.arrivalPhase === "walkIn" || (m.setupPanel.isVisible && t.hasEnabledInteractable("SetupConfirmButton")), "start", 15000)
-      t.quietMouse()
-      t.quietMic()
+      await t.startOutside() // no start panel: it is simply on
       this.hideTestOverlay()
-      if (m.setupPanel.isVisible) {
-        log("demo: the language pair was not remembered; confirming it")
-        await t.tap("SetupConfirmButton")
-        await waitFor(() => m.setupComplete, "setup complete")
-      }
       const cafeT = m.cafe.getSceneObject().getTransform()
       /** Café-local point (x, z, height above the café floor) in world space: the café is turned
        *  around the user for the outside start, so every pose goes through its transform. */
@@ -115,7 +107,7 @@ export class DEMO_Video extends Scenario {
       await this.shot("03-inside")
       await go(-150, 30, -40, -10, 2.4)
       await go(0, 0, 0, -18, 1.6)
-      await tour.tap("MenuButton")
+      await tour.pressMenu(1300) // the hand with its small menu, then the full menu
       await waitFor(() => m.menuOpen, "the menu: Learn, Use it live, Practice")
       await sleep(1600)
       await tour.tap("ModeLearnButton")
@@ -238,7 +230,7 @@ export class DEMO_Video extends Scenario {
       await sleep(900) // the learner's own table: 8
       await this.shot("14-seated-at-table-8")
       await tour.glide({look: W(t8.x, t8.z, t8.y + 106)}, 0.7)
-      await tour.tap("MenuButton")
+      await tour.pressMenu()
       await sleep(800)
       await tour.tap("ModePracticeButton")
       const p = t.practice, b = t.board
@@ -268,7 +260,7 @@ export class DEMO_Video extends Scenario {
       await waitFor(() => !b.isVisible, "the view clears")
       await this.shot("17-order-arrives")
       await sleep(2600)
-      await tour.tap("MenuButton")
+      await tour.pressMenu()
       await sleep(700)
       await tour.tap("ModePracticeButton")
       await waitFor(() => b.state === "board" && p.pairsMatched === 2, "the same round, two pairs still matched", 5000)

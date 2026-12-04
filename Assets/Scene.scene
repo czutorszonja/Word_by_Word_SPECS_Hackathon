@@ -123,6 +123,7 @@
   EnvMapRotation: 0.000000
   DiffuseEnvTexture: !<reference> 00000000-0000-0000-0000-000000000000
   SpecularEnvTexture: !<reference> 00000000-0000-0000-0000-000000000000
+  SpecularCubemapTexture: !<reference> 00000000-0000-0000-0000-000000000000
   Color: {x: 1.000000, y: 0.880000, z: 0.700000, w: 1.000000}
   ShadowColor: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
   DynamicEnvInputTexture: !<reference> 00000000-0000-0000-0000-000000000000
@@ -170,6 +171,7 @@
   EnvMapRotation: 0.000000
   DiffuseEnvTexture: !<reference> 2013a19b-93c1-4f21-b7ea-876a33550c7b
   SpecularEnvTexture: !<reference> d795fd46-e16b-4cb9-8dfb-4ef227298f7a
+  SpecularCubemapTexture: !<reference> 00000000-0000-0000-0000-000000000000
   Color: {x: 1.000000, y: 0.930000, z: 0.820000, w: 1.000000}
   ShadowColor: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
   DynamicEnvInputTexture: !<reference> 00000000-0000-0000-0000-000000000000
@@ -3819,6 +3821,7 @@
   EnvMapRotation: 0.000000
   DiffuseEnvTexture: !<reference> 00000000-0000-0000-0000-000000000000
   SpecularEnvTexture: !<reference> 00000000-0000-0000-0000-000000000000
+  SpecularCubemapTexture: !<reference> 00000000-0000-0000-0000-000000000000
   Color: {x: 1.000000, y: 0.820000, z: 0.550000, w: 1.000000}
   ShadowColor: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
   DynamicEnvInputTexture: !<reference> 00000000-0000-0000-0000-000000000000
@@ -5814,6 +5817,7 @@
   EnvMapRotation: 0.000000
   DiffuseEnvTexture: !<reference> 00000000-0000-0000-0000-000000000000
   SpecularEnvTexture: !<reference> 00000000-0000-0000-0000-000000000000
+  SpecularCubemapTexture: !<reference> 00000000-0000-0000-0000-000000000000
   Color: {x: 1.000000, y: 0.850000, z: 0.600000, w: 1.000000}
   ShadowColor: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
   DynamicEnvInputTexture: !<reference> 00000000-0000-0000-0000-000000000000
@@ -14131,21 +14135,6 @@
     []
   Components:
     - !<own> f4e019be-92a7-4ae5-a986-04d88899bc44
-- !<SceneObject/4de8f962-30e5-4b6f-92df-49b785ffc2af>
-  PrefabRemaps:
-    []
-  Name: SetupPanelRoot
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: -12.000000, z: -70.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> e3087727-9c55-408e-8b3b-5761554d1140
 - !<SceneObject/4e2c96fd-18aa-4ab1-95bd-1bdefab3c452>
   PrefabRemaps:
     []
@@ -14697,6 +14686,7 @@
   EnvMapRotation: 0.000000
   DiffuseEnvTexture: !<reference> 00000000-0000-0000-0000-000000000000
   SpecularEnvTexture: !<reference> 00000000-0000-0000-0000-000000000000
+  SpecularCubemapTexture: !<reference> 00000000-0000-0000-0000-000000000000
   Color: {x: 1.000000, y: 0.850000, z: 0.620000, w: 1.000000}
   ShadowColor: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
   DynamicEnvInputTexture: !<reference> 00000000-0000-0000-0000-000000000000
@@ -23272,10 +23262,8 @@
     languages: true
     micAudio: true
     toastSeconds: true
-    setupDistanceCm: true
     raiseHandOpensMenu: true
-    skipSetup: true
-    rememberLanguages: true
+    skipArrival: true
     arrivalSuggestion: true
     toastFallbackSec: true
     offerAtDoorCm: true
@@ -23283,24 +23271,21 @@
     {}
   ScriptInputs:
     "":
-      setupPanel: !<MappingBased.AssignableType_1> e3087727-9c55-408e-8b3b-5761554d1140
-      toast: !<MappingBased.AssignableType_2> 03963009-1120-42ac-8ec3-456a3cdcf79f
-      hud: !<MappingBased.AssignableType_3> 927da07e-a683-425d-939c-e8b5448c2387
-      modeMenu: !<MappingBased.AssignableType_4> 4abf50ab-0f65-43d6-a06f-075098c286d9
-      cafe: !<MappingBased.AssignableType_5> 6e832f75-44ee-48a0-a887-7fad141343e0
-      learn: !<MappingBased.AssignableType_6> 73450ff6-7c10-4a22-b256-277169c2a41c
-      order: !<MappingBased.AssignableType_7> 3c654a4a-5111-41f4-8596-907142cf4882
-      practice: !<MappingBased.AssignableType_8> c47ac1fc-9859-42d3-8040-085eee966c6e
-      audio: !<MappingBased.AssignableType_9> cf4c2544-aa7d-442b-a91e-1cedf59e7db9
-      suggestion: !<MappingBased.AssignableType_10> 00000000-0000-0000-0000-000000000000
-      wordList: !<MappingBased.AssignableType_11> 00000000-0000-0000-0000-000000000000
-      languages: !<MappingBased.AssignableType_12> 00000000-0000-0000-0000-000000000000
+      toast: !<MappingBased.AssignableType_1> 03963009-1120-42ac-8ec3-456a3cdcf79f
+      hud: !<MappingBased.AssignableType_2> 927da07e-a683-425d-939c-e8b5448c2387
+      modeMenu: !<MappingBased.AssignableType_3> 4abf50ab-0f65-43d6-a06f-075098c286d9
+      cafe: !<MappingBased.AssignableType_4> 6e832f75-44ee-48a0-a887-7fad141343e0
+      learn: !<MappingBased.AssignableType_5> 73450ff6-7c10-4a22-b256-277169c2a41c
+      order: !<MappingBased.AssignableType_6> 3c654a4a-5111-41f4-8596-907142cf4882
+      practice: !<MappingBased.AssignableType_7> c47ac1fc-9859-42d3-8040-085eee966c6e
+      audio: !<MappingBased.AssignableType_8> cf4c2544-aa7d-442b-a91e-1cedf59e7db9
+      suggestion: !<MappingBased.AssignableType_9> 00000000-0000-0000-0000-000000000000
+      wordList: !<MappingBased.AssignableType_10> 00000000-0000-0000-0000-000000000000
+      languages: !<MappingBased.AssignableType_11> 00000000-0000-0000-0000-000000000000
       micAudio: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       toastSeconds: !<float> 3.000000
-      setupDistanceCm: !<float> 70.000000
       raiseHandOpensMenu: true
-      skipSetup: false
-      rememberLanguages: true
+      skipArrival: false
       arrivalSuggestion: true
       toastFallbackSec: 1.500000
       offerAtDoorCm: !<float> 170.000000
@@ -27425,12 +27410,12 @@
   Enabled: true
   ScriptAsset: !<reference> a2dcd910-c83c-44df-8dbc-6128ce621501
   ScriptInputsDefault:
-    {}
+    runAtStart: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      {}
+      runAtStart: ""
   ScriptTypes:
     "":
       {}
@@ -32709,6 +32694,7 @@
   EnvMapRotation: 0.000000
   DiffuseEnvTexture: !<reference> 00000000-0000-0000-0000-000000000000
   SpecularEnvTexture: !<reference> 00000000-0000-0000-0000-000000000000
+  SpecularCubemapTexture: !<reference> 00000000-0000-0000-0000-000000000000
   Color: {x: 1.000000, y: 0.820000, z: 0.550000, w: 1.000000}
   ShadowColor: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
   DynamicEnvInputTexture: !<reference> 00000000-0000-0000-0000-000000000000
@@ -34475,6 +34461,7 @@
   EnvMapRotation: 0.000000
   DiffuseEnvTexture: !<reference> 00000000-0000-0000-0000-000000000000
   SpecularEnvTexture: !<reference> 00000000-0000-0000-0000-000000000000
+  SpecularCubemapTexture: !<reference> 00000000-0000-0000-0000-000000000000
   Color: {x: 1.000000, y: 0.820000, z: 0.550000, w: 1.000000}
   ShadowColor: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
   DynamicEnvInputTexture: !<reference> 00000000-0000-0000-0000-000000000000
@@ -35930,6 +35917,7 @@
   EnvMapRotation: 0.000000
   DiffuseEnvTexture: !<reference> 00000000-0000-0000-0000-000000000000
   SpecularEnvTexture: !<reference> 00000000-0000-0000-0000-000000000000
+  SpecularCubemapTexture: !<reference> 00000000-0000-0000-0000-000000000000
   Color: {x: 1.000000, y: 0.850000, z: 0.600000, w: 1.000000}
   ShadowColor: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
   DynamicEnvInputTexture: !<reference> 00000000-0000-0000-0000-000000000000
@@ -36078,7 +36066,6 @@
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
   Children:
-    - !<own> 4de8f962-30e5-4b6f-92df-49b785ffc2af
     - !<own> f65c6b77-08a5-4daf-b371-7aa8286bdcc4
     - !<own> 0e171f33-0aa4-4621-984b-1557b436122d
     - !<own> b3a92beb-7922-4dff-b25e-f28321252e63
@@ -40861,26 +40848,6 @@
   BlendNormals: false
   BlendShapes:
     {}
-- !<ScriptComponent/e3087727-9c55-408e-8b3b-5761554d1140>
-  PrefabRemaps:
-    []
-  Name: WbwSetupPanelUI
-  Enabled: true
-  ScriptAsset: !<reference> bd0de456-6cf6-4d01-8b54-1fddaf0537f7
-  ScriptInputsDefault:
-    viewDistanceCm: true
-    headingText: true
-    languagesNoteText: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      viewDistanceCm: !<float> 70.000000
-      headingText: Choose your languages
-      languagesNoteText: "Change them any time in the menu: Languages"
-  ScriptTypes:
-    "":
-      {}
 - !<RenderMeshVisual/e3240d07-edf1-4949-b25c-829548b08dcf>
   PrefabRemaps:
     []

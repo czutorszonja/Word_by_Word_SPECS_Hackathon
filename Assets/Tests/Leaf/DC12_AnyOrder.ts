@@ -57,11 +57,11 @@ export class DC12_AnyOrder extends Scenario {
       expect(!!treeKey, "a tree can be seen").toBe(true)
 
       // the menu, Learn on and off, the languages and Practice: all on the street
-      await t.tap("MenuButton")
+      await t.pressMenu()
       await waitFor(() => m.menuOpen, "the menu opens outside")
       await t.tap("ModeLearnButton")
       await waitFor(() => m.currentMode === "learn" && !m.menuOpen, "Learn")
-      await t.tap("MenuButton")
+      await t.pressMenu()
       await waitFor(() => m.menuOpen, "the menu again")
       await t.tap("ModeLearnButton")
       await waitFor(() => m.currentMode === "none" && !m.menuOpen, "the active tile turns it off again")
@@ -71,7 +71,7 @@ export class DC12_AnyOrder extends Scenario {
       expect(it === "la fermata", `the tram stop in Italian (${it})`).toBe(true)
       m.setLanguage("hu")
       await ray.away(400) // the mouse would rest on the menu: a button takes only the first pointer on it
-      await t.tap("MenuButton")
+      await t.pressMenu()
       await waitFor(() => m.menuOpen, "the menu is open")
       await t.tap("ModePracticeButton")
       await waitFor(() => t.board.isVisible && t.board.state === "board", "Practice works out here (starter words)", 5000)
@@ -81,8 +81,15 @@ export class DC12_AnyOrder extends Scenario {
 
       // ════════ arriving: noticed at the door, offered once, never in the way ════════
       const door = t.at(-553, 20)
+      await t.tap("MenuButton") // with the hand up it waits
+      await waitFor(() => m.palmOpen, "the hand is up", 3000)
       await stand(-712, 20, door)
+      await sleep(1200)
+      expect(m.suggestionVisible, "no offer on top of the hand").toBe(false)
+      expect(m.offerCount, "not yet").toBe(0)
+      await t.tap("MenuButton")
       await waitFor(() => m.suggestionVisible, "Café detected", 4000)
+      expect(m.offerCount, "once").toBe(1)
       expect(m.toastTrigger, "by the door").toBe("door")
       await stand(-430, 40, t.at(0, 60))
       await sleep(600)
@@ -148,7 +155,7 @@ export class DC12_AnyOrder extends Scenario {
       m.getSession().save("asztal") // two saved words make pairs
       const t8 = t.main.cafe.getSceneObject().getTransform().getInvertedWorldTransform().multiplyPoint(findEnabled("Table_8")!.getTransform().getWorldPosition())
       await stand(t8.x - 41, t8.z - 41, t.at(t8.x, t8.z, 100), 120)
-      await t.tap("MenuButton")
+      await t.pressMenu()
       await waitFor(() => m.menuOpen, "the menu is open")
       await t.tap("ModePracticeButton")
       await waitFor(() => t.board.isVisible && t.board.state === "board", "a board at the table", 5000)
@@ -170,7 +177,7 @@ export class DC12_AnyOrder extends Scenario {
       await waitFor(() => !o.folded, "back at the counter: it is there again", 6000)
       await ray.away()
       // and out of ordering again: looking around
-      await t.tap("MenuButton")
+      await t.pressMenu()
       await waitFor(() => m.menuOpen, "the menu is open")
       await t.tap("ModeUseLiveButton")
       await waitFor(() => m.currentMode === "none", "its tile turns it off")

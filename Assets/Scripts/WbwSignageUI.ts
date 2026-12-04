@@ -16,7 +16,8 @@ const CHALK_FONT = requireAsset("../Fonts/Kalam.ttf") as Font
 const TEXT_HALF_W = 8
 const CHALK_SOFT = new vec4(0.86, 0.84, 0.76, 1)
 // dark lettering on the cream enamel plates (readable in the preview; on the glasses dark reads as cut-out letters)
-const SIGN_OPEN = new vec4(0.10, 0.35, 0.20, 1)
+// the street side of the door sign is in its own shade: light letters
+const SIGN_OPEN = new vec4(1.0, 0.97, 0.88, 1)
 const SIGN_CLOSED = new vec4(0.60, 0.10, 0.10, 1)
 
 /** Menu board layout in board-local cm (origin = board centre). The drink lines' Learnable_<id> hit

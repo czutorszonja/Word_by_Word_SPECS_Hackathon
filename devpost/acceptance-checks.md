@@ -89,6 +89,35 @@ Kinds of verification:
   first read "Practice after ordering"; `DC4` and `SHOTS_Stage27` were re-run after the rewording, the others were not.
 - No scenario covers walking away (Practice allowed again at 300 cm) or the goodbye being said while the menu is open.
 
+## 4 Dec: the palm menu, no start panel, Lens Studio 5.25.1
+
+All scenarios on the final code, in Lens Studio 5.25.1 (the LEAF panel is not installed in 5.25.1, so each was started
+by `LeafIndex`'s "Run at start" field, which is cleared again and only works in the editor):
+
+| Scenario | Result | Time |
+|---|---|---|
+| DC1_ModeMenu (the menu now comes from the palm: DEMO card → hand → Menu) | pass | 43.3 s |
+| DC2_Learn | pass | 27.7 s |
+| DC3_CoffeeOnly | pass | 29.2 s |
+| DC4_RepeatAndChange | pass | 45.6 s |
+| DC5_Practice | pass | 35.4 s |
+| DC6_Entrance (now also: nothing to start; Home on the palm puts the arrival offer away) | pass | 14.6 s |
+| DC7_OutsideWords | pass | 9.4 s |
+| DC8_SaveForRestart | pass | 6.1 s |
+| DC9_SavedAfterRestart (right after DC8) | pass | 30.5 s |
+| DC10_MixedReview | pass | 27.2 s |
+| DC11_SmallCollections | pass | 41.0 s |
+| DC12_AnyOrder (now also: no offer while the hand is up, it comes once it goes down) | pass | 126.3 s |
+| DC13_PalmMenu (new: up and down, Menu, looking up, Sound, the language, Home, nothing pressed through the hand, one thing at a time, and the same with the mouse's own ray) | pass | 29.2 s |
+| SHOTS_Walkaround (23 views, looked at one by one) | pass | 191.2 s |
+| DEMO_Prepare, then DEMO_Video | pass, "DEMO done in 147.4 s" | 147.4 s |
+
+- Unit tests: 18 of 18 pass.
+- Seen in the Specs view: the hand with its four buttons and the full menu opened from it
+  (`development-timeline/2026-12-04_0713_30_palm-menu_hand-with-small-menu.png`, `…_0714_30_palm-menu_full-menu-from-the-palm.png`).
+- Not tested: the real palm on the glasses (hand tracking) and the system palm menu (it registers in the preview,
+  "states known: true", but the preview has no system menu to open).
+
 ## Layout problems the preview showed, and the fixes (2 Dec)
 
 - The conversation strip (his subtitle with Repeat?, the phrase with its action, the listening line) ran off the
@@ -118,5 +147,4 @@ Kinds of verification:
   and their review history do survive a restart.
 - **Sample words:** the street and park words are a labelled demo sample. They are shown in Words saved
   and outside the café, but never used in Practice.
-- **Languages:** only English → Hungarian has words. The store keeps each language pair separate, but
-  that is not a second word pack.
+- **Languages:** the words can be learned in five languages (Hungarian, German, Spanish, French, Italian), all from English; the conversation at the counter is Hungarian only. The store keeps each language pair separate.

@@ -80,7 +80,7 @@ export interface Tone { name: string; label: string; base: vec4; tint: vec4 }
 function tone(name: string, label: string, base: number[], tint: number[]): Tone {
   return {name, label, base: new vec4(base[0], base[1], base[2], 1), tint: new vec4(tint[0], tint[1], tint[2], 1)}
 }
-/** Learn (and app-level screens: setup, mode menu) — dusty slate blue #4E6A84, powder-blue tint #B9CEDF. */
+/** Learn (and app-level screens: the menus) — dusty slate blue #4E6A84, powder-blue tint #B9CEDF. */
 export const TONE_LEARN = tone("learn", "Learn", [0.306, 0.416, 0.518], [0.725, 0.808, 0.875])
 /** Use it live (real-life ordering) — dusty violet #675C86, lavender tint #CBBFE0. */
 export const TONE_LIVE = tone("live", "Use it live", [0.404, 0.361, 0.525], [0.796, 0.749, 0.878])
@@ -312,6 +312,8 @@ export interface ButtonOpts {
   labelColor?: vec4
   /** Tone of the button (default: the tone of the panel being built). */
   tone?: Tone
+  /** A demo stand-in: neutral clear glass, none of the app's tones. */
+  demo?: boolean
 }
 
 /**
@@ -338,7 +340,8 @@ export function button(parent: SceneObject, name: string, w: number, h: number, 
     lbl = text(face, "Label", label, role, dist, {w: lw, h: o?.column ? Math.max(1.4, h - iconSize - 1) : Math.min(h, 2.8), color: o?.labelColor, onPanel: false})
   }
   if (o?.asItem !== false) register(parent, item(so, w, h))
-  styleWhenReady(btn, !!o?.primary, o?.tone)
+  if (o?.demo) styleDemoChip(btn)
+  else styleWhenReady(btn, !!o?.primary, o?.tone)
   btn.onTriggerUp.add(() => onClick())
   return {so, btn, face, label: lbl, icon}
 }
@@ -397,49 +400,45 @@ export function styleButton(btn: Button, primary: boolean = false, t: Tone = cur
   }
 }
 
-/** Demo stand-ins (Menu (demo), Said it (demo)): they do not exist in the real app, so they are drawn as
- *  faintly as possible — a see-through fill and a thin, dim outline; a little brighter only while pointed
- *  at, so the preview mouse can still find them (1 Dec, learner). */
-export function styleGhostButton(btn: Button, alpha: number = 0.22): void {
-  const t = currentTone // the tone of the panel being built, captured now (apply runs in later frames)
+/**
+ * The DEMO stand-in cards (Menu, Said it): clear neutral charcoal glass with a thin white edge, never one of the mode
+ * tones (app panels are never neutral), so it is plain that they belong to the demo and not to the app (3 Dec).
+ * UIKit buttons are opaque by default: with `transparencyEnabled` both the fill and the border keep their alpha
+ * (the 2 Dec note "the border ignores its alpha" was that missing switch).
+ */
+export function styleDemoChip(btn: Button): void {
   const apply = () => {
     const v = btn.visual as unknown as RoundedRectangleVisual
     if (!v) return
     try {
       const anyV = v as unknown as {[k: string]: unknown}
-      const states: [string, vec4, vec4][] = [
-        ["Default", shade(t.base, 0, alpha), new vec4(1, 1, 1, alpha)],
-        ["Hovered", shade(t.base, 0.1, alpha + 0.25), new vec4(1, 1, 1, 0.6)],
-        ["Triggered", shade(t.base, 0.2, alpha + 0.35), new vec4(1, 1, 1, 0.7)],
-        ["ToggledDefault", shade(t.base, 0, alpha), new vec4(1, 1, 1, alpha)],
-        ["ToggledHovered", shade(t.base, 0.1, alpha + 0.25), new vec4(1, 1, 1, 0.6)],
-        ["ToggledTriggered", shade(t.base, 0.2, alpha + 0.35), new vec4(1, 1, 1, 0.7)],
-        ["Inactive", shade(t.base, 0, alpha * 0.5), new vec4(1, 1, 1, alpha * 0.5)],
+      anyV["transparencyEnabled"] = true
+      const rows: [string, number, number, number][] = [ // state, fill alpha, edge alpha, edge size
+        ["Default", 0.28, 0.5, 0.07], ["Hovered", 0.55, 1, 0.12], ["Triggered", 0.7, 1, 0.14],
+        ["ToggledDefault", 0.28, 0.5, 0.07], ["ToggledHovered", 0.55, 1, 0.12], ["ToggledTriggered", 0.7, 1, 0.14],
+        ["Inactive", 0.15, 0.25, 0.07],
       ]
-      for (const [st, col, border] of states) {
+      for (const [st, fa, ba, bs] of rows) {
         const lc = st.charAt(0).toLowerCase() + st.slice(1)
-        anyV["base" + st + "Color"] = col
+        const fill = new vec4(0.1, 0.1, 0.11, fa), edge = new vec4(0.97, 0.97, 0.97, ba)
+        anyV["base" + st + "Color"] = fill
         anyV[lc + "BaseType"] = "Gradient"
-        anyV[lc + "Gradient"] = solidGradient(col)
-        anyV["border" + st + "Color"] = border
-        anyV["border" + st + "Gradient"] = solidGradient(border)
+        anyV[lc + "Gradient"] = solidGradient(fill)
+        anyV["border" + st + "Color"] = edge
+        anyV["border" + st + "Gradient"] = solidGradient(edge)
         anyV[lc + "BorderType"] = "Gradient"
         anyV[lc + "HasBorder"] = true
-        anyV[lc + "BorderSize"] = BUTTON_OUTLINE_SIZE
+        anyV[lc + "BorderSize"] = bs
       }
-      v.cornerRadius = BUTTON_RADIUS
+      v.cornerRadius = 0.7
     } catch (e) {
-      print("WbwSharedUI: ghost button style not applied: " + e)
+      print("WbwSharedUI: demo card style not applied: " + e)
     }
   }
-  // the regular style is applied on init as well: paint the ghost style after it, for a few frames
-  const ev = btn.createEvent("UpdateEvent")
-  let frames = 0
-  ev.bind(() => {
-    apply()
-    if (++frames > 4) ev.enabled = false
-  })
+  if (btn.visual) apply()
+  else btn.onInitialized.add(apply)
 }
+
 /** Paint a button's inactive state a solid colour and make it inactive (e.g. matched = green). */
 export function setInactiveColor(btn: Button, color: vec4): void {
   const apply = () => {
@@ -464,7 +463,7 @@ export const HEADER_RULE_H = 0
 
 /**
  * Formerly a three-dash "word · by · word" heading mark. The learner found it meaningless, so it draws
- * nothing now: panels name their content instead (e.g. the menu's "Current mode"). Kept as a no-op so
+ * nothing now: panels name their content instead (e.g. a list's title). Kept as a no-op so
  * existing callers stay valid; the returned object is empty, disabled and not a flex item.
  */
 export function headerRule(parent: SceneObject, rowW: number = 0, name: string = "HeaderRule"): SceneObject {

@@ -24,6 +24,7 @@
   VersionPatch: 0
   VersionPrerelease: ""
   UpdateOrder: 0
+  RunInEditor: false
   ComponentUid: 8c82a549-39b5-4b8d-9740-13ed7ce1dce7
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
@@ -45,9 +46,9 @@
     -
       {}
   InputLines:
-    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">WbwServerCaptionUI – server speech caption (HU + EN)</span>"}'
+    - "// @ui {\"widget\":\"label\", \"label\":\"<span style=\\\"color: #60A5FA;\\\">WbwServerCaptionUI – the person's subtitle</span>\"}"
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
     - '// @input float readDistanceCm = 80 {"hint":"Distance the text is sized for (cm): the conversation strip sits about this far away", "widget":"slider", "min":50, "max":250, "step":5}'
-    - '// @input bool showEnglish = true {"hint":"Show the English translation under the Hungarian line"}'
+    - '// @input bool showEnglish = true {"hint":"Show the meaning under the line"}'
     - '// @ui {"widget":"group_end"}'

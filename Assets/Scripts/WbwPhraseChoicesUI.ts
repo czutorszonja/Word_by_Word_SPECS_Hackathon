@@ -6,13 +6,21 @@
 //       Emits onPick(phraseId) on every card press, also on the card that is already chosen
 //       (= listen again). Choosing is not answering: the controller records an answer only once the
 //       learner has said it.
+//       3 Dec: a card may carry ONE small contextual action under it ("Takeaway instead", "Without it"):
+//       it swaps the phrase for its alternative (the controller decides); it never builds a sentence.
+//       Emits onAlt(actionId).
 // Must NOT: decide which phrases to offer, advance the order, play audio, or place itself.
-// Stable names: PhraseChoices, Head / Prompt, Cards, PhraseCard_<phraseId>
-//               (e.g. PhraseCard_szendvicset) with Face / Picture and Words / Hu / En.
+//       3 Dec: a small X closes the card (a phrase that was asked for must never be in the way); emits onClose.
+// Stable names: PhraseChoices, Head / Prompt, PhraseCloseButton, Cards, PhraseCard_<phraseId>
+//               (e.g. PhraseCard_szendvicset) with Face / Picture and Words / Hu / En; PhraseAltButton.
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {Button} from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
-import {flexBox, image, item, lineHeightCm, obj, panel, register, retire, setToggleLater, styleWhenReady, text, textWidthCm, READ_BOOST, TEXT_SOFT, useTone, TONE_LIVE} from "./WbwSharedUI"
+import {button, flexBox, image, item, lineHeightCm, obj, panel, register, retire, setToggleLater, styleWhenReady, text, textWidthCm, READ_BOOST, TEXT_SOFT, useTone, TONE_LIVE} from "./WbwSharedUI"
+
+const ICON_CLOSE = requireAsset("../Icons/close.png") as Texture
+/** The X in the head (cm, also its pointing area). */
+const CLOSE_S = 2.8
 
 // English line and the prompt are secondary: ~80 % of the Hungarian size
 const EN_SCALE = 0.8
@@ -25,6 +33,8 @@ export interface PhraseCardData {
   chosen: boolean
   /** A reply with a gap still to fill: shown as plain text, not a button. */
   blank?: boolean
+  /** One small contextual action under the card (e.g. {id: "takeaway", label: "Takeaway instead"}). */
+  alt?: {id: string; label: string}
 }
 
 @component
@@ -63,6 +73,14 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
   private _onPick = new Event<string>()
   /** A card was pressed (arg: its phrase id). Fires on every press, also on the chosen card. */
   get onPick(): PublicApi<string> { return this._onPick.publicApi() }
+  private _onClose = new Event<void>()
+  /** The small X: the learner does not need this phrase. */
+  get onClose(): PublicApi<void> { return this._onClose.publicApi() }
+  private _onAlt = new Event<string>()
+  /** The small contextual action under the card was pressed (arg: its action id). */
+  get onAlt(): PublicApi<string> { return this._onAlt.publicApi() }
+  /** Label of the contextual action shown now ("" = none). */
+  altLabel: string = ""
 
   /** Phrase ids currently offered (empty when hidden). */
   offeredIds: string[] = []
@@ -76,7 +94,7 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
 
   show(cards: PhraseCardData[], prompt: string): void {
     this.hide()
-    const gap = 1.3, pad = 0.8, cardPadX = 0.6, cardPadY = 0.6, picGap = 0.5, headGap = 1
+    const gap = 1.3, pad = 0.8, cardPadX = 0.6, cardPadY = 0.6, picGap = 0.5
     const enBoost = READ_BOOST * EN_SCALE
     // compact cards: small picture on the left, Hungarian (primary) over English (smaller).
     // One line each when the row fits; otherwise wrap to at most two lines; if the row is still too
@@ -87,8 +105,9 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
       // the generic width estimate runs ~20 % wide for these fonts on phrases; 0.95 keeps a safety margin.
       // A short word has few narrow letters to average out ("Köszönöm!" wrapped its "!"), so it gets more.
       const fit = (n: number) => n <= 12 ? 1.1 : 0.95
-      const huWs = cards.map((c) => (textWidthCm(c.hu.length, "Callout", d, false) + 0.3) * fit(c.hu.length))
-      const enWs = cards.map((c) => (textWidthCm(c.en.length, "Caption", d, false, enBoost) + 0.3) * fit(c.en.length))
+      // a blank card's words sit straight on the panel, where text is drawn 15 % larger: measure them so
+      const huWs = cards.map((c) => (textWidthCm(c.hu.length, "Callout", d, !!c.blank) + 0.3) * fit(c.hu.length))
+      const enWs = cards.map((c) => (textWidthCm(c.en.length, "Caption", d, !!c.blank, enBoost) + 0.3) * fit(c.en.length))
       const single = cards.map((c, i) => Math.max(3.5, huWs[i], enWs[i]))
       const rowOf = (ws: number[]) => ws.reduce((a, b) => a + b + extra, 0) + (cards.length - 1) * gap
       const oneLine = rowOf(single) <= this.maxRowCm
@@ -104,22 +123,31 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
     let m = measure(this.readDistanceCm)
     while (m.rowW > this.maxRowCm && m.d - 5 >= this.minReadDistanceCm) m = measure(m.d - 5)
     const d = m.d, picS = m.picS, textWs = m.textWs, rowW = m.rowW
-    const huH = m.huLines * lineHeightCm("Callout", d, false), enH = m.enLines * lineHeightCm("Caption", d, false, enBoost)
+    const anyBlank = cards.some((c) => !!c.blank)
+    const huH = m.huLines * lineHeightCm("Callout", d, anyBlank), enH = m.enLines * lineHeightCm("Caption", d, anyBlank, enBoost)
     const ch = 2 * cardPadY + huH + enH
     const widths = textWs.map((tw) => tw + m.extra)
     const promptH = lineHeightCm("Caption", d, false, enBoost)
     const promptW = textWidthCm(prompt.length, "Caption", d, false, enBoost) + 0.6
     // The prompt has to fit the panel as well: a single short card ("Köszönöm!") is narrower than it.
-    const innerW = Math.max(rowW, promptW)
+    const alt = cards.length === 1 && cards[0].alt ? cards[0].alt : null
+    const altH = alt ? 3.8 : 0
+    const altW = alt ? textWidthCm(alt.label.length, "Caption", d, false, enBoost) + 2.6 : 0
+    // the action sits beside a short phrase ("Itt eszem." · Takeaway instead) and under a long one
+    const altBeside = !!alt && rowW + gap + altW <= this.maxRowCm
+    const cardsH = altBeside ? Math.max(ch, altH) : ch
+    const headH = Math.max(promptH, CLOSE_S)
+    const innerW = Math.max(altBeside ? rowW + gap + altW : rowW, promptW + 2 * (CLOSE_S + 0.5), altBeside ? 0 : altW)
     const W = innerW + 2 * pad
-    const H = 2 * pad + promptH + 0.4 + ch
+    const H = 2 * pad + headH + 0.4 + cardsH + (alt && !altBeside ? 0.4 + altH : 0)
     this.lastSizeCm = new vec2(W, H)
     useTone(TONE_LIVE)
     const p = panel(this.sceneObject, "PhraseChoices", W, H, {gap: 0.4, padX: pad, padY: pad, justify: FlexJustify.Center, align: FlexAlign.Center})
     this.root = p.root
-    const head = flexBox(p.content, "Head", "row", innerW, promptH, {gap: headGap, justify: FlexJustify.Center, align: FlexAlign.Center})
-    text(head, "Prompt", prompt, "Caption", d, {w: promptW, h: promptH, color: TEXT_SOFT, onPanel: false, boost: enBoost})
-    const row = flexBox(p.content, "Cards", "row", rowW, ch, {gap: gap, justify: FlexJustify.Center, align: FlexAlign.Center})
+    const head = flexBox(p.content, "Head", "row", innerW, headH, {gap: 0.5, justify: FlexJustify.SpaceBetween, align: FlexAlign.Center})
+    text(head, "Prompt", prompt, "Caption", d, {w: innerW - CLOSE_S - 0.5, h: promptH, color: TEXT_SOFT, align: "left", onPanel: false, boost: enBoost})
+    button(head, "PhraseCloseButton", CLOSE_S, CLOSE_S, "", d, () => this._onClose.invoke(), {icon: ICON_CLOSE, iconSize: 1.5})
+    const row = flexBox(p.content, "Cards", "row", altBeside ? rowW + gap + altW : rowW, cardsH, {gap: gap, justify: FlexJustify.Center, align: FlexAlign.Center})
     this.cards = {}
     this.offeredIds = []
     let chosen = ""
@@ -130,6 +158,25 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
       if (c.chosen) chosen = c.id
     })
     if (chosen) this.setChosen(chosen)
+    this.altLabel = ""
+    if (alt) {
+      const altRow = altBeside ? row : flexBox(p.content, "Alt", "row", innerW, altH, {gap: 0, justify: FlexJustify.Center, align: FlexAlign.Center})
+      this.altButton(altRow, alt.id, alt.label, altW, altH, d, enBoost)
+      this.altLabel = alt.label
+    }
+  }
+
+  /** The small contextual action: a quiet button with a short label. */
+  private altButton(parent: SceneObject, id: string, label: string, w: number, h: number, d: number, boost: number): void {
+    const so = obj(parent, "PhraseAltButton", new vec3(0, 0, 0.1))
+    const btn = so.createComponent(Button.getTypeName()) as Button
+    btn.size = new vec3(w, h, 1)
+    styleWhenReady(btn)
+    const face = flexBox(so, "Face", "row", w, h, {gap: 0, justify: FlexJustify.Center, align: FlexAlign.Center})
+    face.getTransform().setLocalPosition(new vec3(0, 0, 0.08))
+    text(face, "Label", label, "Caption", d, {w: w - 0.8, h: Math.min(h, 2.6), onPanel: false, boost: boost})
+    register(parent, item(so, w, h))
+    btn.onTriggerUp.add(() => this._onAlt.invoke(id))
   }
 
   hide(): void {
@@ -138,6 +185,7 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
     this.cards = {}
     this.chosenId = ""
     this.offeredIds = []
+    this.altLabel = ""
   }
 
   /** Single select: `id` becomes the chosen (selected) card and every other card is deselected; "" = none. */

@@ -24,6 +24,7 @@
   VersionPatch: 0
   VersionPrerelease: ""
   UpdateOrder: 0
+  RunInEditor: false
   ComponentUid: 0f62ce13-f721-4692-8db1-f9bbad6a313b
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
@@ -45,7 +46,7 @@
     -
       {}
   InputLines:
-    - "// @ui {\"widget\":\"label\", \"label\":\"WbwLanguagesUI – I speak / I'm learning (the demo carries English → Hungarian)\"}"
+    - "// @ui {\"widget\":\"label\", \"label\":\"WbwLanguagesUI – I speak / I'm learning (five languages to learn)\"}"
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
     - '// @input float viewDistanceCm = 72 {"hint":"Viewing distance the text is sized for (cm)", "widget":"slider", "min":40, "max":100, "step":5}'

@@ -2,11 +2,12 @@
 // Owns: the ONE phrase the learner can say for a thing they point at (1 Dec, second opinion: "replace the
 //       generic Use it live hand-off with a contextual 'How do I ask for this?' that works for the selected
 //       item, including coffee and pastries; keep the Hungarian grammar logic"), and the few phrases that
-//       answer a question or ask for something (repeat, here / takeaway, the table). Each phrase says what
+//       answer a question or ask for something (here / takeaway, the table). Each phrase says what
 //       it means as an Utterance, so whoever listens (the demo barista) can react to what was said.
 // Grammar: a sandwich filling uses the phrase model's forms ("Kérek uborkát a szendvicsembe."); a pastry,
 //       a drink or the table uses the vocabulary's request sentence ("Egy tejeskávét kérek."). A phrase
 //       without a voice clip is still shown: audio is optional.
+//       3 Dec: a sandwich filling also has "Without it" ("Uborka nélkül, kérem.") as one contextual action.
 // Must NOT: play audio, touch the scene, or know about the demo script.
 import {PHRASES, wordById, WordEntry} from "./WbwVocab"
 import {canUseInPhrase, PhraseHelperModel} from "./WbwPhraseHelperModel"
@@ -14,7 +15,7 @@ import {canUseInPhrase, PhraseHelperModel} from "./WbwPhraseHelperModel"
 /** What a phrase means, for whoever hears it. */
 export type Utterance =
   | {kind: "request"; itemId: string; change: boolean}
-  | {kind: "repeat"}
+  | {kind: "without"; itemId: string}
   | {kind: "here"}
   | {kind: "takeaway"}
   | {kind: "table"; num: number}
@@ -36,8 +37,13 @@ export interface AskPhrase {
 export type ItemKind = "filling" | "sandwich" | "food" | "drink" | "table" | "none"
 
 /** Things you can ask for by name (their request sentence is in WbwVocab). */
-const FOOD = ["szendvics", "repatorta", "perec", "kakaos_csiga", "pogacsa", "kenyer"]
+const FOOD = ["szendvics", "repatorta", "perec", "kakaos_csiga", "pogacsa", "kenyer", "croissant"]
 const DRINK = ["kave", "tejeskave", "presszo", "forro_csoki", "viz", "csesze", "zabtej", "mandulatej"]
+
+/** Request sentences of things that are not in the ordering vocabulary. */
+const EXTRA: {[id: string]: {hu: string; en: string; audio: string}} = {
+  croissant: {hu: "Egy croissant-t kérek.", en: "I'd like a croissant, please.", audio: "p_croissant"},
+}
 
 export function itemKind(id: string): ItemKind {
   if (id === "szendvics") return "sandwich"
@@ -58,10 +64,9 @@ export function canAsk(id: string): boolean {
  * is asked as "Kérek … a szendvicsembe.". `change`: the learner changes what they want ("Inkább …").
  */
 export function askPhrase(id: string, change: boolean = false): AskPhrase | null {
-  const w = wordById(id)
-  if (!w) return null
+  const w = wordById(id), extra = EXTRA[id]
   const kind = itemKind(id)
-  if (kind === "none") return null
+  if (kind === "none" || (!w && !extra)) return null
   let hu = "", en = "", audio = ""
   if (kind === "filling") {
     const m = new PhraseHelperModel()
@@ -71,6 +76,10 @@ export function askPhrase(id: string, change: boolean = false): AskPhrase | null
     hu = b.hu
     en = b.en
     audio = b.audioKey
+  } else if (!w) {
+    hu = extra.hu
+    en = extra.en
+    audio = extra.audio
   } else {
     hu = w.exampleHu
     en = w.exampleEn
@@ -85,9 +94,22 @@ export function askPhrase(id: string, change: boolean = false): AskPhrase | null
   return {id: (change ? "change_" : "ask_") + id, hu, en, audio, says: kind === "table" ? null : {kind: "request", itemId: id, change}}
 }
 
-/** "Sorry, could you say that again?" (no clip: shown only). */
-export function repeatPhrase(): AskPhrase {
-  return {id: "repeat", hu: "Elnézést, megismételné?", en: "Sorry, could you say that again?", audio: "", says: {kind: "repeat"}}
+/**
+ * "Without it" for a sandwich filling (3 Dec: kept as one simple contextual action on the phrase card, never
+ * a sentence to assemble): "Uborka nélkül, kérem." Null for anything that is not a filling.
+ */
+export function withoutPhrase(id: string): AskPhrase | null {
+  if (itemKind(id) !== "filling") return null
+  const m = new PhraseHelperModel()
+  if (!m.useWord(id)) return null
+  m.setPattern("without")
+  const b = m.build()
+  return {id: "without_" + id, hu: b.hu, en: b.en, audio: b.audioKey, says: {kind: "without", itemId: id}}
+}
+
+/** True if a "Without it" alternative exists for this item. */
+export function canAskWithout(id: string): boolean {
+  return itemKind(id) === "filling"
 }
 
 /** Here or to take away. */

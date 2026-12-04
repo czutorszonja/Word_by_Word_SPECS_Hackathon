@@ -24,15 +24,16 @@
   VersionPatch: 0
   VersionPrerelease: ""
   UpdateOrder: 0
+  RunInEditor: false
   ComponentUid: ee065647-ad41-4081-8c74-28152883d43f
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
-    maxRowWidthCm: false
-    minViewDistanceCm: false
+    maxRowCm: false
+    minReadDistanceCm: false
     pictureSizeCm: false
+    readDistanceCm: false
     showPictures: false
-    viewDistanceCm: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -42,10 +43,10 @@
   Attachments:
     []
   DefaultScriptInputs:
-    - maxRowWidthCm: !<float> 46.000000
+    - maxRowCm: !<float> 36.000000
       pictureSizeCm: 2.800000
-      viewDistanceCm: !<float> 60.000000
-      minViewDistanceCm: !<float> 80.000000
+      readDistanceCm: !<float> 80.000000
+      minReadDistanceCm: !<float> 70.000000
       showPictures: true
   ScriptTypes:
     -
@@ -54,9 +55,9 @@
     - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">WbwPhraseChoicesUI – phrase cards (picture + HU + EN)</span>"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
-    - '// @input float maxRowWidthCm = 72 {"hint":"Widest the card row should get (cm). Wider rows first wrap phrases to two lines, then use slightly smaller text", "widget":"slider", "min":20, "max":90, "step":1}'
+    - '// @input float maxRowCm = 36 {"hint":"Widest the card row should get (cm). Wider rows first wrap phrases to two lines, then use slightly smaller text", "widget":"slider", "min":20, "max":90, "step":1}'
     - '// @input float pictureSizeCm = 4 {"hint":"Size of the small picture on each phrase card (cm)", "widget":"slider", "min":1.5, "max":5, "step":0.1}'
-    - '// @input float viewDistanceCm = 155 {"hint":"Distance the card text is sized for (cm). The cards lie ~125 cm away on the counter; sizing for less keeps them compact.", "widget":"slider", "min":60, "max":200, "step":5}'
-    - '// @input float minViewDistanceCm = 130 {"hint":"Smallest text sizing distance used to fit many cards in the row (cm); keeps the English line readable", "widget":"slider", "min":60, "max":180, "step":5}'
+    - '// @input float readDistanceCm = 80 {"hint":"Distance the card text is sized for (cm): the conversation strip sits about this far away", "widget":"slider", "min":50, "max":200, "step":5}'
+    - '// @input float minReadDistanceCm = 70 {"hint":"Smallest text sizing distance used to fit the row (cm); keeps the English line readable", "widget":"slider", "min":50, "max":180, "step":5}'
     - '// @input bool showPictures = true {"hint":"Show pictures on phrase cards (the learner will decide after the first run)"}'
     - '// @ui {"widget":"group_end"}'

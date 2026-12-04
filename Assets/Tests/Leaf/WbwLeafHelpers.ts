@@ -18,7 +18,8 @@ import {findInteractablesByName} from "Leaf.lspkg/Interactors/InteractableUtils"
 import {findSceneObjectByName, findSceneObjectsByName, nextFrame, sleep, withTimeout} from "Leaf.lspkg/Utils/common/Utils"
 import {WbwMain} from "../../Scripts/WbwMain"
 import {WbwTableCardUI} from "../../Scripts/WbwTableCardUI"
-import {CAFE_NAME} from "../../Scripts/WbwVocab"
+import {CAFE_NAME, setWordLanguage} from "../../Scripts/WbwVocab"
+import {KeyValueStore, USER_PROFILE, VocabStore} from "../../Scripts/WbwVocabStore"
 
 const D2R = Math.PI / 180
 
@@ -125,11 +126,18 @@ export class WbwTester {
   private disabledTracking: DeviceTracking | null = null
   private mice: Interactor[] = []
 
-  /** `keepSaved`: keep the saved words from storage (the restart check); otherwise every scenario starts
-   *  with none (1 Dec: saved words survive reopening the Lens, so a run would see the last run's words). */
-  constructor(opts?: {keepSaved?: boolean}) {
+  /** Every scenario works in its own vocabulary profile ("test" unless `profile` says otherwise), so it never
+   *  reads or changes the wearer's own saved words (3 Dec). `keepSaved`: keep that profile's words from
+   *  storage (the restart checks); otherwise the scenario starts with none. */
+  constructor(opts?: {keepSaved?: boolean; profile?: string}) {
     this.main = getMain()
-    if (!opts || !opts.keepSaved) this.main.getSession().clearSaved()
+    const session = this.main.getSession()
+    session.useProfile(opts && opts.profile ? opts.profile : "test")
+    // always Hungarian, whatever the wearer learns just now (not remembered for this profile)
+    session.setLearnLanguage("hu")
+    setWordLanguage("hu")
+    session.setTestClockOffsetDays(0)
+    if (!opts || !opts.keepSaved) session.clearSaved()
     this.interactor = new DefaultLeafInteractor("WbwLeafInteractor")
     this.pointer = new WbwPointer("WbwLeafPointer")
     this.quietMouse()
@@ -185,6 +193,19 @@ export class WbwTester {
     }
     if (!fired) throw new Error(`"${name}" never received onTriggerEnd`)
     await sleep(120)
+  }
+
+  /** What a learner does for the full menu in the preview: the DEMO Menu card brings the hand up, Menu in its palm
+   *  opens it. With something open, the card puts it down. */
+  async pressMenu(lookMs: number = 350): Promise<void> {
+    if (this.main.panelOpen) {
+      await this.tap("MenuButton")
+      return
+    }
+    if (!this.main.palmOpen) await this.tap("MenuButton")
+    await waitFor(() => this.main.palmOpen && this.hasEnabledInteractable("PalmMenuButton"), "the hand comes up", 3000)
+    await sleep(lookMs) // up
+    await this.tap("PalmMenuButton")
   }
 
   hasEnabledInteractable(name: string): boolean {
@@ -303,52 +324,53 @@ export class WbwTester {
   }
 
   // ── flows shared by several scenarios ───────────────────────────────────
-  /** Setup panel → choose English/Hungarian → Start → the arrival offer "Looks like you're at Kifli
-   *  Kávézó. Want help ordering?" (nothing starts by itself) → Not now → Menu → Learn → head at the
-   *  counter spot. (28 Nov: no toast; the offer has only Yes / Not now, Learn is in the menu.) */
+  /** The normal start (no start panel, 4 Dec) → inside the café: the pin chip "Kifli Kávézó · café" and the nudge
+   *  "Ordering?" (nothing starts by itself) → ✕ → Menu → Learn → head at the counter spot. The DEMO cards
+   *  are there all along (3 Dec). */
   async completeSetup(): Promise<void> {
-    await waitFor(() => this.main.setupPanel.isVisible && this.hasEnabledInteractable("SetupConfirmButton"), "setup panel visible", 15000)
+    await waitFor(() => this.main.arrivalPhase !== "", "the app is on", 15000)
     // lazily: WbwMain.start() has run by now, so the voice detector and SIK's mouse interactor exist
     this.quietMouse()
     this.quietMic()
-    if (this.main.setupComplete) throw new Error("setupComplete was already true before Start was pressed")
-    if (this.main.currentMode !== "none") throw new Error(`mode before setup should be 'none', got '${this.main.currentMode}'`)
+    if (this.main.panelOpen || this.main.palmOpen || this.card.isVisible) throw new Error("nothing is open at the start: nothing has to be started first")
+    if (!this.hud.isVisible || !this.hasEnabledInteractable("MenuButton")) throw new Error("the Menu DEMO card is there from the start")
+    if (this.main.currentMode !== "none") throw new Error(`mode at the start should be 'none', got '${this.main.currentMode}'`)
     // these scenarios begin at the counter (the café normally starts the user outside the entrance;
     // DC6_Entrance covers that start)
     this.main.cafe.useCounterStart()
     // face the counter as a user standing at the start spot would
     await this.faceCounter()
-    // functional heading; a small muted line says the pair can be changed later in the menu's Languages
-    await waitFor(() => textOf("Title", this.main.setupPanel.getSceneObject()) === "Choose your languages", "setup heading 'Choose your languages'")
-    await waitFor(() => (textOf("SetupNote", this.main.setupPanel.getSceneObject()) ?? "").indexOf("Languages") >= 0, "muted line: change the pair later in Languages")
-    if (this.hasEnabledInteractable("SetupSpeakOther")) throw new Error("unavailable languages must not be selectable")
-    await this.tap("SetupSpeakEnglish")
-    await this.tap("SetupLearnHungarian")
-    await this.tap("SetupConfirmButton")
-    await waitFor(() => this.main.setupComplete, "setupComplete after SetupConfirmButton")
-    await waitFor(() => !this.main.setupPanel.isVisible, "setup panel hidden")
-    // the arrival offer: nothing starts until the learner answers; no "Café detected" toast any more
-    await waitFor(() => this.main.suggestionVisible && this.hasEnabledInteractable("SuggestLaterButton"), "arrival offer", 8000)
-    if (this.toast.isVisible) throw new Error("no toast on arrival (the offer names the café)")
-    const place = textOf("SuggestPlace", this.main.suggestion!.getSceneObject())
-    if (place !== CAFE_NAME) throw new Error(`the offer names the café: expected '${CAFE_NAME}', got '${place}'`)
-    if (!this.hasEnabledInteractable("SuggestLiveButton")) throw new Error("the offer has Yes, help me order")
-    if (findEnabled("SuggestLearnButton") || findEnabled("SuggestPracticeButton")) throw new Error("the offer has no mode tiles")
+    // the arrival: the pin chip names the place, the nudge offers help ordering; nothing starts until it is answered
+    await waitFor(() => this.main.suggestionVisible && this.hasEnabledInteractable("SuggestLaterButton"), "arrival nudge", 8000)
+    if (this.toast.lastMessage !== `${CAFE_NAME} · café`) throw new Error(`the pin chip names the café: got '${this.toast.lastMessage}'`)
+    if (!this.hasEnabledInteractable("SuggestLiveButton")) throw new Error("the nudge has Help me order")
     if (this.main.currentMode !== "none") throw new Error("no mode may start before the learner picks one")
-    if (this.hud.isVisible) throw new Error("the HUD must stay hidden until a pick")
     await this.tap("SuggestLaterButton")
-    await waitFor(() => this.main.currentMode === "none" && !this.main.suggestionVisible && this.hud.isVisible, "Not now: no mode, the HUD shows", 4000)
+    await waitFor(() => this.main.currentMode === "none" && !this.main.suggestionVisible && this.hud.isVisible, "✕: no mode, the Menu card stays", 4000)
     await this.setHead(this.eyeAt(0, 0), 0, -15) // tests expect the counter spot
     await this.switchModeViaMenu("ModeLearnButton", "learn")
     if (!this.learn.active) throw new Error("WbwLearnController.active is false after picking Learn")
     await waitFor(() => textOf("ModeLabel") === "Mode: Learn", "HUD ModeLabel 'Mode: Learn'", 3000)
-    log("setup complete → offer: Not now → Menu → Learn")
+    log("start → nudge: ✕ → Menu → Learn")
+  }
+
+  /** Café-local (x, z, height) in the world, also when the café is turned for the outside start. */
+  at(x: number, z: number, h: number = 160): vec3 {
+    return this.main.cafe.getSceneObject().getTransform().getWorldTransform().multiplyPoint(new vec3(x, h, z))
+  }
+
+  /** The café's normal start: outside, nothing picked. */
+  async startOutside(): Promise<void> {
+    await waitFor(() => this.main.arrivalPhase !== "", "the app is on", 15000)
+    this.quietMouse()
+    this.quietMic()
   }
 
   /** Open the mode menu with the "Menu" stand-in and pick a mode button. */
   async switchModeViaMenu(buttonName: string, expectedMode: string): Promise<void> {
-    if (!this.main.menuOpen) await this.tap("MenuButton")
-    await waitFor(() => this.main.menuOpen, "mode menu open after MenuButton")
+    if (this.main.currentMode === expectedMode && !this.main.menuOpen) return // pressing the active tile turns it off
+    if (!this.main.menuOpen) await this.pressMenu()
+    await waitFor(() => this.main.menuOpen, "the full menu opens")
     await this.tap(buttonName)
     await waitFor(() => this.main.currentMode === expectedMode && !this.main.menuOpen, `mode '${expectedMode}' via ${buttonName}`)
   }
@@ -407,6 +429,31 @@ export class WbwTester {
     await this.tap("WordCardAskButton")
     await waitFor(() => !!this.order.phrase && (this.order.phrase.id === `ask_${id}` || this.order.phrase.id === `change_${id}`),
       `the phrase to ask for '${id}'`, 5000)
+  }
+
+  /** Test fixture, isolated profiles only: words saved in an EARLIER visit `daysAgo` days back, written
+   *  through the real store (as a previous Lens session would have), then loaded again by the session.
+   *  Never writes the wearer's own collection. */
+  seedEarlierWords(ids: string[], daysAgo: number): void {
+    const s = this.main.getSession()
+    if (s.profile === USER_PROFILE) throw new Error("fixtures never write the wearer's own collection")
+    const kv = global.persistentStorageSystem.store as unknown as KeyValueStore
+    const at = s.now() - daysAgo * 24 * 60 * 60 * 1000
+    const earlier = new VocabStore(kv, s.profile, s.pair, s.visit - 1, () => at)
+    for (const id of ids) earlier.save(id)
+    const prof = s.profile
+    s.useProfile(`${prof}_reload`)
+    s.useProfile(prof)
+    for (const id of ids) if (!s.isSaved(id) || s.isThisVisit(id)) throw new Error(`fixture: '${id}' not loaded as an earlier word`)
+  }
+
+  /** Practice: match the pair of `id` (Hungarian card, then its English card). */
+  async matchPair(id: string): Promise<void> {
+    const n = this.practice.pairsMatched
+    await this.tap(`PracticeHu_${id}`)
+    await waitFor(() => this.practice.selected === `hu:${id}`, `hu:${id} selected`)
+    await this.tap(`PracticeEn_${id}`)
+    await waitFor(() => this.practice.pairsMatched === n + 1, `pair ${id} matched`)
   }
 
   /** Wait until no Lens sound plays. voicePlayCount grows once per clip PART, so compare it only after this. */

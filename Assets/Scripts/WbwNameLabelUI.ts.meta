@@ -24,6 +24,7 @@
   VersionPatch: 0
   VersionPrerelease: ""
   UpdateOrder: 0
+  RunInEditor: false
   ComponentUid: 88d45403-586a-47b7-ab2a-f76f7b304a21
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
@@ -32,12 +33,12 @@
     drawConnector: false
     drawPointerDot: false
     gapCm: false
-    labelBoost: false
+    labelTextBoost: false
     maxLabelDistanceCm: false
     pullTowardEyeCm: false
     replaceMoveCm: false
     replaceTurnDeg: false
-    viewHalfHeightDeg: false
+    viewHalfTallDeg: false
     viewHalfWidthDeg: false
   ScriptTypesHidden:
     {}
@@ -49,13 +50,13 @@
     []
   DefaultScriptInputs:
     - viewHalfWidthDeg: !<float> 16.000000
-      viewHalfHeightDeg: !<float> 19.000000
+      viewHalfTallDeg: !<float> 18.000000
       pullTowardEyeCm: !<float> 10.000000
       maxLabelDistanceCm: !<float> 250.000000
       gapCm: 1.500000
       replaceMoveCm: !<float> 10.000000
       replaceTurnDeg: !<float> 8.000000
-      labelBoost: 1.250000
+      labelTextBoost: 1.900000
       drawBracket: true
       drawConnector: true
       drawPointerDot: true
@@ -67,7 +68,7 @@
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Placement"}'
     - '// @input float viewHalfWidthDeg = 16 {"hint":"Half width of the Specs view (deg): the label stays inside it", "widget":"slider", "min":10, "max":30, "step":0.5}'
-    - '// @input float viewHalfHeightDeg = 19 {"hint":"Half height of the Specs view (deg)", "widget":"slider", "min":10, "max":30, "step":0.5}'
+    - '// @input float viewHalfTallDeg = 18 {"hint":"Half height of the Specs view (deg)", "widget":"slider", "min":10, "max":30, "step":0.5}'
     - '// @input float pullTowardEyeCm = 10 {"hint":"The label floats this much nearer the eye than the object, so it never cuts into neighbouring pans (cm)", "widget":"slider", "min":0, "max":30, "step":1}'
     - '// @input float maxLabelDistanceCm = 250 {"hint":"The label is never placed farther than this (cm): far things outside (a fountain behind trees) would otherwise have their label hidden by nearer objects. It is sized for its distance, so it looks the same", "widget":"slider", "min":120, "max":600, "step":10}'
     - "// @input float gapCm = 1.5 {\"hint\":\"Gap between the object's bracket and the label (cm)\", \"widget\":\"slider\", \"min\":0, \"max\":6, \"step\":0.1}"
@@ -75,7 +76,7 @@
     - '// @input float replaceTurnDeg = 8 {"hint":"Re-place the label when the head turned this far since it was placed (deg)", "widget":"slider", "min":2, "max":30, "step":1}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"group_start", "label":"Look"}'
-    - "// @input float labelBoost = 1.5 {\"hint\":\"Text size factor for the label's real distance. Word cards use READ_BOOST 2.0; a smaller value keeps the label small (about a 2.2 cm Hungarian line at ~110 cm)\", \"widget\":\"slider\", \"min\":0.8, \"max\":2, \"step\":0.05}"
+    - "// @input float labelTextBoost = 1.9 {\"hint\":\"Text size factor for the label's real distance (word cards use 2.0)\", \"widget\":\"slider\", \"min\":0.8, \"max\":2.6, \"step\":0.05}"
     - '// @input bool drawBracket = true {"hint":"Draw the discreet focus bracket around the pointed-at object"}'
     - '// @input bool drawConnector = true {"hint":"Draw the short connector line from the object to the label"}'
     - '// @input bool drawPointerDot = true {"hint":"Preview and LEAF only: draw the small dot where the pointer meets the pointed-at object (on Specs SIK draws its own cursor)"}'

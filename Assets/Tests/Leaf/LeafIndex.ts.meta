@@ -24,11 +24,12 @@
   VersionPatch: 0
   VersionPrerelease: ""
   UpdateOrder: 0
+  RunInEditor: false
   ComponentUid: 290d4e37-e373-47ae-9abd-3811a25f3363
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
-    {}
+    runAtStart: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -38,10 +39,9 @@
   Attachments:
     []
   DefaultScriptInputs:
-    -
-      {}
+    - runAtStart: ""
   ScriptTypes:
     -
       {}
   InputLines:
-    []
+    - '// @input string runAtStart {"hint":"Id of a scenario to run when the preview starts (empty = none)"}'

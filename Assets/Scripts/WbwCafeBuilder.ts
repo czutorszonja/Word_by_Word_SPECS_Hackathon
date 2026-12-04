@@ -6,19 +6,35 @@
 //     facing the door with the NYITVA sign (useCounterStart() restores the counter start),
 //   • finds every authored learnable object `Learnable_<id>` (under SandwichCounter,
 //     PastryDisplay, CoffeeArea, Entrance, MenuBoard and the street outside, child `Outside` of this
-//     object) and gives it a box collider fitted to its mesh + a SIK Interactable. Non-learnable props
-//     (tongs, cup stacks, glasses) get nothing and never highlight. Outside, the ids are words saved
-//     on earlier outings (WbwVocab.learnableWord).
+//     object) and every other thing that has a word (chairs, plants, lamps, people, houses…: WbwPlaceWords)
+//     and gives each a box collider fitted to its mesh + a SIK Interactable,
+//   • knows what the wearer can really see (`sight`: walls, windows, door — WbwSightLines).
 // Must NOT: build visible geometry, run Learn/Order/Practice logic, or create text/UI.
 import {Interactable} from "SpectaclesInteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
 import {camPos} from "./WbwSpatial"
-import {learnableWord} from "./WbwVocab"
+import {bindPlaceWords, OUTSIDE_ONLY} from "./WbwPlaceWords"
+import {WbwSightLines} from "./WbwSightLines"
+import {WbwDoor} from "./WbwDoor"
+import {learnableWord, wordById, wordIdOf} from "./WbwVocab"
 
 export interface Learnable {
+  /** Unique key of this object: the word id, or "<word id>__<n>" for a second, third… object with that word. */
   id: string
+  wordId: string
   so: SceneObject
   size: vec3
   interactable: Interactable
+  /** Can carry a discovery marker in Learn (the food, the signs, the things on the street: not furniture or ground). */
+  marker: boolean
+  /** Small enough that a label should keep off it. */
+  obstacle: boolean
+  /** Glass: what is seen through it answers first. */
+  seeThrough: boolean
+  /** Ground and house fronts: answer only to someone who is outside too. */
+  outsideOnly: boolean
+  /** Stands outside the café. */
+  outside: boolean
+  person: boolean
 }
 
 @component
@@ -81,6 +97,9 @@ export class WbwCafeBuilder extends BaseScriptComponent {
 
   /** Every learnable object found in the authored café. */
   learnables: Learnable[] = []
+  /** What can be seen from where (set by build()). */
+  sight!: WbwSightLines
+  private door: WbwDoor | null = null
   /** True while the café is placed for the outside start (the user began outside the entrance). */
   get startedOutside(): boolean { return this.startOutside && !this.counterStart }
   private counterStart = false
@@ -110,7 +129,36 @@ export class WbwCafeBuilder extends BaseScriptComponent {
     for (const root of [this.sandwichCounter, this.pastryDisplay, this.coffeeArea, this.entrance, this.menuBoard, outside]) {
       if (root) this.collectLearnables(root)
     }
-    print(`WbwCafeBuilder: found ${this.learnables.length} authored learnable objects`)
+    const authored = this.learnables.length
+    for (const a of bindPlaceWords(this.sceneObject, this.learnables.map((l) => l.id))) {
+      // the pastry lines of the menu are food; the rest is furniture, plants, people, the building
+      this.addLearnable(a.so, a.key, a.size, {padded: a.word !== "ajto" && a.word !== "polc", marker: false, seeThrough: a.seeThrough, person: a.person})
+    }
+    this.sight = new WbwSightLines(this.sceneObject, () => this.doorOpen())
+    for (const l of this.learnables) l.outside = !this.sight.isInside(l.so.getTransform().getWorldPosition())
+    print(`WbwCafeBuilder: ${authored} authored learnable objects and ${this.learnables.length - authored} more things with a word`)
+  }
+
+  /** How far the entrance door stands open (0–1). */
+  private doorOpen(): number {
+    if (!this.door && this.entrance) {
+      const find = (so: SceneObject): WbwDoor | null => {
+        const d = so.getComponent(WbwDoor.getTypeName()) as unknown as WbwDoor
+        if (d) return d
+        for (let i = 0; i < so.getChildrenCount(); i++) {
+          const r = find(so.getChild(i))
+          if (r) return r
+        }
+        return null
+      }
+      this.door = find(this.entrance)
+    }
+    return this.door ? this.door.openAmount : 1
+  }
+
+  learnableByKey(key: string): Learnable | null {
+    for (const l of this.learnables) if (l.id === key) return l
+    return null
   }
 
   /** World y of the café floor. */
@@ -170,9 +218,16 @@ export class WbwCafeBuilder extends BaseScriptComponent {
     // (outside start, 90°) a long object (road, bench, tram stop) would otherwise get its length and depth swapped
     const ws = this.meshSize(so)
     const ls = so.getTransform().getWorldRotation().invert().multiplyVec3(ws)
-    const size = new vec3(Math.abs(ls.x), Math.abs(ls.y), Math.abs(ls.z))
-    const pad = this.colliderPaddingCm * 2
-    const boxSize = new vec3(Math.max(4, size.x + pad), Math.max(4, size.y + pad), Math.max(4, size.z + pad))
+    this.addLearnable(so, id, new vec3(Math.abs(ls.x), Math.abs(ls.y), Math.abs(ls.z)), {padded: true, marker: true, seeThrough: false, person: false})
+    this.hideHitBoxes(so)
+  }
+
+  private addLearnable(so: SceneObject, key: string, size: vec3, o: {padded: boolean; marker: boolean; seeThrough: boolean; person: boolean}): void {
+    const pad = o.padded ? this.colliderPaddingCm * 2 : 0, least = o.padded ? 4 : 1
+    const boxSize = new vec3(Math.max(least, size.x + pad), Math.max(least, size.y + pad), Math.max(least, size.z + pad))
+    const word = wordIdOf(key)
+    const ground = OUTSIDE_ONLY.indexOf(word) >= 0
+    const big = Math.max(boxSize.x, boxSize.y, boxSize.z)
     const col = so.createComponent("Physics.ColliderComponent") as ColliderComponent
     const shape = Shape.createBoxShape()
     shape.size = boxSize
@@ -180,8 +235,11 @@ export class WbwCafeBuilder extends BaseScriptComponent {
     col.fitVisual = false
     col.debugDrawEnabled = this.debugColliders
     const it = so.createComponent(Interactable.getTypeName()) as Interactable
-    this.learnables.push({id: id, so: so, size: boxSize, interactable: it})
-    this.hideHitBoxes(so)
+    this.learnables.push({
+      id: key, wordId: word, so: so, size: boxSize, interactable: it,
+      marker: o.marker && !ground, obstacle: big < 150 && (o.marker || !!wordById(word)), seeThrough: o.seeThrough,
+      outsideOnly: ground, outside: false, person: o.person,
+    })
   }
 
   /** Invisible hit areas (e.g. the menu board's drink lines) are boxes named "HitBox": they size the

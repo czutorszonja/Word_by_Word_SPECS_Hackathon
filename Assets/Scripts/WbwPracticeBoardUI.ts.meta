@@ -24,6 +24,7 @@
   VersionPatch: 0
   VersionPrerelease: ""
   UpdateOrder: 0
+  RunInEditor: false
   ComponentUid: 183181a1-ea89-4983-8159-eac2c66735ea
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
@@ -45,9 +46,9 @@
     -
       {}
   InputLines:
-    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">WbwPracticeBoardUI – matching board (4 HU + 4 EN cards)</span>"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">WbwPracticeBoardUI – matching board (2–4 HU + EN cards)</span>"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
     - '// @input float viewDistanceCm = 65 {"hint":"Viewing distance the text is sized for (cm) — brief: 50–60 cm", "widget":"slider", "min":40, "max":100, "step":5}'
-    - '// @input vec4 matchedColor = {0.32,0.6,0.4,1} {"hint":"Colour of a matched pair", "widget":"color"}'
+    - '// @input vec4 matchedColor = {0.32,0.6,0.4,1} {"hint":"Unused since 4 Dec (kept so the saved scene loads): a matched pair is dimmed in the Practice tone", "widget":"color"}'
     - '// @ui {"widget":"group_end"}'

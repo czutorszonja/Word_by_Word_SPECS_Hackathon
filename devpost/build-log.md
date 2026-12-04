@@ -12,7 +12,7 @@ records what was built, what went wrong, how it was solved, and what is still op
 Word by Word is a Snap Specs Lens (Lens Studio 5.23, TypeScript, SIK + UI Kit, LEAF tests) for learning Hungarian
 words where you use them. In the demo you stand in a Budapest bakery-café, point at things to see the Hungarian
 and English word, tap to hear it, save it, reuse it in a sentence while ordering from the barista, choose a table
-by its number, practise saved words in a matching game, and browse saved words by category, A–Z or date. On real
+by its number, review saved words by matching them with their meanings, and browse saved words by category, A–Z or date. On real
 glasses the café and the people would be real life; the 3D café exists only for the preview demo. The product
 is the learning layer.
 
@@ -37,6 +37,10 @@ is the learning layer.
 | 11-27 | 23 | After the permission dialog was answered: one package the agent's tool had added broke compiling and was moved out of the project; DC3 and the tour pass with the server-notice change; the real mouse labels the post office (~14 m) and opens the tram stop's card (~6.6 m). Stage-23 screenshots (saved-words steps, "You could say", the table reply with its blank and filled, "8 = nyolc", Practice in front, an outside label in Learn) reviewed against the Specs UI sizes: the Menu chip is kept inside the view, the saved words open at 80 cm with a margin, Practice follows a downward gaze. DC1–DC7 and the tour pass; timeline stage 19 on the page |
 | 11-27 | 24 | Word by Word is not a Hungarian app (learner): a Languages screen in the menu (I speak English / I'm learning Hungarian · Magyar; other languages listed and say they are not in this demo yet), Words saved and Languages share one menu row so it fits the view, the setup note points to Languages. DEMO_Video: a hands-free demo run to record, 172 s, tuned in the preview (path to table 8, the ending, pauses). Found while recording: "Köszönöm!" wrapped, the practice board covered the viewers. DC1–DC7, TOUR_Story and DEMO_Video pass |
 | 12-02 | 26 | Second opinion (ChatGPT) on why it still felt like a game: help with what you actually want to say, no fixed sandwich sequence. Pointing works the same in Learn and Use it live (Listen, Save); the word card's "Use it live →" became "How do I ask?" for any drink, pastry, filling or the table (WbwAskModel, grammar kept); no sentence-building controls; the scripted barista split out (WbwDemoBarista) and reacting to what was asked, with Repeat? and changing your mind; one phrase at a time under the person's face; voice activity only shows "You spoke", never understanding; a sound toggle, and nothing waits for a clip; Practice uses only saved words, 2–4 pairs, keeps progress when paused; saved words kept in persistent storage. New tests DC3_CoffeeOnly, DC4_RepeatAndChange, DC8/DC9 (restart); TOUR_Story and the old DC3/DC4/SHOTS_Stage23/25 retired; DEMO_Video rewritten. Preview run 2 Dec: DC3_CoffeeOnly, DC4_RepeatAndChange (sound off), DC8 then DC9 (the pretzel still saved after the Lens restarted; Practice 1 word → asks for another, 2 words → two pairs, progress kept after leaving), DC1 and DC2 pass. Lens Studio stopped responding at 05:30 while DC5 was starting (screen lock?); DC5–DC7 and DEMO_Video still to run |
+| 12-03 | 27 | Implementation brief (saved vocabulary and review, flexible conversation), written in a cloud session without Lens Studio. Saved words became records with history, per language pair (WbwVocabStore: first saved, visit, last met, reviews, mistakes, next review; versioned, the 1 Dec id list migrated with history "unknown", never cleared); a visit = one Lens session; tests and the demo run use their own profiles ("test", "demo"), so they never touch the wearer's words. Review logic (WbwReviewModel): about 1/3/7/14 days after a successful review, due at once after a mistake, no extra step for a second match in the same visit. Practice: Mixed review (2 new + 2 earlier) / This visit / Earlier saved words ("Mixed review · Change"), 2–4 pairs, a one-word review, empty states with one next action, "4 words reviewed.", no punishing sound, a pool change waits for the next round, New round in the header. Use it live: coming back after Learn/Practice/the menu shows his last question and phrase again (a cut-off line is said again), re-selecting it never restarts a conversation; reading a table number no longer chooses it ("Sit here" on the pop-up does, free/taken labels); "Takeaway instead" and "Without it" as one small action under the phrase; no dead end when he takes nothing from a phrase. The language pair is remembered (setup panel only on the first start). Saved-words viewer: real dates, "date unknown", street/park words tagged "demo sample". Tests: DC3/DC4/DC5/DC8/DC9 updated, DC10_MixedReview, DC11_SmallCollections, DEMO_Prepare (the demo's earlier visit, saved for real) and DEMO_Video rewritten; 13 unit tests for the store and review logic pass (`bash agent/tests/run.sh`). Run on the laptop on 2 Dec: see the next row |
+| 12-02 | 27 | Preview run on the laptop: 0 compile errors, 4 saved words migrated; DC1–DC11, DEMO_Prepare and DEMO_Video (111.2 s) pass. One test fix (DC4 used the pickle id for cucumber). Screenshots (`SHOTS_Stage27`) showed the conversation strip running off the bottom of the view, the demo row lying on the subtitle and a "Sit here" too small from the counter: all fixed. The learner, while it ran: the demo buttons must be practically invisible, no pictures on the matching cards, a smaller practice board: done |
+| 12-02 | 28 | Listening… and the microphone are on only while he listens; practice board at 85 %; the demo sits facing the wall at table 8, not the guests; story screenshots (`SHOTS_Story`) and the timeline page rebuilt around one visit. DC3, DC4, DC5, DC10, DC11 and DEMO_Video (117.4 s) pass |
+| 12-02 | 29 | Practice waits while a conversation is going on (the menu tile says "Practice words later"); lifted at the goodbye or when the learner walks away. DC1, DC3, DC4, DC5 and DEMO_Video (117.6 s) pass |
 | 11-28 | 25 | The learner watched DEMO_Video: "I keep looking down at the card when I am ordering… too much talking… it wasn't obvious the Specs recognised a café… it feels like a game". The café visit redesigned: at the door "Looks like you're at Kifli Kávézó. Want help ordering?" (no toast, no mode tiles; the sign says KIFLI KÁVÉZÓ); three replies; the whole conversation in one strip under the server's face; help only after a 2 s pause; the sentence's words kept for Practice; no mode name while talking. Tuned in the preview so his face and the strip fit the Specs view together; the prep card floats above the ingredients. Tests and DEMO_Video rewritten (138.1 s); DC1–DC7, TOUR_Story and DEMO_Video pass |
 
 ## Problems we ran into and how they were solved
@@ -593,3 +597,162 @@ open; "pending message cap (256) reached" in the log), so it needs a restart bef
 7. The learner records more human voice clips, same file names (`audio-recording-list.md`, 145 clips).
 8. Record the demo video (DEMO_Video, about 138.1 s) right after a sign-in refresh (every ~50 min; the log says "Next OAuth
    token refresh"), make the repo public, submit.
+
+**Stage 27, run on the laptop (2 Dec): done.** Results and times per scenario are in `acceptance-checks.md`.
+- *DC4 failed first:* "asking for cucumber Expected: Kérek uborkát a szendvicsembe. Received: Kérek savanyú uborkát a
+  szendvicsembe." `uborka` is the pickle, cucumber is `uborka_friss`; the test was wrong.
+- *The redesign of 2 Dec had gone back to the strip's old 9° start and lost the fit rule of stage 25*, and the
+  subtitle had grown by Repeat? and the phrase by its action (~24 cm tall; ~20 cm of view below his face). Now it
+  starts 3.5° under his face and scales down evenly when too tall (0.75 at least); nothing is hidden. The inputs
+  were renamed (`stripTopDeg`, `stripSpaceCm`, `stripLowestDeg`) because a new input keeps its first value.
+- *The corner row was placed for a 13° half-height; the Specs view's is about 18°.* Locked to the corner now (with
+  easing it drifted across the middle on every head turn), no plate, outline or text; the icon is 12 % opaque until
+  pointed at. The "faint" outline was bright white because a UIKit visual ignores alpha until `visual.transparencyEnabled = true` (found 3 Dec; this line used to say its border always ignores alpha).
+- *A LEAF tap on Menu failed once* at the instant the corner pair was rebuilt to add Said it (demo): finish the turn first.
+- *Lens Studio* had been open since 26 Nov and was signed out; it stayed responsive for the whole run. The capture window
+  is 3838×2038 now, so the preview crop is x 1966–3286, y 381–1889.
+- *The timeline page* (`devpost/timeline/`) was condensed on 2 Dec: 21 stages and 108 pictures became 11 and 38 (learner: "the information is repeating
+  itself"). Only changes you can see or use stay; every original is still in `development-timeline/`.
+**Stage 28, later on 2 Dec (learner's notes on the pictures): done.**
+- *"Yes, hide it":* the Listening line and the microphone are on only while he can hear the learner (`someoneListening`
+  in `WbwOrderController`, which Said it (demo) uses too). A phrase asked for while he talks is kept and becomes sayable
+  when his line ends. Choosing a table mid-line no longer lets him be answered early. "You spoke" needs a visible line.
+- *"Can maybe be on a bigger card":* the practice board is drawn at 85 % (was 70 %).
+- *"I am doing the word matching while talking to someone … is it a bug":* `SHOTS_Stage27` had opened Practice at the
+  counter; the demo opens it at table 8. But the demo's seat there faced the guests at table 10, so it now sits round
+  the table's corner, facing the front wall. The menu still opened Practice anywhere: see stage 29.
+- *"Follow the story on the screenshots":* `SHOTS_Story` plays DEMO_Video and holds each moment (`_28_story_` pictures).
+  The timeline page is now 8 building stages and one visit in 6 steps (14 stages, 44 pictures); two pictures whose
+  captions were not true of them were replaced.
+- *A LEAF run was cancelled* by starting the next one too early: the preview was slow, so wait for PASSED or FAILED.
+Left open: four rare orders of events in the conversation (listed in `acceptance-checks.md`); the one-word and empty
+states of Practice were tested (DC11) but not looked at; `run.sh` unit tests were not re-run on the laptop.
+
+**Stage 29, 2 Dec (learner: "Yes, make it wait"): done.**
+- `inConversation` in `WbwOrderController`: from the greeting to the end of the goodbye, while the learner is near him
+  (260 cm, let go at 300 cm so a swaying head does not flip it). `WbwMain.selectMode` refuses Practice meanwhile, and
+  the menu tile is dim, not pressable and reads "Practice words later"; it comes back while the menu is open.
+- *"Too specific to this one type of situation":* it first read "Practice after ordering". The picture was retaken
+  on 3 Dec after a restart (Lens Studio, open since 26 Nov, froze on the first retake). It is on the timeline page, stage 12 (45 pictures).
+- *UIKit:* a toggle button paints itself in its default state on start whatever `inactive` says, so `inactive` is set
+  again 0.02 s later (found by code review, seen fixed in the picture).
+- Not done: a Practice round opened far away stays open if the learner then walks up to him.
+
+**Stage 30, 3–4 Dec (learner: "it's not a game"; then, after trying the real Specs, the menu on the palm; then "less
+like a quest that I start, more like something actually useful"): done.**
+- *Not a game, in any order (3 Dec, commit b9f3f65):* pointing at anything in sight names it and says it, from the first
+  frame, in any mode or none; street and park words never answer from inside; five languages; a roomier café; quiet
+  DEMO cards; a gentle "Café detected · Need help here?" at the door.
+- *Lens Studio 5.25.1 (4 Dec).* The learner installed it and the project opened in it. What changed: the preview tools
+  now default to a hidden "Headless Preview" (pass `previewName: "Preview 1"`), the LEAF panel is not installed (so
+  `LeafIndex` got a "Run at start" field that starts one scenario in the editor only; it is cleared before saving), and
+  after the upgrade Lens Studio re-compressed every texture for about 1.5 hours (EtcConvertor). That, plus five stray
+  `find /` searches started by helper agents, made the preview so slow that the learner's clicks on the start panel
+  were lost. The searches were stopped and the compressor set to idle priority; real mouse clicks were then checked
+  to work. Lens Studio also rewrote some project files itself (`.gitattributes`, `.gitignore`, script `.meta` files,
+  the packages); those are committed apart from the work.
+- *No start panel (4 Dec):* "I'm unable to even click on it … something that looks too much like a game." Nothing has
+  to be started: the Lens opens in the pair used last, and the language is changed from the palm or the full menu.
+  Recognising the language by itself was left as a later idea ("we don't need to overcomplicate this").
+- *The menu on the palm (4 Dec).* On the Specs the learner saw the system's menu "basically right in my palm … then I
+  would look up and see the full menu", and asked for the same: "pull up and put down the menu … see a hand, it is on
+  the hand". `WbwPalmMenuUI`: four round buttons in the palm (Home, the language, Sound, Menu); looking up from the
+  palm, or Menu, opens the full menu where the learner looks. In the preview the DEMO Menu card (or M) raises a drawn
+  left hand (made from a picture generated in Lens Studio, cut out, "DEMO hand" under it) and then reads "Put down".
+  On the glasses `WbwRaiseHand` finds an open, flat palm facing the eyes and looked at, and `WbwSystemMenu` registers
+  the Lens with the system's own palm menu (SystemMenuModule); when that works the Lens leaves the palm to the system.
+  Neither can be tried in the preview. The registration answers in the preview ("states known: true").
+- *Review (22 findings, each checked twice), fixed:* the hand detection (strict open-palm check, a looser angle while held,
+  no flicker while a button is being pressed, the menu not popping up again before the hand drops); Home also answers
+  the arrival offer; no offer while the hand is up; the drawn hand comes up where the learner looks, even looking
+  down, and swallows presses so nothing behind it is pressed; a word card closes when the hand comes up; buttons do
+  nothing while the hand is going down; the system menu handler is attached before it counts as ready; leftover
+  setup-panel wording in code and tests.
+- *Looked at, every area (23 walkaround views):* the NYITVA sign read as dim green on grey-brown from the street → light
+  cream letters (`WbwSignageUI`). Two badly aimed views (tables 4, 8, 12 and the window bar) were re-aimed. The dark
+  green shape outside a window is the mound at the foot of a park tree. Nothing else needed fixing.
+- *Tests:* DC1–DC13, the walkaround, DEMO_Prepare + DEMO_Video (147.4 s) and the 18 unit tests pass (see
+  `acceptance-checks.md`).
+Left open: the palm menu and the system palm menu on the real glasses; the root `README.md` still describes the
+start panel (not edited in this session).
+
+**Stage 31, 4 Dec (learner: "it still shows the starting panel, like I detected you are here, do you need help? … I don't
+want to completely remove it, but make it a bit less decision in one place … a pin and the location, café detected, and
+under on a separate panel something like do you need help ordering?"): done.**
+- *The arrival, split in two.* A pin chip, *Kifli Kávézó · café*, a little above the line of sight, fades after 6 s
+  (`WbwToastUI`, now sized to its words so the pin sits next to them). Under it, on its own small card, one offer:
+  *"Ordering? I can show you what to say."* with **Help me order** and a quiet ✕ (`WbwSuggestionUI`), gone by itself
+  after 12 s. Practice and the language left the card: they are in the palm. Whoever already has a mode on gets only
+  the pin. The learner's other idea, live translation of what people say with suggested replies, was set aside
+  (they found it "not realistic or helpful" themselves; it would also need speech recognition this build does not have).
+- *README:* rewritten for five languages, no setup, the palm menu and the new arrival; the honest audit's corrections:
+  no microphone is wired in this build ("Said it (demo)" stands in, on glasses too), the DEMO cards show on glasses
+  too, the system palm menu opens the full menu (the four buttons are the fallback), on Specs the stand-in café is a
+  full-size walk-through (about 7.6 m to start outside), Practice with nothing saved opens Starter words, and it has
+  been tested in the preview only.
+- *Audit (4 Dec, before submitting):* close to ready, not yet. Main gaps: `main` is 13 commits behind this branch, the
+  README pictures from 2 Dec, and a few game-like touches left (the menu's "Current mode" line and colours, the
+  Practice counter and match sounds).
+- *Tests:* DC1–DC13 and DEMO_Prepare + DEMO_Video (129.4 s) pass (see `acceptance-checks.md`).
+- *Picture:* `development-timeline/2026-12-04_0748_31_arrival_pin-chip-and-ordering-nudge.png`, timeline page stage 16.
+
+**Stage 32, 4 Dec (learner: "do the game-like cuts next … I want to record the demo tomorrow, so pls make sure it is
+well done"): done.**
+- *Game-like touches cut.* The menu's "Current mode" line and its "on" mark are gone; the modes keep their own colours
+  (the learner: "i think we can keep them in separate colours"). Icons: Learn a signpost, Practice a refresh arrow, Use it
+  live speech bubbles (it was a café cup, "not always accurate"). Practice: no "x / 4 pairs" counter, no success
+  jingles (the word itself is still said), "New round" became "More words", and a matched pair dims quietly in its own
+  shape and can no longer be pressed, instead of turning green. No pop when the palm comes up; Save clicks like any
+  other button; the "how to begin" hint in Use it live is gone. The line under the café's name reads *Pékség · Kávé*
+  (bakery · coffee), like a real sign, instead of the app's name.
+- *The other guests are silent.* Pointing at a person no longer names them. Taking them out of the pointable things
+  made the pointer name the chair behind them and labels draw over them (found in review), so they stay in the
+  pointer's way but say nothing (`SILENT_WORDS` in `WbwPlaceWords`).
+- *The Practice board.* Its note ran off the panel (the learner's screenshot). Widening it made "the board too big,
+  and the buttons on it too small", so: the board back at 85 %, bigger cards (4.8 cm tall, 1.55 cm apart), the note
+  wraps to two lines, labels centred, the board centred where the learner looks. Checked in the preview.
+- *Text that could leave its panel (learner: "check for the same kind of issue in all the panels").* An audit of every
+  panel in all five languages found three: saved-word tiles (more room for the word; one full-width column only when
+  a word would not fit half the width; checked in French, where "le gâteau aux carottes" fits at full size), the pin
+  chip (shrinks a little rather than run out), and the reply card with its gap (now measured at the size it is drawn).
+- *Tests:* DC1–DC13 and DEMO_Prepare + DEMO_Video (124.5 s) pass. DC5 now checks that a matched card cannot be pressed
+  (it used to tap it and expect nothing to happen). Every demo beat was looked at in the preview. The unit tests were
+  not re-run: no TypeScript compiler on this laptop, and the store and review code did not change.
+- *Recording:* `recording-sheet.md`: preview settings, how to start the run without the LEAF panel, beat times, and an
+  intro and a close to read over it.
+
+**Stage 33, 4 Dec, late evening (learner: "make a full sort of like test run of the story … under 3 minutes … help me
+write the script"): done.**
+- *The showcase run.* `DEMO_Video` was rewritten, modelled on the Small Wins demo, as one visit that runs hands-free in
+  about 2 min 42 s: a quiet look down the street and the tram stop's word, the pin and one offer at the door, ham and
+  olives pointed at and saved, How do I ask? on the olives and then the latte, the barista read with the meaning under
+  his words, each answer heard and then "said", help after a pause, table 8 and Sit here, two new words matched at the
+  table while waiting, the saved words by date and by category, the palm menu, French, and a quiet view of the café.
+  It leaves timed quiet gaps for a voice-over and logs `DEMO beat`, `AUDIO <clip> start …` (every sound the Lens
+  plays, by wrapping `playVoice`/`playSfx` for the run) and `QUIET <name> …`, so the voice-over can be fitted to a take.
+- *The voice-over.* `voiceover-script.md`: a pitch in 19 short lines, each on a cue, never over the Lens's own voices or
+  over a sentence that has just appeared to be read, with what each line stands on so nothing is overclaimed.
+  `recording-sheet.md` has the new timeline.
+- *What made it feel like a game (the learner, after watching the first take):* "when I'm ordering from the barista and
+  then I click on a button … it replays … That's a nonsense … when they talk, then I can obviously see what they said
+  and see the translation … I don't need to click on a button". The **Repeat?** button on the subtitle is gone from the
+  app (caption, order controller, ask model, scripted barista); his subtitle and its meaning are simply read. And
+  matching all the pairs, leaving and reopening the board was not how a learner would use it: the demo now matches two
+  new words "while I'm waiting" and closes the board when the order arrives, then shows the saved words newest first,
+  oldest first and by category. The wrong-pair "Try again" moment was dropped from the demo too.
+- *One picture style (learner: "some of them are colorful, playful emojis, and some of them are this white sort of
+  symbols … make sure that the rest, like tree and flower, then also using a similar style").* The street, park and
+  café place words and the earlier-outing samples used white Material symbols. A check of every word found 57 such
+  words; each got its own flat-cartoon drawing in the existing style (256 px, brown outline, soft fills;
+  `agent/staging/draw_illustrations_3.py`, drawn with Blender's bundled Python and numpy, no GPU render). Every word
+  now takes its picture by its own id, `WbwWordIcons.ts` was deleted, and white symbols are left only on buttons and
+  controls. The croissant first looked like buns and the zebra crossing like stairs; both were redrawn.
+- *The DEMO hand* is now a woman's hand; checked in the preview that the four buttons sit on the palm.
+- *Problems and fixes.* The first take ran 195 s; the beats were tightened to 159–174 s (runs vary by about 10 %).
+  Table 8's number was said twice (the look and the tap both read it); the look is held off during that turn. DC4
+  failed after Repeat? went, because the listening line needs a phrase and Repeat? had supplied one; the test now
+  waits for the "Itt eszem." reply. The drawing script first skipped every picture (an empty "only" argument meant
+  "only the word ''").
+- *Tests:* DC1–DC13, DEMO_Prepare + DEMO_Video (161.6 s) and SHOTS_Story pass (see `acceptance-checks.md`).
+- *Open:* the learner is recording more natural voices; when they are on GitHub, pull them, run DEMO_Prepare and
+  DEMO_Video again and re-time the voice-over and the recording sheet.

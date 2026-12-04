@@ -76,6 +76,20 @@ CLIPS = {
     "p_nelkul_uborka": "Savanyú uborka nélkül, kérem.", "p_nelkul_hagyma": "Hagyma nélkül, kérem.",
     "p_nelkul_olivabogyo": "Olívabogyó nélkül, kérem.", "p_nelkul_majonez": "Majonéz nélkül, kérem.",
     "p_nelkul_mustar": "Mustár nélkül, kérem.",
+    # 3 Dec: the room itself (point at anything: chairs, plants, people…)
+    "w_szek": "szék", "w_barszek": "bárszék", "w_kanape": "kanapé", "w_szonyeg": "szőnyeg", "w_noveny": "növény",
+    "w_olajfa": "olajfa", "w_ablak": "ablak", "w_ajto": "ajtó", "w_polc": "polc", "w_kavegep": "kávégép",
+    "w_pult": "pult", "w_vitrin": "vitrin", "w_croissant": "croissant", "w_etlap": "étlap", "w_csipesz": "csipesz",
+    "w_vagodeszka": "vágódeszka", "w_konyharuha": "konyharuha", "w_papirpohar": "papírpohár", "w_tanyer": "tányér",
+    "w_kosar": "kosár", "w_kancso": "kancsó", "w_kep": "kép", "w_kavezo": "kávézó", "w_labtorlo": "lábtörlő",
+    "w_barista": "barista", "w_vendeg": "vendég",
+    "w_neonfelirat": "neonfelirat", "w_plakat": "plakát", "w_villanykorte": "villanykörte",
+    "w_dohanyzoasztal": "dohányzóasztal", "w_bokor": "bokor", "w_haz": "ház", "w_zebra": "zebra",
+    "w_jelzolampa": "jelzőlámpa",
+    # 3 Dec: lines the app showed but could not say
+    "p_kenyer": "Kérhetek kenyeret?", "p_viz": "Kérhetek vizet?", "p_nagy": "Egy nagy tejeskávét kérek.",
+    "p_megismetelne": "Elnézést, megismételné?", "p_croissant": "Egy croissant-t kérek.",
+    "n_2": "kettő", "n_5": "öt", "n_7": "hét", "n_10": "tíz",
     # pre-saved words from earlier outings (saved-words viewer categories)
     "w_utca": "utca", "w_jarda": "járda", "w_bolt": "bolt", "w_busz": "busz", "w_villamos": "villamos",
     "w_megallo": "megálló", "w_lampa": "lámpa", "w_auto": "autó", "w_bicikli": "bicikli", "w_taxi": "taxi",

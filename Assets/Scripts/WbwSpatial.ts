@@ -43,6 +43,12 @@ export function placeFacingUser(so: SceneObject, worldPos: vec3, withPitch: bool
   t.setWorldRotation(faceRotation(worldPos, camPos(), withPitch))
 }
 
+let wallDistance: ((from: vec3, dir: vec3) => number) | null = null
+/** How far it is to the room's walls (set once by WbwMain): panels open on this side of them. */
+export function setWallDistance(fn: ((from: vec3, dir: vec3) => number) | null): void {
+  wallDistance = fn
+}
+
 /** A point `dist` cm in front of the user, offset right/up in cm. */
 export function inFront(dist: number, up: number = 0, right: number = 0): vec3 {
   return camPos().add(camLookFlat().uniformScale(dist)).add(camRightFlat().uniformScale(right)).add(new vec3(0, up, 0))
@@ -51,12 +57,33 @@ export function inFront(dist: number, up: number = 0, right: number = 0): vec3 {
 /** Like inFront, but follows the user's actual gaze pitch (clamped to ±maxPitchDeg) so a panel
  *  opens where the user is looking even when they look down at the counter or up at signage. */
 export function inView(dist: number, up: number = 0, right: number = 0, maxPitchDeg: number = 30): vec3 {
+  const g = gaze(dist, maxPitchDeg)
+  return camPos().add(g.dir.uniformScale(g.dist)).add(camRightFlat().uniformScale(right)).add(new vec3(0, up * g.dist / dist, 0))
+}
+
+/** The clamped gaze and how far along it a panel may open. */
+function gaze(dist: number, maxPitchDeg: number): {dir: vec3; dist: number} {
   const lf = camLookFlat()
   const look = camLook()
   const lim = Math.sin((maxPitchDeg * Math.PI) / 180)
   const y = Math.max(-lim, Math.min(lim, look.y))
   const dir = lf.uniformScale(Math.sqrt(1 - y * y)).add(new vec3(0, y, 0))
-  return camPos().add(dir.uniformScale(dist)).add(camRightFlat().uniformScale(right)).add(new vec3(0, up, 0))
+  // close to a wall or a window pane a panel opens nearer: behind it, it would not be drawn
+  if (wallDistance) dist = Math.max(Math.min(dist, 36), Math.min(dist, wallDistance(camPos(), dir) - 6))
+  return {dir: dir, dist: dist}
+}
+
+/** Open a panel where the learner looks, facing them. Pulled nearer by a wall it is drawn smaller by as much, so it
+ *  fills the same part of the view. */
+export function placeInView(so: SceneObject, dist: number, up: number, maxPitchDeg: number = 30): void {
+  const k = gaze(dist, maxPitchDeg).dist / dist
+  so.getTransform().setLocalScale(new vec3(k, k, k))
+  placeFacingUser(so, inView(dist, up, 0, maxPitchDeg))
+}
+
+/** Distance from `from` along `dir` (unit) to the room's shell, cm (1e6: nothing in the way). */
+export function shellDistance(from: vec3, dir: vec3): number {
+  return wallDistance ? wallDistance(from, dir) : 1e6
 }
 
 /** Angle in degrees between the look direction and the direction to `p`. */
@@ -81,7 +108,7 @@ export function horizDist(a: vec3, b: vec3): number {
  * @returns true while it is gliding: pass the value back in as `following` on the next frame.
  */
 export function lazyFollowStep(so: SceneObject, dist: number, up: number, dt: number, following: boolean = false,
-                               frozen: boolean = false, maxAngleDeg: number = 18, minD: number = 55, maxD: number = 95): boolean {
+                               frozen: boolean = false, maxAngleDeg: number = 18, minD: number = 55, maxD: number = 95, maxPitchDeg: number = 45): boolean {
   if (!so || isNull(so)) return false
   const t = so.getTransform()
   const pos = t.getWorldPosition()
@@ -91,13 +118,16 @@ export function lazyFollowStep(so: SceneObject, dist: number, up: number, dt: nu
     return false
   }
   const d = horizDist(pos, cam)
-  let glide = following || angleToDeg(pos) > maxAngleDeg || d < minD || d > maxD
+  const k = gaze(dist, maxPitchDeg).dist / dist // nearer and smaller in front of a wall
+  let glide = following || angleToDeg(pos) > maxAngleDeg || d < minD * k || d > maxD || (k < 1 && d > dist * k + 4)
   let next = pos
   if (glide) {
-    const goal = inView(dist, up)
+    const goal = inView(dist, up, 0, maxPitchDeg)
     next = vec3.lerp(pos, goal, Math.min(1, dt * 5))
     if (next.distance(goal) < 2) { next = goal; glide = false }
     t.setWorldPosition(next)
+    const s = t.getLocalScale().x, s1 = s + (k - s) * Math.min(1, dt * 5)
+    t.setLocalScale(new vec3(s1, s1, s1))
   }
   t.setWorldRotation(faceRotation(next, cam))
   return glide

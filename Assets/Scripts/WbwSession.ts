@@ -1,11 +1,19 @@
 // WbwSession.ts — the single owner of session-wide state (pure logic, no scene access).
-// Owns: active mode, setup completion, the saved-word collection, and the word carried from a word card
-//       into Use it live ("How do I ask?"). 1 Dec: saved words are kept in the Lens's persistent storage,
-//       so they survive reopening the Lens.
+// Owns: active mode, the chosen language pair, the saved-word collection with its review
+//       history (through WbwVocabStore), this visit's number, the review clock, and the word carried from a
+//       word card into Use it live ("How do I ask?").
+//       1 Dec: saved words are kept in the Lens's persistent storage, so they survive reopening the Lens.
+//       3 Dec: each saved word keeps its history (first saved, visit, last met, reviews, mistakes, next review),
+//       per language pair; the 1 Dec list is migrated once (history marked unknown). Tests and the demo run
+//       work in their own profiles, so they never touch the wearer's collection. The review clock can be
+//       moved forward for tests (never the device's date).
 // Controllers READ it and request changes through its methods; UI never touches it.
 // Must NOT: touch the scene or play audio.
 //           Saving a word never changes the carried word: saving is not ordering.
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
+import {DEFAULT_PAIR, KeyValueStore, startVisit, USER_PROFILE, VocabStore, WordRecord} from "./WbwVocabStore"
+import {LANG_PACKS} from "./WbwLangPacks"
+import {DEFAULT_REVIEW, ReviewConfig, ReviewOutcome, recordCorrect, recordMistake} from "./WbwReviewModel"
 
 export type Mode = "none" | "learn" | "practice" | "live"
 
@@ -19,12 +27,24 @@ export const MODE_LABEL: {[m: string]: string} = {
 /** How Use it live is being entered: from a word card (with that card's word) or from the menu / suggestion. */
 export interface LiveEntry { via: "card" | "menu"; wordId: string }
 
-/** Persistent-storage key of the saved word ids (comma-separated). */
-const SAVED_KEY = "wbw_saved_v1"
+/** Remembers the language pair between starts. */
+const SETUP_KEY = "wbw_setup_pair"
 
-function store(): GeneralDataStore | null {
+/** The pair chosen on an earlier start ("" = none, or not one this demo has words for). */
+function storedPair(): string {
+  const s = store()
   try {
-    return global.persistentStorageSystem ? global.persistentStorageSystem.store : null
+    const p = s ? s.getString(SETUP_KEY) || "" : ""
+    const [a, b] = p.split(">")
+    return a === "en" && (b === "hu" || !!LANG_PACKS[b]) ? p : ""
+  } catch (e) {
+    return ""
+  }
+}
+
+function store(): KeyValueStore | null {
+  try {
+    return global.persistentStorageSystem ? (global.persistentStorageSystem.store as unknown as KeyValueStore) : null
   } catch (e) {
     return null
   }
@@ -32,9 +52,18 @@ function store(): GeneralDataStore | null {
 
 export class WbwSession {
   private _mode: Mode = "none"
-  private _saved: string[] = WbwSession.load()
   private _liveEntry: LiveEntry | null = null
-  setupComplete: boolean = false
+  /** This Lens session's visit number (a visit = one Lens session in this prototype). */
+  readonly visit: number = startVisit(store())
+  private _pair: string = storedPair() || DEFAULT_PAIR
+  /** The language pair being learned, e.g. "en>hu". Each pair has its own saved words. */
+  get pair(): string { return this._pair }
+  /** Code of the language being learned ("hu", "de"…). */
+  get learnLanguage(): string { return this._pair.split(">")[1] }
+  /** Review schedule (days after each successful review); a starting heuristic. */
+  reviewConfig: ReviewConfig = DEFAULT_REVIEW
+  private clockOffsetMs = 0
+  private vocab: VocabStore = this.openProfile(USER_PROFILE)
   /** Last word carried from a word card into Use it live ("" if none). Read by the order controller's seeding. */
   liveWord: string = ""
 
@@ -50,45 +79,87 @@ export class WbwSession {
     this._onModeChanged.invoke(m)
   }
 
-  /** Saved word ids, in the order they were saved. */
-  get saved(): string[] { return this._saved.slice() }
-  get savedCount(): number { return this._saved.length }
-  isSaved(id: string): boolean { return this._saved.indexOf(id) >= 0 }
-  save(id: string): boolean {
-    if (this.isSaved(id)) return false
-    this._saved.push(id)
-    this.persist()
+  // ── the clock (tests may move it forward; the device's date is never changed) ──
+  now(): number { return Date.now() + this.clockOffsetMs }
+  /** Tests only: pretend `days` have passed (review timing). */
+  setTestClockOffsetDays(days: number): void { this.clockOffsetMs = days * 24 * 60 * 60 * 1000 }
+
+  // ── profiles ──
+  /** "user" (the wearer's own collection), or an isolated one such as "test" or "demo". */
+  get profile(): string { return this.vocab.profile }
+  /** Switch to another profile's collection (tests and the demo run). */
+  useProfile(name: string): void {
+    if (name === this.vocab.profile) return
+    this.vocab = this.openProfile(name)
+    this._onSavedChanged.invoke(this.saved)
+  }
+  /** Words migrated from the 1 Dec format on this start ("v1"), else "". */
+  get migratedFrom(): string { return this.vocab.migratedFrom }
+
+  /** Learn another language (3 Dec): its own saved words come with it. The wearer's choice is remembered; a test
+   *  or demo profile's is not. */
+  setLearnLanguage(code: string): boolean {
+    if (code === this.learnLanguage || (code !== "hu" && !LANG_PACKS[code])) return false
+    const profile = this.vocab.profile
+    this._pair = `en>${code}`
+    this.vocab = this.openProfile(profile)
+    if (profile === USER_PROFILE) this.rememberPair()
     this._onSavedChanged.invoke(this.saved)
     return true
   }
 
-  /** Forget every saved word (also in storage). Tests start from an empty list with it. */
-  clearSaved(): void {
-    this._saved = []
-    this.persist()
-    this._onSavedChanged.invoke(this.saved)
+  // ── saved words ──
+  /** Saved word ids, in the order they were first saved. */
+  get saved(): string[] { return this.vocab.ids }
+  get savedCount(): number { return this.vocab.count }
+  isSaved(id: string): boolean { return this.vocab.has(id) }
+  /** Saves a word. An already saved word keeps its history (only "met again"); returns false then. */
+  save(id: string): boolean {
+    const added = this.vocab.save(id)
+    if (added) this._onSavedChanged.invoke(this.saved)
+    return added
+  }
+  /** The learner met a saved word again (opened its card). */
+  encounter(id: string): void { this.vocab.encounter(id) }
+  /** The stored history of a saved word (null if not saved). */
+  record(id: string): WordRecord | null { return this.vocab.get(id) }
+  /** Every saved word's record, in save order. */
+  records(): WordRecord[] { return this.vocab.records() }
+  /** First saved during this visit. */
+  isThisVisit(id: string): boolean { return this.vocab.isThisVisit(id) }
+  /** Saved during this visit. */
+  get visitWords(): string[] { return this.saved.filter((id) => this.vocab.isThisVisit(id)) }
+  /** Saved before this visit (including words whose history is unknown). */
+  get earlierWords(): string[] { return this.saved.filter((id) => !this.vocab.isThisVisit(id)) }
+
+  /** Practice: a correct match (`mistakeThisRound`: the word was in a wrong pair earlier in the round). */
+  recordMatch(id: string, mistakeThisRound: boolean): ReviewOutcome | "" {
+    const r = this.vocab.get(id)
+    if (!r) return ""
+    const out = recordCorrect(r, this.now(), this.visit, mistakeThisRound, this.reviewConfig)
+    this.vocab.touch()
+    return out
+  }
+  /** Practice: the word was part of a wrong pair. */
+  recordMistake(id: string): void {
+    const r = this.vocab.get(id)
+    if (!r) return
+    recordMistake(r, this.now(), this.reviewConfig)
+    this.vocab.touch()
   }
 
-  /** Word ids saved before this Lens session (read from storage at start). */
-  static load(): string[] {
-    const s = store()
-    if (!s) return []
-    try {
-      const raw = s.getString(SAVED_KEY)
-      return raw ? raw.split(",").filter((x) => x.length > 0) : []
-    } catch (e) {
-      return []
-    }
+  /** Forget every saved word of the current profile. Refused for the wearer's own collection. */
+  clearSaved(): boolean {
+    const ok = this.vocab.clear()
+    if (ok) this._onSavedChanged.invoke(this.saved)
+    return ok
   }
 
-  private persist(): void {
+  // ── language pair ──
+  /** Remember the pair for the next start. */
+  private rememberPair(): void {
     const s = store()
-    if (!s) return
-    try {
-      s.putString(SAVED_KEY, this._saved.join(","))
-    } catch (e) {
-      print(`WbwSession: could not store the saved words: ${e}`)
-    }
+    try { if (s) s.putString(SETUP_KEY, this.pair) } catch (e) { /* not stored: Hungarian next time */ }
   }
 
   /** Remember how Use it live is being entered; read once by the order controller when it activates. */
@@ -102,5 +173,9 @@ export class WbwSession {
     const e: LiveEntry = this._liveEntry ?? {via: "menu", wordId: ""}
     this._liveEntry = null
     return e
+  }
+
+  private openProfile(name: string): VocabStore {
+    return new VocabStore(store(), name, this.pair, this.visit, () => this.now(), (m) => print(m))
   }
 }

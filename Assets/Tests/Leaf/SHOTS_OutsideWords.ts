@@ -19,9 +19,7 @@ export class SHOTS_OutsideWords extends Scenario {
     }
     try {
       const m = t.main
-      await waitFor(() => m.setupPanel.isVisible && t.hasEnabledInteractable("SetupConfirmButton"), "setup panel visible", 15000)
-      t.quietMouse()
-      t.quietMic()
+      await t.startOutside()
       const cafeT = m.cafe.getSceneObject().getTransform()
       const spot = (x: number, z: number) => cafeT.getWorldTransform().multiplyPoint(new vec3(x, 160, z))
       const posOf = (id: string) => findEnabled(`Learnable_${id}`)!.getTransform().getWorldPosition()
@@ -29,11 +27,8 @@ export class SHOTS_OutsideWords extends Scenario {
         const d = target.sub(eye)
         await t.setHead(eye, t.yawToward(eye, target), Math.atan2(d.y, Math.hypot(d.x, d.z)) / D2R + pitchAdd)
       }
-      await t.tap("SetupSpeakEnglish")
-      await t.tap("SetupLearnHungarian")
-      await t.tap("SetupConfirmButton")
-      await waitFor(() => m.setupComplete && !m.setupPanel.isVisible, "setup complete")
-      // "Not now" on the arrival offer: no mode yet, so the learner keeps looking around outside (review)
+      // at the door the "Ordering?" nudge comes: ✕, then a few steps back along the street
+      await t.setHead(spot(-715, 20), t.yawToward(spot(-715, 20), spot(-553, 20)), 0)
       await waitFor(() => m.suggestionVisible && t.hasEnabledInteractable("SuggestLaterButton"), "arrival offer", 20000)
       await t.tap("SuggestLaterButton")
       await waitFor(() => !m.suggestionVisible, "offer gone")
@@ -46,7 +41,7 @@ export class SHOTS_OutsideWords extends Scenario {
         await hold(name)
         await t.pointRelease()
       }
-      await t.tap("MenuButton")
+      await t.pressMenu()
       await waitFor(() => m.menuOpen, "menu open")
       await t.tap("ModeLearnButton")
       await waitFor(() => m.currentMode === "learn", "Learn picked")

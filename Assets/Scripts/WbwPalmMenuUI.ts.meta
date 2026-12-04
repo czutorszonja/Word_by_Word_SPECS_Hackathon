@@ -1,0 +1,48 @@
+- !<AssetImportMetadata/145ce4b9-a56e-4d44-a113-d602033d2831>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 21270aba-abf8-45d6-8225-303ed43ceca6
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 21270aba-abf8-45d6-8225-303ed43ceca6
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> d95d6401-8c4f-4fec-ac41-a714fd9877ff
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/d95d6401-8c4f-4fec-ac41-a714fd9877ff>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 0238050a-2d2a-4331-9dca-0dc75e4ab337
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    {}
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    -
+      {}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">WbwPalmMenuUI – the small menu in the palm</span>"}'

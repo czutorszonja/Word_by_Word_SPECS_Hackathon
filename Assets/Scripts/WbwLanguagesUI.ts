@@ -1,20 +1,24 @@
 // WbwLanguagesUI.ts — the language settings (passive view), opened from the menu's "Languages".
 // Word by Word is not a Hungarian app: it labels the world in whatever language the learner is
 // learning, explained in the language they speak (learner, 27 Nov: "if I'm an English speaker and I'm
-// travelling to Germany, I would be able to switch to German"). The demo carries one word pack,
-// English → Hungarian; this view shows that the pair is a setting the learner can always come back to.
+// travelling to Germany, I would be able to switch to German").
+// 3 Dec ("easy switch between languages", "in my selected language"): every thing's word and clip now comes in
+// Hungarian, German, Spanish, French and Italian, and a tap here switches all of them. The conversation at the
+// counter stays Hungarian (the people there speak it); the view says so.
 // Owns: one panel in the Learn tone, one step at a time like the saved-words viewer:
 //         home   "Languages": I speak (English) · I'm learning (Hungarian), and a soft line saying what
 //                the demo includes
 //         speak / learn   the languages as tiles (native name, English name), the current one ticked;
-//                a pack that is not in the demo says so instead of pretending to switch
+//                a language that is not in the demo says so instead of pretending to switch
 //       Back steps up; close closes.
-// Must NOT: change any word, label or voice (the demo has one pack), or place itself.
+// Emits onLearn(code); WbwMain switches the words.
+// Must NOT: change any word, label or voice itself, or place itself.
 // Stable names: Languages, LanguagesTitle, LanguagesCloseButton, LanguagesBackButton,
 //               LanguagesSpeak, LanguagesLearn, LanguagesNote, Language_<code>.
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {Button} from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
+import {LANG_PACKS} from "./WbwLangPacks"
 import {button, flexBox, image, lineHeightCm, panel, retire, setTextColor, setToggleLater, text, MUTED, TEXT_SOFT, useTone, TONE_LEARN} from "./WbwSharedUI"
 
 const ICON_CLOSE = requireAsset("../Icons/close.png") as Texture
@@ -29,7 +33,7 @@ export interface Language {
   english: string
 }
 
-/** Languages a learner could pick. Only English (speak) and Hungarian (learn) have a pack in the demo. */
+/** Languages a learner could pick. Words are explained in English; every other one can be learned. */
 export const LANGUAGES: Language[] = [
   {code: "en", native: "English", english: "English"},
   {code: "hu", native: "Magyar", english: "Hungarian"},
@@ -38,7 +42,7 @@ export const LANGUAGES: Language[] = [
   {code: "fr", native: "Français", english: "French"},
   {code: "it", native: "Italiano", english: "Italian"},
 ]
-/** The one word pack in this demo: explained in English, learning Hungarian. */
+/** What the demo starts with: explained in English, learning Hungarian. */
 export const DEMO_SPEAK = "en", DEMO_LEARN = "hu"
 
 export type LanguageScreen = "home" | "speak" | "learn"
@@ -48,15 +52,15 @@ export function languageByCode(code: string): Language | null {
   return null
 }
 
-const HOME_NOTE = "This demo includes English → Hungarian. Change them any time."
-const PICK_NOTE = "This demo includes one word pack."
+const HOME_NOTE = "Words switch at once. Ordering at this café stays in Hungarian."
+const SPEAK_NOTE = "This demo explains words in English."
 
 // layout (cm), as the saved-words viewer
 const PAD = 1.4, GAP = 1.3, CLOSE = 3.8, CHOICE_H = 5.6, TILE_H = 5.6, ARROW = 2.2, CHECK = 2.4
 
 @component
 export class WbwLanguagesUI extends BaseScriptComponent {
-  @ui.label("WbwLanguagesUI – I speak / I'm learning (the demo carries English → Hungarian)")
+  @ui.label("WbwLanguagesUI – I speak / I'm learning (five languages to learn)")
   @ui.separator
   @ui.group_start("Settings")
   @input
@@ -75,6 +79,9 @@ export class WbwLanguagesUI extends BaseScriptComponent {
   private hoverCount = 0
   private _onClose = new Event<void>()
   get onClose(): PublicApi<void> { return this._onClose.publicApi() }
+  private _onLearn = new Event<string>()
+  /** A language to learn was picked (its code; also the current one: "keep it"). */
+  get onLearn(): PublicApi<string> { return this._onLearn.publicApi() }
 
   // ── readable state (LEAF) ──
   screen: LanguageScreen = "home"
@@ -92,9 +99,9 @@ export class WbwLanguagesUI extends BaseScriptComponent {
   /** True while the pointer is on one of the panel's buttons (the follow pauses then). */
   get hovered(): boolean { return this.hoverCount > 0 }
 
-  /** Open on the first step: what you speak and what you are learning. */
+  /** Open straight on the languages to learn (the usual wish); Back shows the pair. */
   show(): void {
-    this.goHome()
+    this.openList("learn")
   }
 
   hide(): void {
@@ -122,22 +129,26 @@ export class WbwLanguagesUI extends BaseScriptComponent {
 
   /** Whether the demo has a word pack for this choice. */
   available(which: "speak" | "learn", code: string): boolean {
-    return which === "speak" ? code === DEMO_SPEAK : code === DEMO_LEARN
+    return which === "speak" ? code === DEMO_SPEAK : code === DEMO_LEARN || !!LANG_PACKS[code]
   }
 
-  /** A language tile: the demo's pack is chosen (back to home); any other says it is not in the demo. */
+  /** A language tile: it is chosen, or (nothing to speak but English yet) the note says it is not in the demo. */
   pick(code: string): void {
     if (this.screen !== "speak" && this.screen !== "learn") return
     const which = this.screen
     const lang = languageByCode(code)
     if (!lang) return
     if (this.available(which, code)) {
-      if (which === "speak") this.speak = code
-      else this.learn = code
-      this.goHome()
+      if (which === "speak") {
+        this.speak = code
+        this.goHome()
+        return
+      }
+      this.learn = code
+      this._onLearn.invoke(code)
       return
     }
-    this.setNote(`${lang.native} is not in this demo yet. Its words and voices would come as a pack.`)
+    this.setNote(`${lang.native} is not in this demo yet. ${SPEAK_NOTE}`)
   }
 
   private setNote(s: string): void {
@@ -236,7 +247,7 @@ export class WbwLanguagesUI extends BaseScriptComponent {
         const col = flexBox(b.face, "Words", "column", tw, TILE_H - 0.8, {gap: 0, justify: FlexJustify.Center, align: FlexAlign.Start})
         const nat = text(col, "Native", l.native, "Subheadline", d, {w: tw, h: lineHeightCm("Subheadline", d, false), align: "left", onPanel: false})
         nat.horizontalOverflow = HorizontalOverflow.Shrink
-        const subText = inDemo ? (l.english === l.native ? "In this demo" : `${l.english} · in this demo`) : l.english
+        const subText = l.english
         const sub = text(col, "Sub", subText, "Body", d,
           {w: tw, h: lineHeightCm("Body", d, false), align: "left", color: inDemo ? TEXT_SOFT : MUTED, onPanel: false})
         sub.horizontalOverflow = HorizontalOverflow.Shrink
@@ -245,7 +256,7 @@ export class WbwLanguagesUI extends BaseScriptComponent {
         image(b.face, "Check", ICON_CHECK, CHECK, CHECK, on ? TEXT_SOFT : new vec4(1, 1, 1, 0))
       }
     }
-    this.addNote(f.content, f.inner, PICK_NOTE)
+    this.addNote(f.content, f.inner, which === "learn" ? HOME_NOTE : SPEAK_NOTE)
   }
 
   private track(btn: Button): void {

@@ -1,5 +1,5 @@
 // WbwHintUI.ts — view-anchored hint line + edge-of-view attention arrow (passive view).
-// Owns: a short hint panel low in the view (e.g. "Open ✋ Menu → Practice while you wait")
+// Owns: a short hint panel low in the view (e.g. "Practice while you wait: in the menu")
 //       and a gold arrow at the edge of the view pointing toward something out of view.
 // Must NOT: decide the message or the arrow direction (controllers push them in).
 // Stable names: Hint, HintText, EdgeArrow.

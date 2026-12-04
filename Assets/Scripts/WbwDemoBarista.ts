@@ -10,6 +10,7 @@
 //         → "Itt fogyasztja vagy elvitelre?" → here → "Hányas asztalnál ül?" → a table → "Jó étvágyat!"
 //         (takeaway → "Jó étvágyat!"). At any point "Elnézést, megismételné?" makes him say his last line
 //         again, and asking for something else changes the order (he asks "here or takeaway?" again).
+//         3 Dec: "… nélkül, kérem." answers "Mit kér bele?" (order gets "-<id>"); said later it only notes it.
 // Must NOT: touch the scene, play audio, or decide what the learner should say.
 import {itemKind, Utterance} from "./WbwAskModel"
 import {lineById, ServerLine} from "./WbwVocab"
@@ -22,8 +23,6 @@ export class WbwDemoBarista {
   lastLine: ServerLine | null = null
   /** Item ids in the order, in order (a changed request replaces the last one). */
   order: string[] = []
-  /** Times he was asked to repeat. */
-  repeats: number = 0
   /** How the learner wants it: "here" | "takeaway" | "". */
   where: string = ""
   table: number = 0
@@ -32,7 +31,6 @@ export class WbwDemoBarista {
   start(): ServerLine {
     this.state = "askOrder"
     this.order = []
-    this.repeats = 0
     this.where = ""
     this.table = 0
     return this.say("mit_ker")
@@ -42,7 +40,6 @@ export class WbwDemoBarista {
     this.state = "idle"
     this.lastLine = null
     this.order = []
-    this.repeats = 0
     this.where = ""
     this.table = 0
   }
@@ -50,10 +47,6 @@ export class WbwDemoBarista {
   /** He heard the learner say `u`. Returns his next line, or null if it changes nothing (he waits). */
   hear(u: Utterance): ServerLine | null {
     if (this.state === "idle" || this.state === "done") return null
-    if (u.kind === "repeat") {
-      this.repeats++
-      return this.lastLine
-    }
     if (u.kind === "request") {
       const kind = itemKind(u.itemId)
       if (this.state === "askFilling" && kind === "filling") {
@@ -68,6 +61,16 @@ export class WbwDemoBarista {
       }
       if (kind === "food" || kind === "drink" || kind === "filling") {
         this.replaceOrAdd(u)
+        this.state = "askHere"
+        return this.say("itt_vagy_elvitel")
+      }
+      return null
+    }
+    if (u.kind === "without") {
+      // "Uborka nélkül, kérem." answers "Mit kér bele?"; later it only changes the sandwich
+      const tag = "-" + u.itemId
+      if (this.order.indexOf(tag) < 0) this.order.push(tag)
+      if (this.state === "askFilling") {
         this.state = "askHere"
         return this.say("itt_vagy_elvitel")
       }

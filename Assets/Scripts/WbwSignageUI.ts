@@ -1,6 +1,6 @@
 // WbwSignageUI.ts — café lettering: pink-red neon "COFFEE", the wall menu board (drinks, cakes and
 //                   pastries with prices), the door's flip sign (NYITVA outside, ZÁRVA inside) and
-//                   the café's name (CAFE_NAME) over the entrance.
+//                   the café's name (CAFE_NAME, with "Pékség · Kávé" under it) over the entrance.
 // Owns: world-space decor text only. Lives in a *UI.ts module so every Component.Text in
 //       the project stays inside UI modules (Hard Rule 3). The text itself is not interactive: the
 //       menu board's drink lines and the sign faces have authored Learnable_<id> hit boxes in the scene
@@ -16,7 +16,8 @@ const CHALK_FONT = requireAsset("../Fonts/Kalam.ttf") as Font
 const TEXT_HALF_W = 8
 const CHALK_SOFT = new vec4(0.86, 0.84, 0.76, 1)
 // dark lettering on the cream enamel plates (readable in the preview; on the glasses dark reads as cut-out letters)
-const SIGN_OPEN = new vec4(0.10, 0.35, 0.20, 1)
+// the street side of the door sign is in its own shade: light letters
+const SIGN_OPEN = new vec4(1.0, 0.97, 0.88, 1)
 const SIGN_CLOSED = new vec4(0.60, 0.10, 0.10, 1)
 
 /** Menu board layout in board-local cm (origin = board centre). The drink lines' Learnable_<id> hit
@@ -119,7 +120,7 @@ export class WbwSignageUI extends BaseScriptComponent {
     if (this.facadeAnchor) {
       this.facadeAnchor.createComponent("Component.Canvas")
       this.label(this.facadeAnchor, "FacadeName", CAFE_NAME.toUpperCase(), 2.6, CHALK, new vec3(0, 3, 0.4))
-      this.label(this.facadeAnchor, "FacadeSub", "Word by Word", 1.1, CHALK_SOFT, new vec3(0, -9, 0.4))
+      this.label(this.facadeAnchor, "FacadeSub", "Pékség · Kávé", 1.1, CHALK_SOFT, new vec3(0, -9, 0.4))
     }
   }
 

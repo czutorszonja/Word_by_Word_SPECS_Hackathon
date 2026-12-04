@@ -1,22 +1,33 @@
-"""Generate Hungarian voice clips with Microsoft neural voices (edge-tts) and save them as WAV.
+"""Generate Hungarian voice clips with Telnyx Ultra clones and save them as WAV.
 
 Usage:
   python make_hu_voice.py <out_dir> [file_key ...]
-With no keys, generates every clip in CLIPS. Server lines (s_*) use one voice, the learner's
-words and phrases (w_*, n_*, p_*) use the other, as the design brief asks.
+With no keys, generates every clip in CLIPS. Server lines (s_*) use Levente, the learner's
+words and phrases (w_*, n_*, p_*) use Szonja, as the design brief asks.
+
+Voices are Telnyx Ultra clones with Hungarian language boost (Option B).
+- Levente (barista): Telnyx.Ultra.b28cb399-d723-46fa-880f-c285ea10d846
+- Szonja (learner): Telnyx.Ultra.c7e9dc5c-bc7a-4bab-9d0a-1f582e3e4d3a
+
+Uses Telnyx TTS API with language "hu" and voice_settings language_boost "Hungarian",
+neutral emotion, speed 1.0. This is the setting that sounds like a real Hungarian speaker
+vs a plain English-accented read.
+
+Previous: Microsoft neural voices hu-HU-TamasNeural (barista) and hu-HU-NoemiNeural (learner).
 """
 import asyncio
+import json
 import os
+import pathlib
 import sys
 import tempfile
+import urllib.request
 import wave
 
-import edge_tts
 import miniaudio
 
-SERVER_VOICE = "hu-HU-TamasNeural"   # the barista (a man since 2026-11-19)
-LEARNER_VOICE = "hu-HU-NoemiNeural"  # words and the learner's phrases (the other voice, so the two never blur)
-RATE = "-8%"                          # a touch slower than default, for learners
+SERVER_VOICE = "Telnyx.Ultra.b28cb399-d723-46fa-880f-c285ea10d846"  # Levente - barista
+LEARNER_VOICE = "Telnyx.Ultra.c7e9dc5c-bc7a-4bab-9d0a-1f582e3e4d3a"  # Szonja - learner
 
 CLIPS = {
     # words: sandwich counter
@@ -113,11 +124,48 @@ def mp3_to_wav(mp3_path: str, wav_path: str, pad_seconds: float = PAD_SECONDS) -
     return len(samples) / 44100 + 2 * pad_seconds
 
 
+def telnyx_api_key() -> str:
+    env_path = pathlib.Path(__file__).resolve().parent.parent.parent.parent / "sonnia-voice-integration" / ".env"
+    # Try workspace-relative locations
+    for cand in [
+        pathlib.Path("/home/node/.openclaw/workspace/sonnia-voice-integration/.env"),
+        pathlib.Path(os.environ.get("HOME", "/home/node/.openclaw") + "/.openclaw/workspace/sonnia-voice-integration/.env"),
+        env_path,
+    ]:
+        if cand.exists():
+            for line in cand.read_text().splitlines():
+                if line.startswith("TELNYX_API_KEY="):
+                    return line.partition("=")[2].strip().strip('"').strip("'")
+    raise SystemExit("TELNYX_API_KEY not found (expected in sonnia-voice-integration/.env)")
+
+KEY = telnyx_api_key()
+
+def generate_mp3_sync(voice: str, text: str) -> bytes:
+    payload = {
+        "voice": voice,
+        "text": text,
+        "language": "hu",
+        "provider": "telnyx",
+        "output_type": "binary_output",
+        "voice_settings": {"language_boost": "Hungarian"},
+        "telnyx": {"response_format": "mp3", "voice_speed": 1.0, "volume": 1.0, "emotion": "neutral"},
+        "disable_cache": True,
+    }
+    req = urllib.request.Request(
+        "https://api.telnyx.com/v2/text-to-speech/speech",
+        data=json.dumps(payload).encode(),
+        headers={"Authorization": "Bearer " + KEY, "Content-Type": "application/json", "Accept": "audio/mpeg"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.read()
+
 async def make(key: str, text: str, out_dir: str) -> str:
     voice = SERVER_VOICE if key.startswith("s_") else LEARNER_VOICE
+    body = generate_mp3_sync(voice, text)
     with tempfile.TemporaryDirectory() as tmp:
         mp3 = os.path.join(tmp, key + ".mp3")
-        await edge_tts.Communicate(text, voice, rate=RATE).save(mp3)
+        pathlib.Path(mp3).write_bytes(body)
         wav = os.path.join(out_dir, key + ".wav")
         stitched = key.startswith("a_") or key.startswith("c_")
         secs = mp3_to_wav(mp3, wav, STITCH_PAD_SECONDS if stitched else PAD_SECONDS)

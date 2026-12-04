@@ -1,4 +1,4 @@
-// WbwToastUI.ts — small transient toast pill ("Café detected (demo)") (passive view).
+// WbwToastUI.ts — small transient pill with a pin: the place at the door ("Kifli Kávézó · café"), short notes (passive view).
 // Owns: a pill with a location icon + message, auto-hides after N seconds with a shrink-fade.
 // Must NOT: decide when to show (WbwMain does) or position itself (caller places root).
 // Stable names: CafeToast.
@@ -39,7 +39,7 @@ export class WbwToastUI extends BaseScriptComponent {
     this.hideNow()
     this.lastMessage = message
     const d = this.viewDistanceCm
-    const tw = textWidthCm(message.length, "Subheadline", d) + 0.6
+    const tw = textWidthCm(message.length, "Subheadline", d) * 0.8 + 0.4 // the estimate runs wide for short mixed-case lines; keeps the pin next to the words
     const th = lineHeightCm("Subheadline", d)
     const pinS = Math.min(3, th)
     const W = tw + pinS + 1 + 2.4, H = th + 1.6

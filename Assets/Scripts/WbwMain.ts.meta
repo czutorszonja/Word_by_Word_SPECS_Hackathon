@@ -81,7 +81,7 @@
     - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">WbwMain – Word by Word café (menu, modes)</span>"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"References"}'
-    - "// @input AssignableType_1 toast {\"hint\":\"'Café detected (demo)' toast\"}"
+    - '// @input AssignableType_1 toast {"hint":"Pin chip at the door (Kifli Kávézó · café) and short notes"}'
     - '// @input AssignableType_2 hud {"hint":"HUD with the DEMO cards (Menu, Said it)"}'
     - '// @input AssignableType_3 modeMenu {"hint":"Mode menu"}'
     - '// @input AssignableType_4 cafe {"hint":"Café builder (virtual café stand-in)"}'

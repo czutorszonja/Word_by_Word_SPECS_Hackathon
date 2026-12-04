@@ -44,7 +44,7 @@
     -
       {}
   InputLines:
-    - '// @ui {"widget":"label", "label":"WbwSuggestionUI – arrival offer: Café detected … Need help here?"}'
+    - '// @ui {"widget":"label", "label":"WbwSuggestionUI – arrival nudge: Ordering? I can show you what to say."}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
     - '// @input float viewDistanceCm = 70 {"hint":"Viewing distance the text is sized for (cm); WbwMain opens the panel about this far away", "widget":"slider", "min":40, "max":120, "step":5}'

@@ -38,7 +38,7 @@ export class SHOTS_Walkaround extends Scenario {
 
       // ── outside: the street, the door with NYITVA ──
       await shot("01-outside-door", at(-760, 20), posOf("Sign"))
-      // the arrival offer comes at the door: Look around, then Learn from the menu
+      // the arrival nudge comes at the door: ✕, then Learn from the menu
       await t.setHead(at(-715, 20), t.yawToward(at(-715, 20), posOf("Sign")), 0)
       await waitFor(() => m.suggestionVisible && t.hasEnabledInteractable("SuggestLaterButton"), "arrival offer", 20000)
       await t.tap("SuggestLaterButton")

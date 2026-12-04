@@ -1,11 +1,11 @@
 // WbwMain.ts — Word by Word orchestrator (entry point).
 // Owns: start-up sequence (build café → host the views that are not wired + the voice detector →
-//       arrival: outside → the door → "Café detected … Need help here?"; no mode starts by
+//       arrival: outside → the door → a pin chip "Kifli Kávézó · café" and, under it, "Ordering?"; no mode starts by
 //       itself), the small menu in the palm (the DEMO card brings the hand up; on the glasses the real palm) and the full menu, mode and language
 //       switching, the saved-words viewer and the language settings, the hand-off of a word card's "How do I ask?"
 //       word, and the WbwSession instance. Exposes readable session and arrival state for tests.
 //       3 Dec (learner: "not a game… in any order"): pointing, the DEMO cards and the menu work from the first frame;
-//       the arrival offer only offers: whoever is already doing something just gets a short "Café detected" note,
+//       the arrival offer only offers: whoever is already doing something just gets the pin chip,
 //       and an offer nobody needs goes by itself. Only one thing is open at a time (menu, lists, word card).
 //       4 Dec (learner: "less like a quest that I start, more like something actually useful"): there is no start
 //       panel. It is on from the first frame in the pair used last (Hungarian at first); the language is
@@ -47,10 +47,12 @@ import {BackPlate} from "SpectaclesUIKit.lspkg/Scripts/BackPlate"
 
 // Arrival placement: distance in front of the user and height relative to the gaze line (cm).
 const TOAST_DIST = 80, TOAST_UP = 13
+/** At the door the pin chip sits just above the line of sight, the nudge under it (cm at TOAST_DIST). */
+const CHIP_UP = 5, CHIP_SEC = 6
 /** The offer sits below the line of sight: its top edge this far under it (cm), clear of what is being looked at. */
 const SUGGEST_DIST = 75, SUGGEST_CLEAR = 3
 /** An offer nobody points at goes by itself after this long (s): the Menu has everything it offers. */
-const SUGGEST_FADE_SEC = 15
+const SUGGEST_FADE_SEC = 12
 /** The menu and the saved-words viewer follow the gaze at this distance / height (cm), also looking well down. */
 const MENU_DIST = 55, MENU_UP = 0
 const PITCH = 45
@@ -62,7 +64,7 @@ export class WbwMain extends BaseScriptComponent {
   @ui.label('<span style="color: #60A5FA;">WbwMain – Word by Word café (menu, modes)</span>')
   @ui.separator
   @ui.group_start("References")
-  @input @hint("'Café detected (demo)' toast") toast!: WbwToastUI
+  @input @hint("Pin chip at the door (Kifli Kávézó · café) and short notes") toast!: WbwToastUI
   @input @hint("HUD with the DEMO cards (Menu, Said it)") hud!: WbwHudUI
   @input @hint("Mode menu") modeMenu!: WbwModeMenuUI
   @input @hint("Café builder (virtual café stand-in)") cafe!: WbwCafeBuilder
@@ -145,7 +147,7 @@ export class WbwMain extends BaseScriptComponent {
   arrivalPhase: string = ""
   /** True while the arrival suggestion panel is up. */
   get suggestionVisible(): boolean { return !!this.suggestion && this.suggestion.isVisible }
-  /** Option taken on the arrival offer: "live" (Help me order) | "later" (Look around, or it went by itself) |
+  /** Option taken on the arrival offer: "live" (Help me order) | "later" (✕, or it went by itself) |
    *  "practice" ("" = none). */
   suggestionPick: string = ""
   /** What detected the café: "door" | "inside", or "skip" when the arrival was skipped ("" = not yet). */
@@ -341,7 +343,7 @@ export class WbwMain extends BaseScriptComponent {
   /** Every frame. Plays no voice; the only sounds of the arrival are ToastPop and the pick's UiClick. */
   private tickArrival(): void {
     if (this.toast.isVisible) {
-      this.toastFollowing = lazyFollowStep(this.toast.getSceneObject(), TOAST_DIST, TOAST_UP, getDeltaTime(), this.toastFollowing)
+      this.toastFollowing = lazyFollowStep(this.toast.getSceneObject(), TOAST_DIST, this.toastUp, getDeltaTime(), this.toastFollowing)
     }
     if (this.arrivalPhase === "walkIn") {
       this.walkedSinceStartCm = horizDist(camPos(), this.walkStart)
@@ -350,11 +352,11 @@ export class WbwMain extends BaseScriptComponent {
       if (!trigger || this.panelOpen || this.palmOpen || this.learn.cardOpen) return
       this.toastTrigger = trigger
       print(`WbwMain: arrival → café detected (${trigger}, walked ${Math.round(this.walkedSinceStartCm)} cm)`)
+      // the place is told by the pin chip; the one offer (help ordering) is a separate card under it
+      this.audio.playSfx("ToastPop")
+      this.showToast(`${CAFE_NAME} · café`, CHIP_SEC, CHIP_UP)
       if (this.session.mode !== "none" || !this.arrivalSuggestion) {
-        // already doing something: told, not asked
-        this.arrivalPhase = "done"
-        this.audio.playSfx("ToastPop")
-        this.showToast(`Café detected: ${CAFE_NAME}`)
+        this.arrivalPhase = "done" // already doing something: told, not asked
         return
       }
       this.showSuggestion()
@@ -399,9 +401,8 @@ export class WbwMain extends BaseScriptComponent {
   private showSuggestion(): void {
     this.arrivalPhase = "suggest"
     this.offerTucked = false
-    this.audio.playSfx("ToastPop")
     this.openOffer()
-    print("WbwMain: arrival → offer: need help here? (waiting for a pick, or goes by itself)")
+    print("WbwMain: arrival → nudge: ordering? (Help me order, ✕, or it goes by itself)")
   }
 
   private get suggestUp(): number { return this.suggestion ? -(this.suggestion.sizeCm.y / 2 + SUGGEST_CLEAR) : -12 }
@@ -409,7 +410,7 @@ export class WbwMain extends BaseScriptComponent {
   private openOffer(): void {
     if (!this.suggestion) return
     this.offerCount++
-    this.suggestion.show(this.pairLabel)
+    this.suggestion.show()
     placeInView(this.suggestion.getSceneObject(), SUGGEST_DIST, this.suggestUp, PITCH)
     this.suggestFollowing = false
     this.suggestT0 = getTime()
@@ -437,9 +438,12 @@ export class WbwMain extends BaseScriptComponent {
     print("WbwMain: arrival → done (the offer went)")
   }
 
-  private showToast(msg: string, seconds: number = this.toastSeconds): void {
+  private toastUp = TOAST_UP
+
+  private showToast(msg: string, seconds: number = this.toastSeconds, up: number = TOAST_UP): void {
     this.toast.show(msg, seconds)
-    placeInView(this.toast.getSceneObject(), TOAST_DIST, TOAST_UP, PITCH)
+    this.toastUp = up
+    placeInView(this.toast.getSceneObject(), TOAST_DIST, up, PITCH)
     this.toastFollowing = false
   }
 

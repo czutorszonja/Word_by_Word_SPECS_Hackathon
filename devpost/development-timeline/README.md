@@ -37,5 +37,6 @@ File names: `<date>_<time>_<step>_<what it shows>.png`, so they sort in build or
 | 28 | 2 Dec: one café visit in order, from `SHOTS_Story` (DEMO_Video held at each moment). The `_28_story_01…18_` shots: the offer at the door, inside, pointing at the ham, saving ham and olives, How do I ask?, the latte on the menu board, his greeting, here or takeaway, table 4 read, Sit here on table 8, the table reply, seated at table 8, Practice, two pairs, the view cleared, four words reviewed. Listening… shows only while he listens; the board is at 85 % with nobody behind it. |
 | 29 | 2 Dec: the menu in the middle of a conversation (`_29_practice-waits_menu-practice-waits`, from `SHOTS_Stage27`): Practice waits, "Practice words later" (retaken 3 Dec). |
 | 30 | 4 Dec: the menu on the palm (`_30_palm-menu_`): the DEMO hand with Home, the language, Sound and Menu, and the full menu opened from it. No start panel any more. |
+| 31 | 4 Dec: the arrival (`_31_arrival_`): the pin chip "Kifli Kávézó · café" and, under it, the one offer "Ordering? I can show you what to say." |
 
 `capture-lens-studio.ps1` is the helper that saves a PNG of the Lens Studio window into this folder.

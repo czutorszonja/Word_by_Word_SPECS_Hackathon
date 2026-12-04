@@ -27,7 +27,7 @@ export class SHOTS_OutsideWords extends Scenario {
         const d = target.sub(eye)
         await t.setHead(eye, t.yawToward(eye, target), Math.atan2(d.y, Math.hypot(d.x, d.z)) / D2R + pitchAdd)
       }
-      // at the door the offer comes: "Look around", then a few steps back along the street
+      // at the door the "Ordering?" nudge comes: ✕, then a few steps back along the street
       await t.setHead(spot(-715, 20), t.yawToward(spot(-715, 20), spot(-553, 20)), 0)
       await waitFor(() => m.suggestionVisible && t.hasEnabledInteractable("SuggestLaterButton"), "arrival offer", 20000)
       await t.tap("SuggestLaterButton")

@@ -4,7 +4,7 @@
 // ordinary interaction, choose where to sit, and review a mixture of new and previously saved vocabulary
 // while waiting"):
 //   outside   on the street: the tram stop on the left is pointed at (its word is heard), a look to the right
-//   offer     a few steps on the café is detected: "Need help here?" → Look around; Menu → Learn
+//   offer     a few steps on the café is detected: the pin chip "Kifli Kávézó · café", the nudge "Ordering?" → ✕; Menu → Learn
 //   discover  point at the ham and the olives (labels before any click), open each card, hear it, Save
 //   use       How do I ask? on the olives: "Kérek olívabogyót a szendvicsembe."; then on the latte: the phrase
 //             changes to "Egy tejeskávét kérek." (one phrase at a time, never a stale one)
@@ -93,14 +93,14 @@ export class DEMO_Video extends Scenario {
       await go(s0.x, s0.z, -90, -2, 1.1) // and to the café
       await go(-712, 20, -90, -2, 1.8)
 
-      // ════════ offer: the café is detected; Look around; Menu → Learn ════════
+      // ════════ offer: the pin chip and "Ordering?"; ✕; Menu → Learn ════════
       this.mark("offer")
       await waitFor(() => m.suggestionVisible && t.hasEnabledInteractable("SuggestLaterButton"), "the offer at the door", 8000)
       await tour.glide({look: "SuggestionPanel", dPitch: 0}, 0.8)
       await this.shot("02-offer-at-the-door")
-      await sleep(1800) // "Café detected · Kifli Kávézó. Need help here?"
+      await sleep(1800) // the pin chip "Kifli Kávézó · café" and, under it, "Ordering? I can show you what to say."
       await tour.point("SuggestLaterButton", 0.8)
-      await tour.tap("SuggestLaterButton") // not yet: look around first
+      await tour.tap("SuggestLaterButton") // ✕: not yet, look around first
       await tour.unpoint()
       await go(-640, 20, -90, -2, 1.6) // the door swings open
       await go(-420, 22, -90, -4, 2.2)

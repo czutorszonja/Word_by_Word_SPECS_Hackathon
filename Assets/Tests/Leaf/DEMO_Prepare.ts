@@ -4,7 +4,7 @@
 // collection) it clears the profile and saves the pretzel (perec) and the savoury scone (pogácsa) through the real
 // word card. LEAF restarts the Lens before the next scenario, so DEMO_Video is a later visit and these two
 // are genuinely earlier saved words.
-// Drives: real SIK triggers (Look around, menu → Learn, Learnable_perec / _pogacsa + WordCardSaveButton).
+// Drives: real SIK triggers (the arrival ✕, menu → Learn, Learnable_perec / _pogacsa + WordCardSaveButton).
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {expect} from "Leaf.lspkg/Utils/common/Expect"
 import {log, WbwTester} from "./WbwLeafHelpers"

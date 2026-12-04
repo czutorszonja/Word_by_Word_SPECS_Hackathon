@@ -2,7 +2,7 @@
 // "Clicking the ✋ Menu stand-in opens a menu with Learn, Practice and Use it live. I can pick
 //  any mode, see which one is active, and reopen the menu to switch modes without losing my
 //  saved words."
-// Drives: real SIK triggers on SuggestLaterButton (the arrival offer: Look around) → MenuButton → ModeLearnButton, Learnable_olivabogyo,
+// Drives: real SIK triggers on SuggestLaterButton (the arrival nudge: ✕) → MenuButton → ModeLearnButton, Learnable_olivabogyo,
 //         WordCardSaveButton, WordCardCloseButton, MenuButton, ModeLearnButton / ModePracticeButton /
 //         ModeUseLiveButton, ModeMenuCloseButton, the saved-words steps (WordsView*, WordsCategory_*, WordsPeriod_*, WordsBackButton)
 //         and the languages (LanguagesButton, LanguagesBackButton, LanguagesSpeak, LanguagesLearn, Language_de, Language_hu).

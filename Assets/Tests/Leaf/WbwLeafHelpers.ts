@@ -324,8 +324,8 @@ export class WbwTester {
   }
 
   // ── flows shared by several scenarios ───────────────────────────────────
-  /** The normal start (no start panel, 4 Dec) → inside the café: the offer "Café detected · Kifli Kávézó. Need
-   *  help here?" (nothing starts by itself) → Look around → Menu → Learn → head at the counter spot. The DEMO cards
+  /** The normal start (no start panel, 4 Dec) → inside the café: the pin chip "Kifli Kávézó · café" and the nudge
+   *  "Ordering?" (nothing starts by itself) → ✕ → Menu → Learn → head at the counter spot. The DEMO cards
    *  are there all along (3 Dec). */
   async completeSetup(): Promise<void> {
     await waitFor(() => this.main.arrivalPhase !== "", "the app is on", 15000)
@@ -340,22 +340,18 @@ export class WbwTester {
     this.main.cafe.useCounterStart()
     // face the counter as a user standing at the start spot would
     await this.faceCounter()
-    // the arrival offer: nothing starts until the learner answers; no "Café detected" toast any more
-    await waitFor(() => this.main.suggestionVisible && this.hasEnabledInteractable("SuggestLaterButton"), "arrival offer", 8000)
-    if (this.toast.isVisible) throw new Error("no toast on arrival (the offer names the café)")
-    const place = textOf("SuggestPlace", this.main.suggestion!.getSceneObject())
-    if (place !== CAFE_NAME) throw new Error(`the offer names the café: expected '${CAFE_NAME}', got '${place}'`)
-    for (const b of ["SuggestLiveButton", "SuggestPracticeButton", "SuggestLanguageButton"]) {
-      if (!this.hasEnabledInteractable(b)) throw new Error(`the offer has ${b}`)
-    }
+    // the arrival: the pin chip names the place, the nudge offers help ordering; nothing starts until it is answered
+    await waitFor(() => this.main.suggestionVisible && this.hasEnabledInteractable("SuggestLaterButton"), "arrival nudge", 8000)
+    if (this.toast.lastMessage !== `${CAFE_NAME} · café`) throw new Error(`the pin chip names the café: got '${this.toast.lastMessage}'`)
+    if (!this.hasEnabledInteractable("SuggestLiveButton")) throw new Error("the nudge has Help me order")
     if (this.main.currentMode !== "none") throw new Error("no mode may start before the learner picks one")
     await this.tap("SuggestLaterButton")
-    await waitFor(() => this.main.currentMode === "none" && !this.main.suggestionVisible && this.hud.isVisible, "Look around: no mode, the Menu card stays", 4000)
+    await waitFor(() => this.main.currentMode === "none" && !this.main.suggestionVisible && this.hud.isVisible, "✕: no mode, the Menu card stays", 4000)
     await this.setHead(this.eyeAt(0, 0), 0, -15) // tests expect the counter spot
     await this.switchModeViaMenu("ModeLearnButton", "learn")
     if (!this.learn.active) throw new Error("WbwLearnController.active is false after picking Learn")
     await waitFor(() => textOf("ModeLabel") === "Mode: Learn", "HUD ModeLabel 'Mode: Learn'", 3000)
-    log("start → offer: Look around → Menu → Learn")
+    log("start → nudge: ✕ → Menu → Learn")
   }
 
   /** Café-local (x, z, height) in the world, also when the café is turned for the outside start. */

@@ -118,6 +118,32 @@ by `LeafIndex`'s "Run at start" field, which is cleared again and only works in 
 - Not tested: the real palm on the glasses (hand tracking) and the system palm menu (it registers in the preview,
   "states known: true", but the preview has no system menu to open).
 
+## 4 Dec, later: the arrival as a pin chip and one "Ordering?" offer
+
+All scenarios after the change, in Lens Studio 5.25.1 (started by `LeafIndex`'s "Run at start", cleared afterwards):
+
+| Scenario | Result | Time |
+|---|---|---|
+| DC1_ModeMenu | pass | 38.4 s |
+| DC2_Learn | pass | 24.5 s |
+| DC3_CoffeeOnly | pass | 26.2 s |
+| DC4_RepeatAndChange | pass | 38.6 s |
+| DC5_Practice | pass | 27.0 s |
+| DC6_Entrance (now: the pin chip names the place, sits above the card and goes by itself; the card asks only "Ordering?" with Help me order and ✕; no Practice or language on it) | pass | 24.2 s |
+| DC7_OutsideWords | pass | 6.8 s |
+| DC8_SaveForRestart | pass | 5.5 s |
+| DC9_SavedAfterRestart (right after DC8) | pass | 22.8 s |
+| DC10_MixedReview | pass | 23.5 s |
+| DC11_SmallCollections | pass | 28.8 s |
+| DC12_AnyOrder | pass | 107.0 s |
+| DC13_PalmMenu | pass | 30.5 s |
+| DEMO_Prepare, then DEMO_Video | pass | 7.8 s, 129.4 s |
+
+- Seen in the Specs view: the pin and the card under it
+  (`development-timeline/2026-12-04_0748_31_arrival_pin-chip-and-ordering-nudge.png`). The first look showed the pin
+  far from its words (the chip was sized from a wide estimate); fixed and looked at again.
+- Not re-run: SHOTS_Walkaround (no arrival change in its views) and the unit tests (no change to the store or review).
+
 ## Layout problems the preview showed, and the fixes (2 Dec)
 
 - The conversation strip (his subtitle with Repeat?, the phrase with its action, the listening line) ran off the

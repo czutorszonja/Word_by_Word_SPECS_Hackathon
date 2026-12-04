@@ -675,3 +675,23 @@ like a quest that I start, more like something actually useful"): done.**
   `acceptance-checks.md`).
 Left open: the palm menu and the system palm menu on the real glasses; the root `README.md` still describes the
 start panel (not edited in this session).
+
+**Stage 31, 4 Dec (learner: "it still shows the starting panel, like I detected you are here, do you need help? … I don't
+want to completely remove it, but make it a bit less decision in one place … a pin and the location, café detected, and
+under on a separate panel something like do you need help ordering?"): done.**
+- *The arrival, split in two.* A pin chip, *Kifli Kávézó · café*, a little above the line of sight, fades after 6 s
+  (`WbwToastUI`, now sized to its words so the pin sits next to them). Under it, on its own small card, one offer:
+  *"Ordering? I can show you what to say."* with **Help me order** and a quiet ✕ (`WbwSuggestionUI`), gone by itself
+  after 12 s. Practice and the language left the card: they are in the palm. Whoever already has a mode on gets only
+  the pin. The learner's other idea, live translation of what people say with suggested replies, was set aside
+  (they found it "not realistic or helpful" themselves; it would also need speech recognition this build does not have).
+- *README:* rewritten for five languages, no setup, the palm menu and the new arrival; the honest audit's corrections:
+  no microphone is wired in this build ("Said it (demo)" stands in, on glasses too), the DEMO cards show on glasses
+  too, the system palm menu opens the full menu (the four buttons are the fallback), on Specs the stand-in café is a
+  full-size walk-through (about 7.6 m to start outside), Practice with nothing saved opens Starter words, and it has
+  been tested in the preview only.
+- *Audit (4 Dec, before submitting):* close to ready, not yet. Main gaps: `main` is 13 commits behind this branch, the
+  README pictures from 2 Dec, and a few game-like touches left (the menu's "Current mode" line and colours, the
+  Practice counter and match sounds).
+- *Tests:* DC1–DC13 and DEMO_Prepare + DEMO_Video (129.4 s) pass (see `acceptance-checks.md`).
+- *Picture:* `development-timeline/2026-12-04_0748_31_arrival_pin-chip-and-ordering-nudge.png`, timeline page stage 16.

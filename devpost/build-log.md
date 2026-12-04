@@ -720,3 +720,39 @@ well done"): done.**
   not re-run: no TypeScript compiler on this laptop, and the store and review code did not change.
 - *Recording:* `recording-sheet.md`: preview settings, how to start the run without the LEAF panel, beat times, and an
   intro and a close to read over it.
+
+**Stage 33, 4 Dec, late evening (learner: "make a full sort of like test run of the story … under 3 minutes … help me
+write the script"): done.**
+- *The showcase run.* `DEMO_Video` was rewritten, modelled on the Small Wins demo, as one visit that runs hands-free in
+  about 2 min 42 s: a quiet look down the street and the tram stop's word, the pin and one offer at the door, ham and
+  olives pointed at and saved, How do I ask? on the olives and then the latte, the barista read with the meaning under
+  his words, each answer heard and then "said", help after a pause, table 8 and Sit here, two new words matched at the
+  table while waiting, the saved words by date and by category, the palm menu, French, and a quiet view of the café.
+  It leaves timed quiet gaps for a voice-over and logs `DEMO beat`, `AUDIO <clip> start …` (every sound the Lens
+  plays, by wrapping `playVoice`/`playSfx` for the run) and `QUIET <name> …`, so the voice-over can be fitted to a take.
+- *The voice-over.* `voiceover-script.md`: a pitch in 19 short lines, each on a cue, never over the Lens's own voices or
+  over a sentence that has just appeared to be read, with what each line stands on so nothing is overclaimed.
+  `recording-sheet.md` has the new timeline.
+- *What made it feel like a game (the learner, after watching the first take):* "when I'm ordering from the barista and
+  then I click on a button … it replays … That's a nonsense … when they talk, then I can obviously see what they said
+  and see the translation … I don't need to click on a button". The **Repeat?** button on the subtitle is gone from the
+  app (caption, order controller, ask model, scripted barista); his subtitle and its meaning are simply read. And
+  matching all the pairs, leaving and reopening the board was not how a learner would use it: the demo now matches two
+  new words "while I'm waiting" and closes the board when the order arrives, then shows the saved words newest first,
+  oldest first and by category. The wrong-pair "Try again" moment was dropped from the demo too.
+- *One picture style (learner: "some of them are colorful, playful emojis, and some of them are this white sort of
+  symbols … make sure that the rest, like tree and flower, then also using a similar style").* The street, park and
+  café place words and the earlier-outing samples used white Material symbols. A check of every word found 57 such
+  words; each got its own flat-cartoon drawing in the existing style (256 px, brown outline, soft fills;
+  `agent/staging/draw_illustrations_3.py`, drawn with Blender's bundled Python and numpy, no GPU render). Every word
+  now takes its picture by its own id, `WbwWordIcons.ts` was deleted, and white symbols are left only on buttons and
+  controls. The croissant first looked like buns and the zebra crossing like stairs; both were redrawn.
+- *The DEMO hand* is now a woman's hand; checked in the preview that the four buttons sit on the palm.
+- *Problems and fixes.* The first take ran 195 s; the beats were tightened to 159–174 s (runs vary by about 10 %).
+  Table 8's number was said twice (the look and the tap both read it); the look is held off during that turn. DC4
+  failed after Repeat? went, because the listening line needs a phrase and Repeat? had supplied one; the test now
+  waits for the "Itt eszem." reply. The drawing script first skipped every picture (an empty "only" argument meant
+  "only the word ''").
+- *Tests:* DC1–DC13, DEMO_Prepare + DEMO_Video (161.6 s) and SHOTS_Story pass (see `acceptance-checks.md`).
+- *Open:* the learner is recording more natural voices; when they are on GitHub, pull them, run DEMO_Prepare and
+  DEMO_Video again and re-time the voice-over and the recording sheet.

@@ -2,7 +2,7 @@
 // Owns: the ONE phrase the learner can say for a thing they point at (1 Dec, second opinion: "replace the
 //       generic Use it live hand-off with a contextual 'How do I ask for this?' that works for the selected
 //       item, including coffee and pastries; keep the Hungarian grammar logic"), and the few phrases that
-//       answer a question or ask for something (repeat, here / takeaway, the table). Each phrase says what
+//       answer a question or ask for something (here / takeaway, the table). Each phrase says what
 //       it means as an Utterance, so whoever listens (the demo barista) can react to what was said.
 // Grammar: a sandwich filling uses the phrase model's forms ("Kérek uborkát a szendvicsembe."); a pastry,
 //       a drink or the table uses the vocabulary's request sentence ("Egy tejeskávét kérek."). A phrase
@@ -16,7 +16,6 @@ import {canUseInPhrase, PhraseHelperModel} from "./WbwPhraseHelperModel"
 export type Utterance =
   | {kind: "request"; itemId: string; change: boolean}
   | {kind: "without"; itemId: string}
-  | {kind: "repeat"}
   | {kind: "here"}
   | {kind: "takeaway"}
   | {kind: "table"; num: number}
@@ -111,11 +110,6 @@ export function withoutPhrase(id: string): AskPhrase | null {
 /** True if a "Without it" alternative exists for this item. */
 export function canAskWithout(id: string): boolean {
   return itemKind(id) === "filling"
-}
-
-/** "Sorry, could you say that again?" */
-export function repeatPhrase(): AskPhrase {
-  return {id: "repeat", hu: "Elnézést, megismételné?", en: "Sorry, could you say that again?", audio: "p_megismetelne", says: {kind: "repeat"}}
 }
 
 /** Here or to take away. */

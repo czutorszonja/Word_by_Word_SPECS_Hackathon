@@ -1,15 +1,16 @@
 // DC4_RepeatAndChange — proof 2 of the 1 Dec redesign: the help answers the learner's own requests,
-// including asking for repetition and changing what they want, and works with the sound off.
-// Sound is switched off in the menu. The person greets; the learner presses "Repeat?" on his subtitle and
-// gets one phrase, "Elnézést, megismételné?"; when it is said he says his line again. The learner asks for
-// an espresso, then changes their mind to a hot chocolate ("Inkább egy forró csokit kérek."): the demo
-// person takes the change. Nothing waits for a clip, so all of it works muted.
+// including changing what they want, and works with the sound off.
+// Sound is switched off in the menu. The person greets: his line and its meaning are read under his face,
+// with nothing to press (4 Dec, learner: the "Repeat?" button that made him say it again was not real life
+// and was removed; the scenario keeps its id). The learner asks for an espresso, then changes their mind to
+// a hot chocolate ("Inkább egy forró csokit kérek."): the demo person takes the change. Nothing waits for a
+// clip, so all of it works muted.
 // 3 Dec additions: before he speaks, How do I ask? on cucumber gives "Kérek uborkát a szendvicsembe." with
 // one contextual action, "Without it" → "Uborka nélkül, kérem." (and back); asking for something else
 // replaces the phrase. Mid-conversation the learner opens Learn, then comes back: the same question and
 // order are still there, and help comes back. "Takeaway instead" under "Itt eszem." gives "Elvitelre,
 // kérem.", and takeaway ends with "Jó étvágyat!" without any table question.
-// Drives: real SIK triggers (menu SoundToggleButton, CaptionRepeatButton, Learnable_uborka_friss / Learnable_presszo /
+// Drives: real SIK triggers (menu SoundToggleButton, Learnable_uborka_friss / Learnable_presszo /
 //         Learnable_forro_csoki, WordCardAskButton, PhraseAltButton, menu ModeLearnButton / ModeUseLiveButton,
 //         SaidItButton in the corner).
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
@@ -49,37 +50,28 @@ export class DC4_RepeatAndChange extends Scenario {
       expect(o.offeredPhraseIds.join(","), "only the new phrase").toBe("ask_presszo")
       expect(o.barista.order.length, "nothing ordered by asking how to ask").toBe(0)
 
-      // the greeting, then "Repeat?"
+      // the greeting: read under his face, its meaning underneath, nothing to press
       await t.startOrdering()
       expect(o.waitingFor, "he is still greeting").toBe("server")
-      expect(o.askToRepeat() && o.phrase!.id === "repeat", "Repeat? while he greets").toBe(true)
       expect(o.speakPrompt!.isVisible, "he is greeting: no Listening line").toBe(false)
       await t.waitForLine("mit_ker")
-      expect(o.phrase!.id, "the newer phrase stays, not the prepared espresso").toBe("repeat")
       expect(o.speakPrompt!.isVisible, "he is listening now").toBe(true)
-      const lines0 = o.orderStep
-      await waitFor(() => t.hasEnabledInteractable("CaptionRepeatButton"), "Repeat? on the subtitle")
-      await t.tap("CaptionRepeatButton")
-      await t.waitForPhrase("repeat")
-      expect(o.phrase!.hu, "how to ask him to repeat").toBe("Elnézést, megismételné?")
-      expect(o.phraseSource, "shown because the learner asked").toBe("repeat")
-      await t.sayIt()
-      await waitFor(() => o.barista.repeats === 1 && o.orderStep === lines0 + 1, "he says it again", 6000)
-      await t.waitForLine("mit_ker")
+      expect(t.caption.currentHu.length > 0 && t.caption.currentEn.length > 0, "his line and its meaning").toBe(true)
+      expect(!!findEnabled("CaptionHu") && !!findEnabled("CaptionEn"), "both on the subtitle").toBe(true)
+      expect(findEnabled("CaptionRepeatButton") === undefined, "no Repeat button on the subtitle").toBe(true)
+      expect(o.phrase!.id, "the prepared espresso is the reply at once").toBe("ask_presszo")
 
       // an espresso…
       await t.askFor("presszo")
       expect(o.phrase!.hu, "asking for an espresso").toBe("Egy presszót kérek.")
       await t.sayIt()
-      // asked while he still talks: the phrase shows at once, but he is not listening yet
+      // while he still talks he is not listening yet
       await waitFor(() => o.lastServerLineId === "itt_vagy_elvitel" && o.waitingFor === "server", "he asks: here or takeaway?", 6000)
-      expect(o.askToRepeat(), "Repeat? while he talks").toBe(true)
-      expect(o.phrase!.id, "the phrase shows at once").toBe("repeat")
       expect(o.speakPrompt!.isVisible, "he is talking: no Listening line").toBe(false)
       expect(o.vad!.listening, "he is talking: the microphone waits for nothing").toBe(false)
       await t.waitForLine("itt_vagy_elvitel")
-      expect(o.phrase!.id, "the phrase stays").toBe("repeat")
-      expect(o.speakPrompt!.isVisible, "his line ended: now he listens").toBe(true)
+      await t.waitForPhrase("itt_eszem", 8000) // help after a pause: a phrase to say
+      expect(o.speakPrompt!.isVisible, "his line ended and there is a phrase: now he listens").toBe(true)
       expect(o.vad!.listening, "his line ended: the microphone too").toBe(true)
       expect(o.barista.order.join(","), "espresso ordered").toBe("presszo")
 

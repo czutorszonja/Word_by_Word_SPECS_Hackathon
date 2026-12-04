@@ -42,7 +42,7 @@ Kinds of verification:
 | 2 | Saving is independent of ordering | `WbwLearnController.saveCurrent`, the barista only hears "Said it (demo)" | Preview (`DC2`, `DC3` nothing saved by ordering, `DC4` nothing ordered by asking) |
 | 3 | The selected item controls the phrase | `WbwAskModel.askPhrase` / `withoutPhrase`, `WbwOrderController.askFor` | Preview (`DC3` latte; `DC4` cucumber, then espresso replaces it; DEMO olives, then latte) |
 | 4 | Coffee only; takeaway without a table | `WbwDemoBarista`, "Takeaway instead" under "Itt eszem." | Preview (`DC3` coffee only, `DC4` takeaway) |
-| 5 | Context kept (repeat, lookups) | `WbwOrderController.resumeConversation`, `canStartOver`, `WbwMain.applyMode` | Preview (`DC4`: Repeat?, Learn and back) |
+| 5 | Context kept (lookups, stepping away) | `WbwOrderController.resumeConversation`, `canStartOver`, `WbwMain.applyMode` | Preview (`DC4`: Learn and back; Repeat? was removed on 4 Dec, his subtitle is read instead) |
 | 6 | Table choice is deliberate | `WbwOrderController.readTable` / `chooseTable`, `WbwTableCardUI` "Sit here" | Preview (`DC3`: 8 and 4 read, nothing chosen, Sit here on 8). Seen: the pop-up reads from the counter (~4 m) after it was made to grow with distance |
 | 7 | Voice and audio honest | Voice activity shows "You spoke" only; nothing waits for a clip; Practice ends a round on a timer | Preview (`DC3`, `DC4`: the line and the microphone are on only while he listens; `DC4` muted). Seen |
 | 8 | Saved words survive a restart | `WbwVocabStore` in persistent storage | Preview (`DC8` then `DC9`, a real Lens restart between them); unit test |
@@ -169,6 +169,39 @@ All scenarios after the change, in Lens Studio 5.25.1 (started by `LeafIndex`'s 
   their own shape), the saved-words viewer in French (long words fit at full size), and every beat of the demo run.
 - Not re-run: the unit tests (no TypeScript compiler on this laptop; no change to the store or review code).
 
+## 4 Dec, late evening: no Repeat, the showcase demo run, one picture style
+
+After the learner watched the demo: the subtitle's Repeat? button is gone (his words and their meaning are simply
+read), the demo matches two new words while waiting and closes the board, shows the saved words by date and by
+category, and ends in French; and every word picture is now one flat-cartoon style (57 new drawings replaced the
+white symbols). All scenarios, in Lens Studio 5.25.1 (started by `LeafIndex`'s "Run at start", cleared afterwards):
+
+| Scenario | Result | Time |
+|---|---|---|
+| DC1_ModeMenu | pass | 35.8 s |
+| DC2_Learn | pass | 24.9 s |
+| DC3_CoffeeOnly | pass | 39.4 s |
+| DC4_RepeatAndChange (id kept; now checks the subtitle shows his words and meaning and has no button, and that the reply is offered after "here or takeaway?") | pass (after a test fix, see below) | 54.9 s |
+| DC5_Practice | pass | 25.4 s |
+| DC6_Entrance | pass | 16.1 s |
+| DC7_OutsideWords | pass | 6.1 s |
+| DC8_SaveForRestart | pass | 5.0 s |
+| DC9_SavedAfterRestart (right after DC8) | pass | 25.8 s |
+| DC10_MixedReview | pass | 20.8 s |
+| DC11_SmallCollections | pass | 25.6 s |
+| DC12_AnyOrder | pass | 100.1 s |
+| DC13_PalmMenu | pass | 26.0 s |
+| DEMO_Prepare, then DEMO_Video (the showcase run) | pass | 13.0 s, 161.6 s |
+| DEMO_Prepare, then SHOTS_Story (the same story held for screenshots) | pass | 7.9 s, 295.7 s |
+
+- DC4 first failed at "his line ended: now he listens": the listening line needs a phrase on screen, and before this
+  change the Repeat? phrase had been that phrase. The test now waits for the "Itt eszem." reply first. The app
+  behaves as designed: nothing shows while the learner may answer by themself.
+- DEMO_Video runs between about 159 and 174 s depending on the machine's speed; it stays under three minutes.
+- Looked at in the preview: the woman's DEMO hand with the buttons on its palm, the subtitle without a button, the
+  saved words newest first and by category with the new pictures, and French at the end.
+- Not re-run: the unit tests (no change to the store or review code).
+
 ## Layout problems the preview showed, and the fixes (2 Dec)
 
 - The conversation strip (his subtitle with Repeat?, the phrase with its action, the listening line) ran off the
@@ -185,9 +218,7 @@ All scenarios after the change, in Lens Studio 5.25.1 (started by `LeafIndex`'s 
 
 - **Speech:** the microphone only notices *that* the learner spoke. In the preview, "Said it (demo)"
   stands in for the barista hearing them. Nothing judges what was said or how it was pronounced.
-- **Rare orders of events in the conversation (found by code review on 2 Dec, not fixed):** Repeat? pressed on the
-  goodbye leaves its phrase up; a second request made after he starts greeting gives way to the first one after a
-  Repeat?; a phrase asked for in the moment he is about to speak, or kept while Use it live is left mid-line, is
+- **Rare orders of events in the conversation (found by code review on 2 Dec, not fixed):** a phrase asked for in the moment he is about to speak, or kept while Use it live is left mid-line, is
   dropped; a table chosen in Learn while the table question is paused comes back as the blank reply.
 - **Recognition:** the café's objects carry their words in advance. This shows the interaction, not the
   recognition of any food, place or conversation.

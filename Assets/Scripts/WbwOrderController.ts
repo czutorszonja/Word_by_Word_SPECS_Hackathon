@@ -4,8 +4,10 @@
 //   • it reacts to an INCOMING question — the person's words show as a subtitle under their face and,
 //     if the learner hesitates, ONE useful reply appears under it;
 //   • it answers the learner's OWN request — "How do I ask for this?" on any thing they point at (coffee,
-//     pastries, sandwich fillings, the table…) shows the one phrase to ask for it, and "Repeat?" on the
-//     subtitle shows how to ask the person to say it again. Asking for something else changes the order.
+//     pastries, sandwich fillings, the table…) shows the one phrase to ask for it. Asking for something
+//     else changes the order.
+//   4 Dec (learner): no "Repeat?" button on the subtitle. In real life nobody presses a button to make
+//     the other person say it again the same way: their words and their meaning are simply read there.
 // One phrase at a time, the person's face clear above it. Audio is optional: every phrase is shown as
 // text, a clip only plays when there is one and sound is on, and nothing waits for a clip to finish.
 // The SCRIPTED person is a separate stand-in (WbwDemoBarista): this controller never reads his script
@@ -42,7 +44,7 @@ import {WbwSession} from "./WbwSession"
 import {WbwLearnController} from "./WbwLearnController"
 import {ServerLine, numberWord, tableByNum, wordIdOf} from "./WbwVocab"
 import {WbwSightLines} from "./WbwSightLines"
-import {AskPhrase, askPhrase, canAsk, canAskWithout, herePhrase, itemKind, repeatPhrase, requestBlank, tableBlank, tablePhrase, takeawayPhrase, Utterance, withoutPhrase} from "./WbwAskModel"
+import {AskPhrase, askPhrase, canAsk, canAskWithout, herePhrase, itemKind, requestBlank, tableBlank, tablePhrase, takeawayPhrase, Utterance, withoutPhrase} from "./WbwAskModel"
 import {WbwDemoBarista} from "./WbwDemoBarista"
 import {PICTURES} from "./WbwIllustrations"
 import {wordById} from "./WbwVocab"
@@ -51,7 +53,6 @@ import {camLook, camLookFlat, camPos, flat, horizDist, placeFacingUser} from "./
 /** Prompts over the one phrase. */
 const SUGGEST = "You could say"
 const TO_ASK = "To ask for it, say"
-const TO_REPEAT = "To ask them to repeat, say"
 /** Away from the person this long (s): the strip folds away; this long: the conversation is over. */
 const FOLD_SEC = 6, FORGET_SEC = 90
 /** After the goodbye: away this long (s) and he greets again next time. */
@@ -172,7 +173,7 @@ export class WbwOrderController extends BaseScriptComponent {
   phrase: AskPhrase | null = null
   /** Phrase ids offered as a card now (0 or 1 id). */
   get offeredPhraseIds(): string[] { return this.phrase && !this.phrase.blank ? [this.phrase.id] : [] }
-  /** Why the phrase shows: "suggest" (after hesitating) | "ask" (How do I ask for this?) | "repeat" | "". */
+  /** Why the phrase shows: "suggest" (after hesitating) | "ask" (How do I ask for this?) | "". */
   phraseSource: string = ""
   /** True while a question waits and nothing is shown yet (help appears after hesitationSec). */
   hesitating: boolean = false
@@ -297,7 +298,6 @@ export class WbwOrderController extends BaseScriptComponent {
     this.phrases.onPick.add((id) => this.onPhraseTap(id))
     this.phrases.onAlt.add((a) => this.onAlt(a))
     this.phrases.onClose.add(() => this.closePhrase())
-    this.caption.onRepeat.add(() => this.askToRepeat())
     if (this.speakPrompt) this.speakPrompt.onSaidIt.add(() => this.saidIt())
     for (let i = 0; i < this.seating.getChildrenCount(); i++) {
       const t = this.seating.getChild(i)
@@ -444,13 +444,6 @@ export class WbwOrderController extends BaseScriptComponent {
     return true
   }
 
-  /** "Repeat?" on the subtitle: how to ask the person to say it again. */
-  askToRepeat(): boolean {
-    if (!this.active || !this.lastServerLineId || this.barista.state === "idle" || this.barista.state === "done") return false
-    this.showPhrase(repeatPhrase(), "repeat", TO_REPEAT)
-    return true
-  }
-
   /** The preview's stand-in for the person hearing the learner say the phrase shown ("Said it (demo)"). */
   saidIt(): void {
     const p = this.phrase
@@ -494,7 +487,7 @@ export class WbwOrderController extends BaseScriptComponent {
     this.lastServerLine = line.hu
     this.lastServerLineId = line.id
     this.waitingFor = "server"
-    this.caption.show(line.hu, line.en, this.barista.state !== "done") // after the goodbye nobody listens any more
+    this.caption.show(line.hu, line.en)
     this.captionHideAt = -1
     this.server.setSpeaking(true)
     this.placeStrip()
@@ -720,7 +713,7 @@ export class WbwOrderController extends BaseScriptComponent {
     if (this.caption.isVisible) stack.push({so: this.caption.getSceneObject(), h: this.caption.sizeCm.y})
     if (this.phrases.isVisible) stack.push({so: this.phrases.getSceneObject(), h: this.phrases.sizeCm.y})
     if (this.speakPrompt && this.speakPrompt.isVisible) stack.push({so: this.speakPrompt.getSceneObject(), h: this.speakPrompt.sizeCm.y})
-    // subtitle (with Repeat?), phrase (with its action) and listening line together can be taller than the
+    // subtitle, phrase (with its action) and listening line together can be taller than the
     // view below his face: scale the whole column down a little instead of hiding or cutting any of it
     const total = stack.reduce((a, it) => a + it.h, 0) + Math.max(0, stack.length - 1) * this.stripSpaceCm
     const room = Math.tan(this.stripLowestDeg * Math.PI / 180) * d - topDrop

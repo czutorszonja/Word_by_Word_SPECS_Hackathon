@@ -88,11 +88,10 @@ help with the one thing you need next.
   filling, using the language's grammar (*uborka → uborkát*). Changed your mind? Ask for something else
   and the phrase becomes *"Inkább egy forró csokit kérek."* ("Actually, a hot chocolate.")
 - **Understand what you're asked.** When the person speaks, their words appear as a subtitle just below
-  their face, with the meaning underneath, so you never look away from them.
+  their face, with the meaning underneath, so you never look away from them. There is nothing to press:
+  you read what they said and what it means while they say it.
 - **Help only when you need it.** If you hesitate after a question, one reply appears under the subtitle
   ("You could say"). If you answer by yourself, nothing appears.
-- **Didn't catch it?** **Repeat?** on the subtitle shows how to ask them to say it again: *"Elnézést,
-  megismételné?"*
 - **Here or takeaway.** After a pause, *"Itt eszem."* ("I'll eat here.") appears with one small action,
   **Takeaway instead** (*"Elvitelre, kérem."*). Takeaway ends the order without asking for a table.
 - **Your table number.** When asked *"Hányas asztalnál ül?"*, look towards the tables: free ones say
@@ -136,7 +135,8 @@ practise your own. The demo's sample words never fill a
 
 ### Saved words
 One step at a time: first choose how to look at them (**By category**, **By date added**, **A to Z**),
-then the category or time range, then the words. Tap any word to hear it. Saved words are kept when you
+then the category or time range, then the words. By date added can be **Newest first** or **Oldest
+first**. Every word has its own small picture, all in one hand-drawn style. Tap any word to hear it. Saved words are kept when you
 close and reopen the Lens, each with its history: when it was first saved, on which visit, when you last
 met it, its reviews and mistakes, and when it is due again. Words saved before this history existed keep
 their place and say *date unknown*; no date is made up. The street and park words in the demo are a
@@ -197,7 +197,7 @@ not do.
 | Orchestration | `WbwMain.ts` (start-up, arrival, the palm menu and the full menu, mode switching), `WbwSession.ts` (mode, visit, saved words) |
 | Vocabulary | `WbwVocabStore.ts` (saved words and their history, per language pair, versioned storage and migration, isolated test and demo profiles), `WbwReviewModel.ts` (review schedule, which words a round uses) |
 | Modes | `WbwLearnController.ts`, `WbwOrderController.ts` (Use it live: the help), `WbwPracticeController.ts` |
-| Asking | `WbwAskModel.ts` ("How do I ask?", repeat, the replies), `WbwDemoBarista.ts` (the scripted stand-in barista, separate from the help) |
+| Asking | `WbwAskModel.ts` ("How do I ask?", the replies), `WbwDemoBarista.ts` (the scripted stand-in barista, separate from the help) |
 | Pointing | `WbwPointing.ts` (the single hover arbiter, pointer reach), `WbwNameLabelUI.ts` (labels beside objects) |
 | Sentences | `WbwPhraseHelperModel.ts` (the demo language's grammar, e.g. Hungarian *uborka → uborkát*, "és", "nélkül"), `WbwPhraseHelperUI.ts`, `WbwPhraseChoicesUI.ts` |
 | Views | `WbwWordCardUI.ts`, `WbwWordListUI.ts`, `WbwLanguagesUI.ts`, `WbwPalmMenuUI.ts` (the small menu in the palm), `WbwPracticeBoardUI.ts`, `WbwHudUI.ts`, `WbwModeMenuUI.ts`, `WbwSuggestionUI.ts`, `WbwSpeakPromptUI.ts`, `WbwServerCaptionUI.ts`, `WbwSharedUI.ts` (type scale, panels, buttons) |
@@ -231,7 +231,7 @@ never read or change your own saved words.
 | `DC1_ModeMenu` | menu, mode switching, saved words kept, the step-by-step saved-words viewer, Languages |
 | `DC2_Learn` | brackets, silent hover labels, word card, listen, save |
 | `DC3_CoffeeOnly` | a coffee-only order: How do I ask? for a latte, help after a pause, reading table numbers without choosing, Sit here, no sandwich questions |
-| `DC4_RepeatAndChange` | sound off; Without it on a filling; Repeat? and the barista repeating; changing an espresso to a hot chocolate; Learn mid-conversation and back; takeaway with no table question |
+| `DC4_RepeatAndChange` | sound off; the subtitle shows his words and their meaning with nothing to press; Without it on a filling; changing an espresso to a hot chocolate; Learn mid-conversation and back; takeaway with no table question |
 | `DC5_Practice` | Practice at a table: four pairs, calm wrong pairs, "4 words reviewed.", reviews recorded |
 | `DC6_Entrance` | arrival outside with nothing to start; at the door the pin chip and, under it, the one "Ordering?" offer (Home answers it too); NYITVA / ZÁRVA |
 | `DC7_OutsideWords` | street and park words outside, pointer reach |
@@ -245,27 +245,29 @@ never read or change your own saved words.
 
 ### Recording the demo
 
-The demo shows one ordinary visit: discover two words at the counter, get help using them, choose where to
-sit, and review new and earlier words while waiting.
+The demo shows one ordinary visit in under three minutes: discover two words at the counter, get help using
+them, choose where to sit, practise while waiting, then look through the saved words and switch language.
 
 1. Run **`DEMO_Prepare`** from the LEAF panel. It is the earlier visit: in a separate `demo` profile it
    saves the pretzel and the savoury scone through the real word card. Your own saved words are not touched.
 2. Run **`DEMO_Video`** right after it, alone, with the Preview large, the mouse off the Preview and the
    Preview mic off. LEAF restarts the Lens first, so this is a later visit and the two words are
    genuinely earlier saved words.
-3. The run (about 2 minutes): the tram stop outside, the pin and "Ordering?" at the door (✕), in to the
-   counter with no mode picked; point at the ham and the olives, hear and save
-   them; How do I ask? on the olives, then on the latte (the phrase changes); the barista's greeting with
-   the latte phrase under it; Repeat?; "here or takeaway?" with help after a pause; table 4's number read,
-   then table 8's, **Sit here**; the table reply; at table 8, the palm menu → Practice in Mixed review (the two new words
-   and the two earlier ones); two pairs, the board closed when the order arrives and reopened with the
-   same round; the last two pairs, "4 words reviewed."
-4. It hides the test tool's own overlay and prints `DEMO beat <name> at <seconds>` for each shot, so a
-   voice-over can be timed to the log. To record again, run `DEMO_Prepare` again first (the run saves two
-   words in the demo profile).
+3. The run (about 2 minutes 42 seconds): a quiet look down the street and the tram stop's word; the pin and
+   "Ordering?" at the door (✕); in to the counter with no mode picked; point at the ham and the olives,
+   hear and save them; How do I ask? on the olives, then on the latte (the phrase follows the eyes); the
+   barista's greeting read as a subtitle with its meaning, nothing to press; each answer heard, then
+   **Said it (demo)**; "here or takeaway?" with help after a pause; table 8's number read, **Sit here**;
+   at table 8, the palm menu → Practice in Mixed review, the two new words matched while waiting, and the
+   board closed when the order arrives; the saved words newest first, oldest first and by category (Café);
+   the hand menu, Languages, French, and one word heard in French; a quiet view of the café to close.
+4. It hides the test tool's own overlay and prints `DEMO beat <name> at <seconds>` for each part, an
+   `AUDIO <clip> start …` line for every sound the Lens plays, and `QUIET <name> …` for each gap left for a
+   voice-over. To record again, run `DEMO_Prepare` again first (the run saves two words in the demo profile).
 
-The step-by-step sheet for recording day (preview settings, beat times, an intro and a close to read
-over it) is [`devpost/recording-sheet.md`](devpost/recording-sheet.md).
+The step-by-step sheet for recording day (preview settings and what happens when) is
+[`devpost/recording-sheet.md`](devpost/recording-sheet.md). The voice-over, fitted into the quiet gaps so it
+never talks over the Lens, is [`devpost/voiceover-script.md`](devpost/voiceover-script.md).
 
 A coffee-only visit (`DC3_CoffeeOnly`), takeaway (`DC4_RepeatAndChange`) and a restart (`DC8` then `DC9`)
 are checked separately.
@@ -287,6 +289,7 @@ bash agent/tests/run.sh
 - [`devpost/development-timeline/`](devpost/development-timeline/): dated screenshots of every stage
   ([`devpost/timeline/index.html`](devpost/timeline/index.html) shows them as a visual timeline).
 - [`devpost/recording-sheet.md`](devpost/recording-sheet.md): how to record the demo video, with beat times.
+- [`devpost/voiceover-script.md`](devpost/voiceover-script.md): the voice-over pitch, line by line, with cues.
 - [`devpost/audio-recording-list.md`](devpost/audio-recording-list.md): every voice clip and its file name.
 - [`devpost/acceptance-checks.md`](devpost/acceptance-checks.md): the acceptance checks, what does
   each one and how far it has been verified (latest run: 4 Dec, Lens Studio 5.25.1, all pass).
@@ -296,7 +299,9 @@ bash agent/tests/run.sh
 - People: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) avatars and motion clips
   (MIT).
 - Chalk lettering: [Kalam](https://fonts.google.com/specimen/Kalam) (SIL Open Font License 1.1).
-- Icons: [Google Material Symbols](https://fonts.google.com/icons) (Apache 2.0).
+- Icons on buttons and controls: [Google Material Symbols](https://fonts.google.com/icons) (Apache 2.0).
+- Word pictures: the project's own flat-cartoon illustrations, drawn by our own scripts
+  (`agent/staging/draw_illustrations*.py`).
 - The outside street's models and textures, and the picture of the preview's DEMO hand, were generated
   with Lens Studio's built-in generators; the lawn, sky and shop signs were drawn by our own scripts.
 - Voices: Microsoft neural voices (via edge-tts), pre-made clips.

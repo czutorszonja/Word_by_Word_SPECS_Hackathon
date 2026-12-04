@@ -46,7 +46,7 @@
     -
       {}
   InputLines:
-    - "// @ui {\"widget\":\"label\", \"label\":\"<span style=\\\"color: #60A5FA;\\\">WbwServerCaptionUI – the person's subtitle (+ Repeat?)</span>\"}"
+    - "// @ui {\"widget\":\"label\", \"label\":\"<span style=\\\"color: #60A5FA;\\\">WbwServerCaptionUI – the person's subtitle</span>\"}"
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
     - '// @input float readDistanceCm = 80 {"hint":"Distance the text is sized for (cm): the conversation strip sits about this far away", "widget":"slider", "min":50, "max":250, "step":5}'

@@ -23,8 +23,6 @@ export class WbwDemoBarista {
   lastLine: ServerLine | null = null
   /** Item ids in the order, in order (a changed request replaces the last one). */
   order: string[] = []
-  /** Times he was asked to repeat. */
-  repeats: number = 0
   /** How the learner wants it: "here" | "takeaway" | "". */
   where: string = ""
   table: number = 0
@@ -33,7 +31,6 @@ export class WbwDemoBarista {
   start(): ServerLine {
     this.state = "askOrder"
     this.order = []
-    this.repeats = 0
     this.where = ""
     this.table = 0
     return this.say("mit_ker")
@@ -43,7 +40,6 @@ export class WbwDemoBarista {
     this.state = "idle"
     this.lastLine = null
     this.order = []
-    this.repeats = 0
     this.where = ""
     this.table = 0
   }
@@ -51,10 +47,6 @@ export class WbwDemoBarista {
   /** He heard the learner say `u`. Returns his next line, or null if it changes nothing (he waits). */
   hear(u: Utterance): ServerLine | null {
     if (this.state === "idle" || this.state === "done") return null
-    if (u.kind === "repeat") {
-      this.repeats++
-      return this.lastLine
-    }
     if (u.kind === "request") {
       const kind = itemKind(u.itemId)
       if (this.state === "askFilling" && kind === "filling") {

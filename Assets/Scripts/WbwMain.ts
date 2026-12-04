@@ -30,7 +30,6 @@ import {WbwWordListUI, WordListEntry} from "./WbwWordListUI"
 import {WbwLanguagesUI, languageByCode} from "./WbwLanguagesUI"
 import {CAFE_NAME, EARLIER_WORDS, categoryOf, learnableWord, setWordLanguage} from "./WbwVocab"
 import {PICTURES} from "./WbwIllustrations"
-import {WORD_ICONS} from "./WbwWordIcons"
 import {WbwCafeBuilder} from "./WbwCafeBuilder"
 import {WbwDoor} from "./WbwDoor"
 import {WbwLearnController} from "./WbwLearnController"
@@ -605,8 +604,6 @@ export class WbwMain extends BaseScriptComponent {
   /** The wearer's saved words (with their real save dates) plus the demo's street and park sample words. */
   wordEntries(): WordListEntry[] {
     const out: WordListEntry[] = []
-    const icons: {[id: string]: Texture} = {}
-    for (const e of EARLIER_WORDS) if (WORD_ICONS[e.icon]) icons[e.id] = WORD_ICONS[e.icon]
     const now = this.session.now()
     const dayStart = (t: number) => Math.floor(t / 86400000)
     this.session.saved.forEach((id, i) => {
@@ -616,13 +613,13 @@ export class WbwMain extends BaseScriptComponent {
       const at = r ? r.firstSavedAt : null
       // unknown date (saved before dates were kept): listed as the oldest, labelled, never given a made-up date
       const daysAgo = at === null ? 9999 : Math.max(0, dayStart(now) - dayStart(at))
-      out.push({id: w.id, hu: w.hu, en: w.en, audio: w.audio, picture: PICTURES[w.picture] ?? icons[id] ?? null, category: categoryOf(id), daysAgo, order: i,
+      out.push({id: w.id, hu: w.hu, en: w.en, audio: w.audio, picture: PICTURES[w.picture] ?? null, category: categoryOf(id), daysAgo, order: i,
                 tag: at === null ? "date unknown" : undefined})
     })
     for (const e of EARLIER_WORDS) {
       const w = learnableWord(e.id)
       if (!w || this.session.isSaved(e.id)) continue // saved for real: listed above, with its real date
-      out.push({id: e.id, hu: w.hu, en: w.en, audio: w.audio, picture: WORD_ICONS[e.icon] ?? null, category: e.category, daysAgo: e.daysAgo, order: 0, tag: "demo sample"})
+      out.push({id: e.id, hu: w.hu, en: w.en, audio: w.audio, picture: PICTURES[e.id] ?? null, category: e.category, daysAgo: e.daysAgo, order: 0, tag: "demo sample"})
     }
     return out
   }

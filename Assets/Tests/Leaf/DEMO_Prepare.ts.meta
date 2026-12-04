@@ -24,7 +24,8 @@
   VersionPatch: 0
   VersionPrerelease: ""
   UpdateOrder: 0
-  ComponentUid: 00000000-0000-0000-0000-000000000000
+  RunInEditor: false
+  ComponentUid: 6abc80fa-a95e-44b5-99e5-5661b5480593
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:

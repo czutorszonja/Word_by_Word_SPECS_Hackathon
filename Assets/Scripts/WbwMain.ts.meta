@@ -24,6 +24,7 @@
   VersionPatch: 0
   VersionPrerelease: ""
   UpdateOrder: 0
+  RunInEditor: false
   ComponentUid: 2bcfcfb7-01b3-4204-9228-e2816669d1a7
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
@@ -40,10 +41,7 @@
     order: false
     practice: false
     raiseHandOpensMenu: false
-    rememberLanguages: false
-    setupDistanceCm: false
-    setupPanel: false
-    skipSetup: false
+    skipArrival: false
     suggestion: false
     toast: false
     toastFallbackSec: false
@@ -58,24 +56,21 @@
   Attachments:
     []
   DefaultScriptInputs:
-    - setupPanel: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
-      toast: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
-      hud: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
-      modeMenu: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
-      cafe: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
-      learn: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
-      order: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
-      practice: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
-      audio: !<MappingBased.AssignableType_9> 00000000-0000-0000-0000-000000000000
-      suggestion: !<MappingBased.AssignableType_10> 00000000-0000-0000-0000-000000000000
-      wordList: !<MappingBased.AssignableType_11> 00000000-0000-0000-0000-000000000000
-      languages: !<MappingBased.AssignableType_12> 00000000-0000-0000-0000-000000000000
+    - toast: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      hud: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      modeMenu: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      cafe: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      learn: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      order: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
+      practice: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
+      audio: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
+      suggestion: !<MappingBased.AssignableType_9> 00000000-0000-0000-0000-000000000000
+      wordList: !<MappingBased.AssignableType_10> 00000000-0000-0000-0000-000000000000
+      languages: !<MappingBased.AssignableType_11> 00000000-0000-0000-0000-000000000000
       micAudio: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       toastSeconds: !<float> 3.000000
-      setupDistanceCm: !<float> 70.000000
       raiseHandOpensMenu: true
-      skipSetup: false
-      rememberLanguages: true
+      skipArrival: false
       arrivalSuggestion: true
       toastFallbackSec: 1.500000
       offerAtDoorCm: !<float> 170.000000
@@ -83,32 +78,29 @@
     -
       {}
   InputLines:
-    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">WbwMain – Word by Word café (setup, menu, modes)</span>"}'
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">WbwMain – Word by Word café (menu, modes)</span>"}'
     - '// @ui {"widget":"separator"}'
     - '// @ui {"widget":"group_start", "label":"References"}'
-    - '// @input AssignableType_1 setupPanel {"hint":"Language setup panel"}'
-    - "// @input AssignableType_2 toast {\"hint\":\"'Café detected (demo)' toast\"}"
-    - '// @input AssignableType_3 hud {"hint":"HUD with the ✋ Menu stand-in button"}'
-    - '// @input AssignableType_4 modeMenu {"hint":"Mode menu"}'
-    - '// @input AssignableType_5 cafe {"hint":"Café builder (virtual café stand-in)"}'
-    - '// @input AssignableType_6 learn {"hint":"Learn mode controller"}'
-    - '// @input AssignableType_7 order {"hint":"Use it live controller"}'
-    - '// @input AssignableType_8 practice {"hint":"Practice controller"}'
-    - '// @input AssignableType_9 audio {"hint":"Audio controller"}'
-    - '// @input AssignableType_10 suggestion {"hint":"Arrival suggestion panel (Learn / Practice / Use it live / Later). Empty = created at start"}'
-    - "// @input AssignableType_11 wordList {\"hint\":\"Saved-words viewer (opened from the menu's Words saved). Empty = created at start\"}"
-    - "// @input AssignableType_12 languages {\"hint\":\"Language settings (opened from the menu's Languages). Empty = created at start\"}"
+    - "// @input AssignableType_1 toast {\"hint\":\"'Café detected (demo)' toast\"}"
+    - '// @input AssignableType_2 hud {"hint":"HUD with the DEMO cards (Menu, Said it)"}'
+    - '// @input AssignableType_3 modeMenu {"hint":"Mode menu"}'
+    - '// @input AssignableType_4 cafe {"hint":"Café builder (virtual café stand-in)"}'
+    - '// @input AssignableType_5 learn {"hint":"Learn mode controller"}'
+    - '// @input AssignableType_6 order {"hint":"Use it live controller"}'
+    - '// @input AssignableType_7 practice {"hint":"Practice controller"}'
+    - '// @input AssignableType_8 audio {"hint":"Audio controller"}'
+    - '// @input AssignableType_9 suggestion {"hint":"Arrival suggestion panel (Learn / Practice / Use it live / Later). Empty = created at start"}'
+    - "// @input AssignableType_10 wordList {\"hint\":\"Saved-words viewer (opened from the menu's Words saved). Empty = created at start\"}"
+    - "// @input AssignableType_11 languages {\"hint\":\"Language settings (opened from the menu's Languages). Empty = created at start\"}"
     - "// @input Asset.AudioTrackAsset micAudio {\"hint\":\"Microphone Audio asset (Asset Browser → + → Microphone Audio) for 'say it out loud' in Use it live. Empty = only the Said it button ends a speak turn\"}"
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"group_start", "label":"Settings"}'
     - '// @input float toastSeconds = 3 {"hint":"Seconds a short note stays (Café detected, Words are now in …)", "widget":"slider", "min":1, "max":8, "step":0.5}'
-    - '// @input float setupDistanceCm = 70 {"hint":"Distance of the setup panel in front of the user (cm) — brief: ~70 cm", "widget":"slider", "min":40, "max":110, "step":1}'
-    - '// @input bool raiseHandOpensMenu = true {"hint":"On Specs: raising an open hand (palm toward you) opens the mode menu next to it. The HUD Menu button is the preview stand-in."}'
-    - '// @input bool skipSetup {"hint":"Skip the setup panel and the arrival (handy while iterating)"}'
-    - "// @input bool rememberLanguages = true {\"hint\":\"Remember the chosen language pair: the setup panel shows only on the first start (change it in the menu's Languages)\"}"
+    - "// @input bool raiseHandOpensMenu = true {\"hint\":\"On Specs: an open palm held up shows the small menu beside it (only when the system's own palm menu cannot open this Lens's menu). The DEMO Menu card is the preview stand-in.\"}"
+    - '// @input bool skipArrival {"hint":"Skip the arrival: the café counts as detected (handy while iterating)"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"group_start", "label":"Arrival"}'
     - '// @input bool arrivalSuggestion = true {"hint":"On arrival, offer help (ordering, looking around, practising, another language). Off = only a short note"}'
-    - '// @input float toastFallbackSec = 1.5 {"hint":"Inside the café: the café is detected this long after Start (s)", "widget":"slider", "min":0, "max":6, "step":0.1}'
+    - '// @input float toastFallbackSec = 1.5 {"hint":"Inside the café: the café is detected this long after the start (s)", "widget":"slider", "min":0, "max":6, "step":0.1}'
     - '// @input float offerAtDoorCm = 170 {"hint":"Outside: the café is detected when the learner comes this close to its door (cm). It never comes by time", "widget":"slider", "min":50, "max":400, "step":5}'
     - '// @ui {"widget":"group_end"}'

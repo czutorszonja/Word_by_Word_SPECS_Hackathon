@@ -51,9 +51,8 @@ and the Lens around them stays the same.
 
 ### Arrive
 You start on the pavement outside the café, and everything already works: there is no start screen.
-As you reach the door a small pin names the place, *Kifli Kávézó · café*, and fades after a few seconds
-(location is simulated in the demo). That is all: nothing is asked and nothing starts by itself. Help with
-ordering is one tap away on anything you look at (**How do I ask?**), so the app doesn't need to offer it.
+Walking in, nothing pops up and nothing starts by itself: no "café detected" note and no offer. Help with
+ordering is one tap away on anything you look at (**How do I ask?**), so the app doesn't need to announce it.
 
 Before you go in, the street and park around you answer to pointing too: the tram stop, the post office
 across the road, the fountain in the park. These are words you saved on earlier outings, so the street
@@ -230,7 +229,7 @@ never read or change your own saved words.
 | `DC3_CoffeeOnly` | a coffee-only order: How do I ask? for a latte, help after a pause, reading table numbers without choosing, Sit here, no sandwich questions |
 | `DC4_RepeatAndChange` | sound off; the subtitle shows his words and their meaning with nothing to press; Without it on a filling; changing an espresso to a hot chocolate; Learn mid-conversation and back; takeaway with no table question |
 | `DC5_Practice` | Practice at a table: four pairs, calm wrong pairs, "4 words reviewed.", reviews recorded |
-| `DC6_Entrance` | arrival outside with nothing to start; at the door the pin chip, nothing asked; NYITVA / ZÁRVA |
+| `DC6_Entrance` | arrival outside with nothing to start; at the door nothing shows and nothing is asked; NYITVA / ZÁRVA |
 | `DC7_OutsideWords` | street and park words outside, pointer reach |
 | `DC8_SaveForRestart` then `DC9_SavedAfterRestart` | a saved word survives the Lens restarting with its history; one-word review; Mixed review with one new and one earlier word; a paused round comes back unchanged |
 | `DC10_MixedReview` | Mixed review two + two, a mistake and a match recorded, a pool change waits for the next round, close and reopen keeps the round, Earlier saved words only, review timing with a test clock |
@@ -250,12 +249,12 @@ them, choose where to sit, practise while waiting, then look through the saved w
 2. Run **`DEMO_Video`** right after it, alone, with the Preview large, the mouse off the Preview and the
    Preview mic off. LEAF restarts the Lens first, so this is a later visit and the two words are
    genuinely earlier saved words.
-3. The run (2 minutes 50 seconds), timed for the voice-over in `devpost/voiceover-script.md`: across the
-   road, the car's and the bus stop's labels; in at the door (the pin chip); a slow look along the glass
-   case, each pastry's label, the bread, the sandwich; the sandwich's card heard and saved, then How do I
-   ask?; up to the counter and the order with the barista (the app speaks: ham, cheese and tomato in one
-   phrase, takeaway, "Jó étvágyat!"); at table 8, Practice in Mixed review and the saved words by date,
-   category and A to Z; a quiet view of the café to close.
+3. The run (2 minutes 51 seconds), timed for the voice-over in `devpost/voiceover-script.md`: across the
+   road with the palm menu held up for a moment, the car's and the bus stop's labels; in at the door; a slow
+   look along the glass case at each pastry's label; the cocoa roll heard and saved; the sandwich heard and
+   How do I ask?; the order with the barista (the app speaks: ham, cheese and tomato in one phrase, takeaway,
+   "Jó étvágyat!"); at table 8, Practice with all three words and the saved words by date, by category (Park)
+   and A to Z; a quiet view of the café to close.
 4. It hides the test tool's own overlay and prints `DEMO beat <name> at <seconds>` for each part, an
    `AUDIO <clip> start …` line for every sound the Lens plays, and `QUIET <name> …` for each gap left for a
    voice-over. To record again, run `DEMO_Prepare` again first (the run saves two words in the demo profile).

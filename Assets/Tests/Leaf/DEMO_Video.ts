@@ -7,18 +7,18 @@
 //               says where she learned Specs; then over the crossing the car, then the bus stop (no bus or
 //               tram in the street: the stop stands in) — brisk, then to the door
 //     tocafe    the door: the pin "Kifli Kávézó · café" shows by itself (nothing is asked any more, 6 Dec); in
-//     browse    pitch 3-4: a slow look along the glass case: the pastries' labels one by one, the bread,
-//               then the sandwich's label
-//     sandwich  pitch 5: the sandwich's card opens and says its word (GAP 1); Save; How do I ask? →
-//               "Egy szendvicset kérek.", tapped and heard (GAP 2)
+//     browse    pitch 3-4: a slow look along the glass case: the pastries' and the bread's labels one by one
+//     save      pitch 5: the cocoa roll is tapped (its card says "kakaós csiga", GAP 1) and saved (6 Dec, learner:
+//               not the sandwich, "sandwich is sandwich in every language")
+//     sandwich  pitch 6: the sandwich's card says its word; How do I ask? → "Egy szendvicset kérek.", heard
 //     along     pitch 6, 8: up to the counter and to the barista ("Let me order a sandwich."). He has noticed
 //               nobody yet (the demo's stand-in for him noticing is off until part B)
 //   PART B  the app speaks, she is silent: greeting, the sandwich, "Mit kér bele?" (ham, cheese, tomato in one
 //           phrase), "Itt fogyasztja vagy elvitelre?" → "Elvitelre, kérem.", "Jó étvágyat!"
 //   PART C  she talks (the app's sound is muted in the editor)
 //     sit       pitch 9: back from the counter, seated at table 8
-//     practice  pitch 10, first half: the hand, Menu → Practice: Mixed review; two pairs; the board closed
-//     words     pitch 10, second half: Words saved → by date, by category (Café), A to Z
+//     practice  pitch 10, first half: the hand, Menu → Practice: Mixed review; all three pairs; the board closed
+//     words     pitch 10, second half: Words saved → by date, by category (Park, not the café just seen), A to Z
 //     close     pitch 11-12: a slow, quiet look across the café
 // The earlier words are real: run DEMO_Prepare first (it saves the pretzel and the savoury scone in the
 // separate "demo" profile, in an earlier Lens session). The wearer's own collection is never touched.
@@ -34,16 +34,17 @@ import {findSceneObjectByName, sleep} from "Leaf.lspkg/Utils/common/Utils"
 import {findEnabled, log, waitFor, WbwTester} from "./WbwLeafHelpers"
 import {setTourPace, Tour} from "./StoryTour"
 import {DEMO_EARLIER} from "./DEMO_Prepare"
+import {EARLIER_WORDS} from "../../Scripts/WbwVocab"
 
 const D2R = Math.PI / 180
 /** Seconds of the whole video, as a guard: the beats print their times, the end says if it ran long. */
 const TARGET_SEC = 178
-/** The one café word saved in part A. */
-const DEMO_NEW = ["szendvics"]
+/** The one café word saved in part A (6 Dec, learner: not the sandwich, it is "sandwich" in every language). */
+const DEMO_NEW = ["kakaos_csiga"]
 /** Things passed on the way to the café, in order (the first word of each list that exists and answers). */
 const STREET = {car: ["auto"], bus: ["megallo", "busz", "villamos"]}
 /** Pastries and bread looked at along the glass case before the sandwich (pitch 3-4), in order. */
-const PASTRIES = [["kakaos_csiga"], ["perec"], ["pogacsa"], ["repatorta"], ["kenyer"]]
+const PASTRIES = [["perec"], ["pogacsa"], ["repatorta"], ["kenyer"], ["kakaos_csiga"]]
 /** Fillings asked for after "Mit kér bele?", and the phrase each step shows. */
 const FILLINGS = ["sonka", "sajt", "paradicsom"]
 /** Things looked at at the counter before turning to the barista (pitch 6-8), in order of preference. */
@@ -51,7 +52,7 @@ const ALONG = [["kavegep"], ["csesze", "kavedaralo"]]
 
 /** Seconds of each stretch (6 Dec): Sonia's lines at a natural ~155 words a minute fall into these scenes; with the
  *  order (about 33-39 s) the run is about 2:57. */
-const SEC = {street: 28, tocafe: 6, browse: 23, sandwich: 16, along: 8, sit: 9, practice: 13.5, words: 14, close: 20}
+const SEC = {street: 26, tocafe: 6, browse: 20, save: 12, sandwich: 10, along: 6, sit: 9, practice: 16, words: 14, close: 17}
 
 /** Seconds each story moment is held still (0 = the video itself). SHOTS_Story sets it for the screenshots. */
 let STORY_HOLD = 0
@@ -153,14 +154,14 @@ export class DEMO_Video extends Scenario {
       await this.shot("01-street")
       await stretch("street: pitch 1-2", SEC.street, async () => {
         await sleep(1200)
-        await tour.glide({at: W(-1700, -150), look: door}, 2.4) // a few steps to the kerb
+        await tour.glide({at: W(-1700, -150), look: door}, 2.0) // a few steps to the kerb
         // the palm menu, held while she says where she learned Specs (6 Dec): the hand comes up with the menu
         // in its palm (the DEMO Menu card stands in for raising the hand), then goes down again
         await tour.tap("MenuButton")
         await waitFor(() => m.palmOpen, "the palm menu", 3000)
         log(`demo: the palm menu up at ${(getTime() - this.t0).toFixed(1)} s`)
         await this.shot("01b-palm-menu")
-        await sleep(10000)
+        await sleep(9500)
         await tour.tap("MenuButton") // put down
         await waitFor(() => !m.palmOpen, "the palm menu down", 3000)
         await tour.glide({at: W(-1640, -150), look: door}, 1.4) // onto the road
@@ -184,34 +185,49 @@ export class DEMO_Video extends Scenario {
       // no mode is picked: pointing, the word card and Save answer in every mode; the barista notices nobody
       await waitFor(() => m.currentMode === "none" && !m.suggestionVisible && !m.panelOpen && !m.palmOpen && !o.active, "nothing on, nothing open: just looking", 2000)
 
-      // ════════ a slow look along the glass case: pastries, bread, the sandwich (pitch 3-4) ════════
+      // ════════ a slow look along the glass case: the pastries' and the bread's labels (pitch 3-4) ════════
       this.mark("browse")
       await stretch("browse: pitch 3-4", SEC.browse, async () => {
         const here = t.camPos()
         for (const ids of PASTRIES) await showLabel(thing(ids, here, false), 1.2, 2.2, 3)
-        await tour.glide({look: "Learnable_szendvics", dPitch: 3}, 1.2)
-        await tour.point("Learnable_szendvics", 2.0) // its label, still silent
-        await this.shot("04-sandwich-label")
+        await this.shot("04-pastry-labels")
       })
 
-      // ════════ the sandwich: heard, saved, and how to ask for it (pitch 5) ════════
+      // ════════ the cocoa roll: tapped, heard and saved (pitch 5: "Tap it … save it") ════════
+      this.mark("save")
+      const roll = thing(["kakaos_csiga"], t.camPos(), false) || "Learnable_kakaos_csiga"
+      await stretch("save: pitch 5", SEC.save, async () => {
+        await tour.glide({look: roll, dPitch: 3}, 0.8)
+        await tour.point(roll, 0.6)
+        this.gap("the cocoa roll's word", 2.0)
+        await tour.tap(roll) // the card opens and says "kakaós csiga"
+        await waitFor(() => t.card.isVisible && t.card.currentWordId === "kakaos_csiga", "the cocoa roll's card", 4000)
+        await t.waitAudioIdle()
+        await sleep(900)
+        await tour.tap("WordCardSaveButton")
+        await waitFor(() => t.card.savedShown, "the cocoa roll saved")
+        await this.shot("05-saved")
+        await sleep(1500)
+        await tour.unpoint()
+        await tour.tap("WordCardCloseButton")
+        await waitFor(() => !t.card.isVisible, "the card closed", 3000)
+      })
+
+      // ════════ the sandwich: heard, and how to ask for it (pitch 6) ════════
       this.mark("sandwich")
-      await stretch("sandwich: pitch 5", SEC.sandwich, async () => {
+      await stretch("sandwich: pitch 6", SEC.sandwich, async () => {
+        await tour.glide({look: "Learnable_szendvics", dPitch: 3}, 0.9)
+        await tour.point("Learnable_szendvics", 0.8) // its label
         this.gap("the sandwich's word", 2.0)
         await tour.tap("Learnable_szendvics") // the card opens and says "szendvics"
         await waitFor(() => t.card.isVisible && t.card.currentWordId === "szendvics", "the sandwich's card", 4000)
         await t.waitAudioIdle()
-        await sleep(700)
-        await tour.tap("WordCardSaveButton")
-        await waitFor(() => t.card.savedShown, "the sandwich saved")
-        await this.shot("05-sandwich-saved")
-        await sleep(1200)
         await tour.unpoint()
         await waitFor(() => t.hasEnabledInteractable("WordCardAskButton"), "How do I ask? on the card", 3000)
         await tour.tap("WordCardAskButton") // Use it live with that thing: "Egy szendvicset kérek."
         await waitFor(() => m.currentMode === "live" && !!o.phrase && o.phrase.id === "ask_szendvics", "'Egy szendvicset kérek.'", 5000)
         await this.shot("06-how-to-ask")
-        await sleep(1200)
+        await sleep(500)
         this.gap("how to say it", 2.0)
         await hearPhrase("ask_szendvics")
       })
@@ -221,8 +237,8 @@ export class DEMO_Video extends Scenario {
       const face = o.server.getSceneObject().getTransform().getWorldPosition().add(new vec3(0, o.server.heightCm - 12, 0))
       const lookAtHim = async (secs: number) => { await tour.glide({look: face}, secs) }
       await stretch("along: pitch 6, 8", SEC.along, async () => {
-        await go(-20, 5, 10, -16, 2.6) // up to the counter, the phrase still there
-        await lookAtHim(1.8) // "Let me order a sandwich."
+        await go(-20, 5, 10, -16, 2.4) // up to the counter, the phrase still there
+        await lookAtHim(1.6) // "Let me order a sandwich."
       })
       if (o.lastServerLineId !== "") throw new Error(`the barista spoke in part A (${o.lastServerLineId})`)
 
@@ -242,7 +258,8 @@ export class DEMO_Video extends Scenario {
       for (const id of FILLINGS) {
         asked.push(id)
         const want = "ask_" + asked.join("_")
-        await tour.glide({look: `Learnable_${id}`, dPitch: 4}, 0.6)
+        // the fillings low in the view, the conversation strip clear above them (6 Dec: it follows the gaze)
+        await tour.glide({look: `Learnable_${id}`, dPitch: 9}, 0.6)
         await tour.tap(`Learnable_${id}`)
         await waitFor(() => t.card.isVisible && t.card.currentWordId === id && t.hasEnabledInteractable("WordCardAskButton"), `${id}: the card`, 4000)
         await sleep(250)
@@ -299,15 +316,16 @@ export class DEMO_Video extends Scenario {
         log(`demo: round ${p.leftIds.join(",")} — this visit ${p.visitIdsInRound.join(",")}, earlier ${p.earlierIdsInRound.join(",")}`)
         if (p.earlierIdsInRound.length === 0) log("demo: WARNING no earlier word in the round")
         await this.shot("11-practice")
-        await sleep(2200)
-        const pairs = p.visitIdsInRound.concat(p.earlierIdsInRound).slice(0, 2)
+        await sleep(1800)
+        // 6 Dec: all of them (today's cocoa roll and the two earlier words); three take hardly longer than two
+        const pairs = p.visitIdsInRound.concat(p.earlierIdsInRound)
         for (const id of pairs) {
           const n = p.pairsMatched
           await tour.tap(`PracticeHu_${id}`)
           await sleep(500)
           await tour.tap(`PracticeEn_${id}`)
           await waitFor(() => p.pairsMatched === n + 1, `pair ${id}`)
-          await sleep(700)
+          await sleep(500)
         }
         await this.shot("12-two-pairs")
         await sleep(700)
@@ -337,10 +355,11 @@ export class DEMO_Video extends Scenario {
         await waitFor(() => t.hasEnabledInteractable("WordsViewCategory"), "back to how to look", 3000)
         await sleep(300)
         await tour.tap("WordsViewCategory")
-        await waitFor(() => t.hasEnabledInteractable("WordsCategory_Café"), "by category", 3000)
+        await waitFor(() => t.hasEnabledInteractable("WordsCategory_Park"), "by category", 3000)
         await sleep(400)
-        await tour.tap("WordsCategory_Café")
-        await waitFor(() => DEMO_EARLIER.concat(DEMO_NEW).some((id) => t.hasEnabledInteractable(`WordTile_${id}`)), "the café words", 3000)
+        // 6 Dec: a category the learner has not just seen (the newest words were the café's)
+        await tour.tap("WordsCategory_Park")
+        await waitFor(() => EARLIER_WORDS.some((e) => e.category === "Park" && t.hasEnabledInteractable(`WordTile_${e.id}`)), "the park words", 3000)
         await this.shot("14-cafe-words")
         await sleep(1300)
         await tour.tap("WordsBackButton")
@@ -361,8 +380,8 @@ export class DEMO_Video extends Scenario {
       await stretch("close: pitch 11-12", SEC.close, async () => {
         await tour.glide({look: W(60, 40, 150)}, 3.0) // across the room toward the counter
         await this.shot("16-the-cafe")
-        await tour.glide({look: W(-90, 40, 150)}, 9.0, "inOut") // a very slow pan along it
-        await tour.glide({look: W(-20, 120, 150)}, 7.0, "inOut") // and slowly back over the room
+        await tour.glide({look: W(-90, 40, 150)}, 8.0, "inOut") // a very slow pan along it
+        await tour.glide({look: W(-20, 120, 150)}, 5.5, "inOut") // and slowly back over the room
       })
       const total = getTime() - this.t0
       log(`DEMO done in ${total.toFixed(1)} s${total > TARGET_SEC ? ` (over ${TARGET_SEC} s: shorten the stretches)` : ""}; saved now: ${s.saved.join(",")}`)

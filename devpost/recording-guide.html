@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Word by Word Pitch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@500;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+  /* VOICE: a calm crib sheet to read while the video plays, in my own words.
+     IDEA: the café's chalk menu board: times on the left, what's on screen, then the line to say.
+     PICTURE: the three parts as one timeline bar across the top (I talk / the app talks / I talk).
+     COLOUR and TYPE: the café's green tile, warm cream and espresso; Work Sans for times, Atkinson for reading.
+     LAYOUT: one column, a card per beat, big readable lines; the order (part B) as a quiet band. */
+  :root{color-scheme:light dark;
+    --bg:light-dark(#f4f1ea,#14191a);--card:light-dark(#ffffff,#1d2425);--ink:light-dark(#1f2a27,#eef1ec);
+    --muted:light-dark(#5d6b66,#a9b5b0);--line:light-dark(#dfd9cc,#2e3839);--tile:light-dark(#2f6b4f,#6fbf98);
+    --tile-soft:light-dark(#e2eee7,#1f3329);--app:light-dark(#5c4f86,#b9a8ef);--app-soft:light-dark(#ece8f6,#2a2540)}
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+  .wrap{max-width:780px;margin:0 auto;padding:28px max(16px,4vw) 64px;display:grid;gap:18px}
+  h1{font:800 clamp(30px,5vw,44px)/1.05 "Work Sans",system-ui,sans-serif;margin:0;text-wrap:balance}
+  .lede{margin:0;color:var(--muted)}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  .pill{font:600 14px "Work Sans",sans-serif;padding:7px 12px;border-radius:999px;background:var(--tile-soft)}
+  button{font:700 15px "Atkinson Hyperlegible",sans-serif;color:#fff;background:var(--tile);border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer}
+  button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+  .timeline{display:grid;grid-template-columns:78fr 33fr 59fr;border-radius:12px;overflow:hidden;font:600 13px "Work Sans",sans-serif}
+  .timeline div{padding:10px 10px 9px;display:grid;gap:2px}
+  .timeline .me{background:var(--tile);color:#fff}.timeline .app{background:var(--app);color:#fff}
+  .timeline small{font:500 12px "Work Sans",sans-serif;opacity:.85}
+  h2{font:700 20px/1.2 "Work Sans",sans-serif;margin:14px 0 0;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  h2 span{font:500 14px "Work Sans",sans-serif;color:var(--muted)}
+  .beat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:62px minmax(0,1fr);gap:4px 14px}
+  .clock{font:700 17px/1.5 "Work Sans",sans-serif;color:var(--tile);white-space:nowrap}
+  .cue{margin:0 0 6px;font-size:14px;color:var(--muted)}
+  .line{margin:0;font-size:20px;line-height:1.5}
+  .order{background:var(--app-soft);border-radius:14px;padding:14px 16px;display:grid;gap:6px}
+  .order p{margin:0}
+  .order ol{margin:0;padding-left:20px;display:grid;gap:4px}
+  .order b{color:var(--app)}
+  footer{color:var(--muted);font-size:15px;display:grid;gap:8px;margin-top:6px}
+  footer p{margin:0}
+  @media(max-width:520px){.beat{grid-template-columns:minmax(0,1fr)}.line{font-size:18px}.timeline{font-size:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>My Word by Word pitch</h1>
+  <p class="lede">My words, placed where they match the video. Start each line at its time.</p>
+  <div class="bar">
+    <span class="pill">the run is 2:50 · about 2:56 with the last frame held</span>
+    <button id="copy" type="button">Copy my lines</button>
+  </div>
+
+  <div class="timeline" aria-label="The three parts">
+    <div class="me">A · I talk<small>0:00 – 1:18</small></div>
+    <div class="app">B · the app<small>1:18 – 1:51</small></div>
+    <div class="me">C · I talk<small>1:51 – 2:50</small></div>
+  </div>
+
+  <h2>Part A <span>I talk. The app is silent, apart from two short sounds</span></h2>
+  <div id="partA"></div>
+
+  <h2>Part B <span>The app talks. I'm silent</span></h2>
+  <div class="order">
+    <p>Keep the app's sound here. His words show under his face, with the meaning underneath, and the phrase card shows what to say.</p>
+    <ol>
+      <li><b>1:19</b> He greets: "Jó napot! Mit kér?" The sandwich is said.</li>
+      <li><b>1:23</b> "Mit kér bele?" Ham, cheese and tomato each say their word (1:26 to 1:31).</li>
+      <li><b>1:33</b> The phrase plays: "Kérek sonkát, sajtot és paradicsomot a szendvicsembe." (6 s)</li>
+      <li><b>1:39</b> "Itt fogyasztja vagy elvitelre?" Then "Elvitelre, kérem." (1:46)</li>
+      <li><b>1:49</b> "Jó étvágyat!"</li>
+    </ol>
+  </div>
+
+  <h2>Part C <span>I talk. Mute the app in the editor</span></h2>
+  <div id="partC"></div>
+
+  <footer>
+    <p>Times are from the 5 Dec run of DEMO_Video (170 s), at about 155 words a minute. A take can shift by a second or two.</p>
+    <p>The last line ends about 6 seconds after the run does, so hold the final frame for about 6 seconds in the editor. That keeps the video under 3 minutes. If it runs long, drop "so I can show the idea" first.</p>
+    <p>At 1:00 the app plays "Egy szendvicset kérek." for 2 seconds: leave a breath there, or talk over it quietly.</p>
+  </footer>
+</div>
+
+<script>
+{
+  const A = [
+    ["0:00", "Across the road from the café. The car's label at 0:07, the bus stop's at 0:11", "Hi, my name is Sonia, and this is Word by Word, my language learning app for Snap Spectacles. When I moved from Hungary to London, I couldn't speak English. So I learned the way children do."],
+    ["0:13", "Over to the café and in at the door (0:21). The pin “Kifli Kávézó · café” shows by itself", "A child doesn't open a grammar book. A parent points at something and says its name. The child copies them. Again and again, and eventually they know: that thing is called that."],
+    ["0:26", "Inside, along the glass case: the pastries' labels one by one", "In London, I did the same. Everything I couldn't name, I looked up, right there in front of it. And if I was lucky, someone nice would say it for me a few times, until it finally stuck."],
+    ["0:41", "The bread, then the sandwich's label (about 0:48)", "But most of us learn languages at a desk, from a book, or on a phone. Then we step up to a real person in a real café, and the words are just… gone."],
+    ["0:53", "The sandwich's card opens and says “szendvics”, then Save (0:56), How do I ask? (0:58), and the phrase plays at 1:00", "That's what I'm trying to change with this app. Here's how it works. Look at something, and its name appears right on it, in the language you're learning. Tap it, and you can hear how it's pronounced, and save it to your dictionary."],
+    ["1:10", "Up to the counter", "It's for anyone learning a new language, or anyone visiting a country where they speak a different language."],
+    ["1:16", "Turning to the barista", "Let me order a sandwich."],
+  ]
+  const C = [
+    ["1:52", "Back from the counter, sitting down at table 8", "It doesn't just teach. It's designed to show you what's said to you, and what to say back."],
+    ["2:00", "The menu, then Practice: two pairs matched. From 2:14, Words saved by date, by category, then A to Z", "While I wait, there's a quick round of matching: today's words and their meanings, mixed with words I saved before. Here it's English to Hungarian. For now it starts from English, but it's built to work between any two languages. And I can find my saved words by date, by category, or A to Z."],
+    ["2:27", "A slow, quiet look across the café", "This is the Lens Studio preview. The café is 3D and the barista is scripted, so I can show the idea. On real glasses, the café and the people would be real, and the same help would work in any real place. The subtitles could even help people who are deaf or hard of hearing."],
+    ["2:48", "Still the café; the run ends at 2:50. Hold the last frame", "That's Word by Word. Just a small thing for learning words where you actually need them. Thank you for watching."],
+  ]
+  const card = ([t, cue, line]) => {
+    const el = document.createElement("article")
+    el.className = "beat"
+    const c = document.createElement("div"); c.className = "clock"; c.textContent = t
+    const b = document.createElement("div")
+    const q = document.createElement("p"); q.className = "cue"; q.textContent = cue
+    const l = document.createElement("p"); l.className = "line"; l.textContent = line
+    b.append(q, l); el.append(c, b)
+    return el
+  }
+  const fill = (id, rows) => { const box = document.getElementById(id); box.style.display = "grid"; box.style.gap = "12px"; rows.forEach((r) => box.append(card(r))) }
+  fill("partA", A)
+  fill("partC", C)
+  const btn = document.getElementById("copy")
+  btn.addEventListener("click", () => {
+    const text = A.concat(C).map((r) => r[2]).join("\n\n")
+    const done = (ok) => { btn.textContent = ok ? "Copied" : "Select the text to copy"; setTimeout(() => { btn.textContent = "Copy my lines" }, 2000) }
+    try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)) } catch (e) { done(false) }
+  })
+}
+</script>
+</body>
+</html>

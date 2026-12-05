@@ -7,56 +7,54 @@ screen.
 - **Shape:** three parts. **A:** Sonia talks while the demo shows the small features, with no app speech.
   **B:** the app speaks (the order at the counter) and Sonia is silent. **C:** Sonia talks again while
   the demo shows practice and the saved words; the app's sound is muted in the editor.
-- **Length:** about 335 words at a calm 150 words a minute (about 2:15), plus about 34 s for the order:
-  the run takes **2:49** (169.4 s, 5 Dec). The video must stay under 3:00. If it runs long, trim
-  "Not a word." and the sentence "Each word comes back…" first.
-- **Times (5 Dec run):** next to each section below, from the start of `DEMO_Video`; each quiet stretch
-  is timed for its lines at 150 words a minute. Takes can shift by a second or two. How to record and
-  edit it: `recording-sheet.md`.
-- **Two short pauses in part A:** at 0:51 the app says "szendvics" (1.4 s) and at 0:58 "Egy szendvicset
-  kérek." (2 s). Leave a breath there, or let your line run over them quietly.
+- **Length:** Sonia's own pitch (5 Dec), lightly trimmed to fit: about 335 words at a natural 155 words a
+  minute (about 2:10), plus about 33 s for the order. The run takes **2:50** (170.2 s); the last line ends
+  about 6 s later, so hold the final frame about 6 s. The video stays under 3:00. If it runs long, drop
+  "so I can show the idea" first.
+- **Times:** from the start of `DEMO_Video` (5 Dec run). Takes can shift by a second or two. The same
+  sheet as a page to read while recording: [`recording-guide.html`](recording-guide.html). How to record
+  and edit: `recording-sheet.md`.
+- **Two short sounds in part A:** at 0:53 the card says "szendvics" (1.4 s) and at 1:00 the phrase
+  "Egy szendvicset kérek." plays (2 s). Leave a breath there, or talk over them quietly.
 
 ## The pitch
 
-### Part A: Sonia talks (0:00 to 1:15, no app speech except the two short pauses)
+### Part A: Sonia talks (0:00 to 1:18)
 
-| # | Time | On screen | Say |
-|---|---|---|---|
-| 1 | 0:00 (12.5 s) | Across the road from the café, facing it; a few steps to the kerb | "Hi, my name is Sonia, and this is Word by Word, my language-learning app for Snap Spectacles. When I moved from Hungary to London, I couldn't speak English. Not a word." |
-| 2 | 0:13 (15 s) | Over the road: the car's label at 0:17, then the bus stop's at 0:24 (there is no bus in the street; the stop stands in) | "So I learned the way children do. A child doesn't open a grammar book. A parent points: that's a car, that's a bus, that's a dog. The word comes with the thing, again and again, until it sticks." |
-| 3 | 0:28 (9 s) | On the café's pavement: the bicycle's label at 0:29, then the sign on the door at 0:33 | "In London, I did the same. Everything I couldn't name, I looked up, standing right in front of it. And it stuck." |
-| 4 | 0:37 (9 s) | To the door: "Ordering?" shows and is closed with ✕ (a click at 0:39); in, to the pastry case | "But most of us learn languages at a desk, or on a phone. Then we walk into a café, and the words aren't there." |
-| 5 | 0:46 (10.5 s) | Two pastry labels; the sandwich's card opens and says its word (**pause at 0:51**, 1.4 s); Save | "Here's how it works. Look at something, and its name appears on it, in the language you're learning. Hear it. Save it." |
-| 6 | 0:56 (19 s for 6-8) | **How do I ask?** on the sandwich: the phrase card; tapped, it says "Egy szendvicset kérek." (**pause at 0:58**, 2 s) | "It's for anyone learning a new language, and anyone visiting a country where they don't speak it." |
-| 7 | (continues) | Up to the counter, two labels | "And it belongs on glasses. On a phone you look down and lose the moment. Here your eyes stay up and your hands stay free." |
-| 8 | about 1:13 | Turning to the barista | "Let me order a sandwich." |
+| Time | On screen | Say |
+|---|---|---|
+| 0:00 | Across the road from the café; the car's label at 0:07, the bus stop's at 0:11 | "Hi, my name is Sonia, and this is Word by Word, my language learning app for Snap Spectacles. When I moved from Hungary to London, I couldn't speak English. So I learned the way children do." |
+| 0:13 | Over to the café and in at the door (0:21); the pin "Kifli Kávézó · café" shows by itself | "A child doesn't open a grammar book. A parent points at something and says its name. The child copies them. Again and again, and eventually they know: that thing is called that." |
+| 0:26 | Inside, along the glass case: the pastries' labels one by one | "In London, I did the same. Everything I couldn't name, I looked up, right there in front of it. And if I was lucky, someone nice would say it for me a few times, until it finally stuck." |
+| 0:41 | The bread, then the sandwich's label (about 0:48) | "But most of us learn languages at a desk, from a book, or on a phone. Then we step up to a real person in a real café, and the words are just… gone." |
+| 0:53 | The sandwich's card says "szendvics" (**sound**, 1.4 s); Save (0:56); How do I ask? (0:58); the phrase plays at 1:00 (**sound**, 2 s) | "That's what I'm trying to change with this app. Here's how it works. Look at something, and its name appears right on it, in the language you're learning. Tap it, and you can hear how it's pronounced, and save it to your dictionary." |
+| 1:10 | Up to the counter | "It's for anyone learning a new language, or anyone visiting a country where they speak a different language." |
+| 1:16 | Turning to the barista | "Let me order a sandwich." |
 
-### Part B: the app speaks, Sonia is silent (1:15 to 1:48, about 34 s)
+### Part B: the app speaks, Sonia is silent (1:18 to 1:51)
 
-The barista greets ("Jó napot! Mit kér?", 1:16), the sandwich is ordered (the phrase was heard at the
-pastry case, so it is said, not played again), "Mit kér bele?" (1:20) is answered with ham, cheese and
-tomato: each is pointed at and says its word (1:23 to 1:28), and the one phrase grows into "Kérek sonkát,
-sajtot és paradicsomot a szendvicsembe." (heard at 1:30, 6.3 s). "Itt fogyasztja vagy elvitelre?" (1:36)
-is answered "Elvitelre, kérem." (1:43), and he ends with "Jó étvágyat!" (1:46). His words show under his
-face with their meaning, and the phrase card shows what to say.
+The barista greets ("Jó napot! Mit kér?", 1:19) and the sandwich is said; "Mit kér bele?" (1:23) is
+answered with ham, cheese and tomato, each pointed at and saying its word (1:26 to 1:31), and the one phrase
+grows into "Kérek sonkát, sajtot és paradicsomot a szendvicsembe." (heard at 1:33, 6.3 s). "Itt fogyasztja
+vagy elvitelre?" (1:39) is answered "Elvitelre, kérem." (1:46), and he ends with "Jó étvágyat!" (1:49).
+His words show under his face with their meaning, and the phrase card shows what to say.
 
-### Part C: Sonia talks, app muted (1:48 to 2:49, about 61 s)
+### Part C: Sonia talks, app muted (1:51 to 2:50, last line to about 2:56)
 
-| # | Time | On screen | Say |
-|---|---|---|---|
-| 9 | 1:48 (11 s) | Stepping back, sitting at table 8 | "It doesn't only teach. It's designed to show what's said to you, and what to say back. Help to get by today, and words to keep." |
-| 10 | 1:59 (13.5 s), then 2:13 (15.5 s) | The palm menu, Practice: Mixed review (today's sandwich, the earlier pretzel and scone), two pairs matched, the board closed; from 2:13 Words saved by date, by category (Café), A to Z | "While I wait, there's a quick round of matching: today's words and their meanings, mixed with older ones. Here it's English to Hungarian. For now it starts from English, but it's built to work between any two languages. Each word comes back after a day, three days, a week and two weeks. And to find a word again, I can look by the day I saved it, by category, or A to Z." |
-| 11 | 2:28 (21 s for 11-12) | A slow, quiet view across the café | "Today it runs in the Lens Studio preview: the café is 3D and the barista is scripted. Next, real glasses and a real microphone. Then the same subtitles could help people who are deaf or hard of hearing." |
-| 12 | (continues) | (continues); the run ends at 2:49 | "Word by Word. The way children learn, the way I learned English, now for any language, anywhere." |
+| Time | On screen | Say |
+|---|---|---|
+| 1:52 | Back from the counter, sitting down at table 8 | "It doesn't just teach. It's designed to show you what's said to you, and what to say back." |
+| 2:00 | The menu, Practice: Mixed review, two pairs matched; from 2:14 Words saved by date, by category, A to Z | "While I wait, there's a quick round of matching: today's words and their meanings, mixed with words I saved before. Here it's English to Hungarian. For now it starts from English, but it's built to work between any two languages. And I can find my saved words by date, by category, or A to Z." |
+| 2:27 | A slow, quiet look across the café | "This is the Lens Studio preview. The café is 3D and the barista is scripted, so I can show the idea. On real glasses, the café and the people would be real, and the same help would work in any real place. The subtitles could even help people who are deaf or hard of hearing." |
+| 2:48 | Still the café; the run ends at 2:50, hold the last frame | "That's Word by Word. Just a small thing for learning words where you actually need them. Thank you for watching." |
 
 ## What each line stands on (so nothing is overclaimed)
 
 - **1–3:** Sonia's own story, in her words: she moved from Hungary to London without English and learned
   by looking up the names of the things around her. The idea of vocabulary-first learning, the way
-  children learn, is the design brief's (`design-brief.md`, top). On screen the street has a car, a bus
-  stop, a bicycle and a traffic light but no bus or tram: when "a bus" is said, the stop's label shows
-  (*megálló*, stop). "A dog" has no picture.
-- **4, 7:** the brief's "Why it belongs on glasses": on a phone you look down, type or photograph the item
+  children learn, is the design brief's (`design-brief.md`, top). On screen the street has a car and a bus
+  stop (the stop stands in for a bus; there is no bus or tram).
+- **4:** the brief's "Why it belongs on glasses": on a phone you look down, type or photograph the item
   and break the conversation; on glasses the word is on the thing and your eyes and hands stay free.
 - **5:** every object in the café, on the street and in the park carries its word, attached in advance.
   This shows the interaction, not object recognition. On real glasses a camera and a model would have to

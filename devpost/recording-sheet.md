@@ -2,16 +2,17 @@
 
 One page for recording day. The video must be under 3 minutes. The run **is** the whole video: it opens
 across the road from the café for your opening lines and ends on a quiet view of the café for your
-closing lines. It takes **2 min 49 s** (169.4 s on 5 Dec; takes vary by a second or two, and a slow PC can
-add a few seconds).
+closing lines. It takes **2 min 50 s** (170.2 s on 5 Dec; takes vary by a second or two, and a slow PC can
+add a few seconds). Your last line ends about 6 s after it, so hold the final frame about 6 s.
 The voice-over is in **[voiceover-script.md](voiceover-script.md)**: what to say, and when (the times
-are next to each section).
+are next to each line). The same lines as a page to read while recording: the "Word by Word Pitch" artifact
+(`recording-guide.html`).
 
 The video has three parts:
 
-- **A (0:00 to 1:15):** you talk; the app is silent except two short pauses (0:51 and 0:58).
-- **B (1:15 to 1:48):** the order. Only the app speaks; you are silent.
-- **C (1:48 to 2:49):** you talk; the app's sound is **muted in your editor**.
+- **A (0:00 to 1:18):** you talk; the app is silent except two short sounds (0:53 and 1:00).
+- **B (1:18 to 1:51):** the order. Only the app speaks; you are silent.
+- **C (1:51 to 2:50):** you talk; the app's sound is **muted in your editor**.
 
 ## Before you start
 
@@ -42,7 +43,7 @@ Lens Studio 5.25.1 has no LEAF panel, so the demo is started from the `LeafIndex
 2. **Start the recorder.**
 3. Type **`DEMO_Video`** into **Run at start** and press Enter. The preview restarts and the demo plays
    by itself. The Logger shows `DEMO done in … s` and `PASSED: DEMO_Video` at the end.
-4. Stop the recorder after the view of the café (about 2:49). When it finishes, the Lens jumps back to the
+4. Stop the recorder after the view of the café (about 2:50). When it finishes, the Lens jumps back to the
    street: trim that off.
 5. **Clear Run at start** (empty) before you save the project.
 
@@ -51,40 +52,39 @@ Lens Studio 5.25.1 has no LEAF panel, so the demo is started from the `LeafIndex
 
 ## What happens when (5 Dec run)
 
-The Logger prints `DEMO beat <name> at <s>` at each beat, `QUIET <pitch section> at …` for each stretch
-left for your lines, `GAP <name> at …` for a short pause while the app says something, and
-`AUDIO <clip> start …` for every sound the Lens plays. Times are from the start of `DEMO_Video`.
+The Logger prints `DEMO beat <name> at <s>` at each beat, `QUIET <stretch> at …` for each stretch left for
+your lines, `GAP <name> at …` for a short sound from the app, and `AUDIO <clip> start …` for every sound the
+Lens plays. Times are from the start of `DEMO_Video`.
 
-| Time | Part | Pitch | On screen |
-|---|---|---|---|
-| 0:00 | A | 1 | Across the road from the café, facing it; a few steps to the kerb |
-| 0:13 | A | 2 | Over the road: the car's label (*autó*, 0:17), then the bus stop's (*megálló*, 0:24) |
-| 0:28 | A | 3 | On the café's pavement: the bicycle (*bicikli*, 0:29), then the sign on the door (*nyitva*, 0:33) |
-| 0:37 | A | 4 | To the door: the pin *Kifli Kávézó · café* and "Ordering?", closed with ✕; in, to the pastry case |
-| 0:46 | A | 5 | Two pastry labels; the sandwich's card opens and says **"szendvics"** (pause, 0:51); Save |
-| 0:56 | A | 6-8 | **How do I ask?**: *Egy szendvicset kérek.*, tapped and heard (pause, 0:58); up to the counter, two labels; turning to the barista (about 1:13) |
-| 1:15 | B | – | He greets: *Jó napot! Mit kér?* (1:16), under his face with its meaning; the sandwich is said |
-| 1:20 | B | – | *Mit kér bele?*; the ham, the cheese and the tomato are pointed at, each says its word (1:23 to 1:28); the phrase grows to *Kérek sonkát, sajtot és paradicsomot a szendvicsembe.*, heard at 1:30 |
-| 1:36 | B | – | *Itt fogyasztja vagy elvitelre?*; after a pause *Itt eszem.* is offered, **Takeaway instead** gives *Elvitelre, kérem.* (1:43); *Jó étvágyat!* (1:46), no table question |
-| 1:48 | C | 9 | Back from the counter, seated at table 8 |
-| 1:59 | C | 10 | The hand, Menu → Practice: Mixed review (today's sandwich, the earlier pretzel and scone); two pairs matched; the board closed |
-| 2:13 | C | 10 | Words saved → By date added (this week) → By category → Café → A to Z |
-| 2:28 | C | 11-12 | A slow, quiet view across the café |
-| 2:49 | – | – | End |
+| Time | Part | On screen |
+|---|---|---|
+| 0:00 | A | Across the road from the café; the car's label (*autó*, 0:07), then the bus stop's (*megálló*, 0:11) |
+| 0:21 | A | In at the door: the pin *Kifli Kávézó · café* shows by itself (nothing is asked) |
+| 0:27 | A | Along the glass case: the pastries' labels one by one, the bread, then the sandwich's label |
+| 0:53 | A | The sandwich's card says **"szendvics"** (0:53); Save; **How do I ask?**: *Egy szendvicset kérek.* plays (1:00) |
+| 1:10 | A | Up to the counter; turning to the barista (about 1:16) |
+| 1:18 | B | He greets: *Jó napot! Mit kér?* (1:19); the sandwich is said |
+| 1:23 | B | *Mit kér bele?*; ham, cheese and tomato each say their word (1:26 to 1:31); the phrase *Kérek sonkát, sajtot és paradicsomot a szendvicsembe.* (1:33) |
+| 1:39 | B | *Itt fogyasztja vagy elvitelre?*; *Elvitelre, kérem.* (1:46); *Jó étvágyat!* (1:49) |
+| 1:51 | C | Back from the counter, sitting at table 8 |
+| 2:00 | C | The menu, Practice: Mixed review; two pairs matched; the board closed |
+| 2:14 | C | Words saved → by date → by category (Café) → A to Z |
+| 2:27 | C | A slow, quiet look across the café |
+| 2:50 | – | End (hold the last frame about 6 s for your closing line) |
 
 ## Editing
 
 1. **Lay the voice-over over the recording** using the times above (or the `QUIET` lines in the Logger).
    Each quiet stretch is timed for its lines at a calm 150 words a minute.
-2. **Part A (0:00 to 1:15):** keep the app's sound. It is silent apart from a few soft clicks (0:39, 0:51,
-   0:53) and the two pauses: "szendvics" at 0:51 (1.4 s) and "Egy szendvicset kérek." at 0:58 (2 s).
+2. **Part A (0:00 to 1:18):** keep the app's sound. It is silent apart from a few soft clicks and the two
+   short sounds: "szendvics" at 0:53 (1.4 s) and "Egy szendvicset kérek." at 1:00 (2 s).
    Leave a breath in your lines there, or lower the app's sound under your voice.
-3. **Part B (1:15 to 1:48):** no voice-over. The app's voices carry it: the barista, each word, and the
+3. **Part B (1:18 to 1:51):** no voice-over. The app's voices carry it: the barista, each word, and the
    phrases.
-4. **Part C (1:48 to 2:49): mute the app's sound** (cut or silence the recording's audio from 1:48 to the
-   end). Practice says two words (about 2:05 and 2:07) and the menu clicks; the voice-over goes on top.
-5. Trim the jump back to the street after 2:49. Keep the whole video under 3:00; if your take runs long,
-   trim "Not a word." and the sentence "Each word comes back…" first.
+4. **Part C (1:51 to 2:50): mute the app's sound** (cut or silence the recording's audio from 1:51 to the
+   end). Practice says two words (about 2:06 and 2:08) and the menu clicks; the voice-over goes on top.
+5. Trim the jump back to the street after 2:50, and hold the last frame about 6 s for your closing line.
+   Keep the whole video under 3:00; if your take runs long, drop "so I can show the idea" first.
 6. Optional: a short fade in at 0:00 and out at the end.
 
 ## If something goes wrong
@@ -95,8 +95,8 @@ left for your lines, `GAP <name> at …` for a short pause while the app says so
   `DEMO_Prepare`.
 - **A grey sky and a grid floor show:** the backdrop went back to "Plane". Pick `Plain Studio` again.
 - **The take ran over 3:00** (a slow PC): shorten the stretches in `SEC` at the top of `DEMO_Video.ts`
-  (the close, `s1112`, is 21 s; its lines need about 21 s at 150 words a minute, a little less if you
-  speak faster).
+  (the close, `close`, is 23 s; its lines need about 29 s at 155 words a minute, which is why the last
+  frame is held).
 - **The Logger says `ran … s over`:** that stretch's moves took longer than its lines; the run goes on, the
   later times shift by that much.
 - **It fails with "demo profile not prepared":** `DEMO_Prepare` wasn't run just before it. Run it, then

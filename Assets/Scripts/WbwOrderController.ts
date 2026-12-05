@@ -48,7 +48,7 @@ import {AskPhrase, askPhrase, canAsk, canAskWithout, fillingsOf, fillingsPhrase,
 import {WbwDemoBarista} from "./WbwDemoBarista"
 import {PICTURES} from "./WbwIllustrations"
 import {wordById} from "./WbwVocab"
-import {camLook, camLookFlat, camPos, flat, horizDist, placeFacingUser} from "./WbwSpatial"
+import {camLook, camLookFlat, camPos, camTransform, flat, horizDist, placeFacingUser} from "./WbwSpatial"
 
 /** Prompts over the one phrase. */
 const SUGGEST = "You could say"
@@ -60,6 +60,11 @@ const FOLD_SEC = 6, FORGET_SEC = 90
 
 /** How quickly the strip follows a look away from him (higher = snappier). */
 const STRIP_FOLLOW = 6
+/** The conversation strip is drawn at most this size (6 Dec: smaller, so it covers less of the person). */
+const STRIP_MAX_SCALE = 0.82
+/** The listening line: in the top-right corner of the view (the conversation hangs low and the DEMO cards sit
+ *  bottom-left), in the DEMO cards' plane (50 cm), small. */
+const LISTEN_DIST = 50, LISTEN_SCALE = 0.45, LISTEN_RIGHT_EDGE = 10.6, LISTEN_TOP = 13.2
 
 @component
 export class WbwOrderController extends BaseScriptComponent {
@@ -109,7 +114,17 @@ export class WbwOrderController extends BaseScriptComponent {
   @input
   @hint("Farthest the conversation strip may hang from where the learner looks (deg): looking away from him, it comes along, so it never leaves the narrow view. About the view's half-height, so it stays in the upper part of the view, above what is being looked at")
   @widget(new SliderWidget(0, 20, 0.5))
-  stripOffAxisDeg: number = 15
+  stripFollowMaxDeg: number = 15
+
+  @input
+  @hint("How far below the person's face the subtitle starts (deg): his whole face stays clear above it")
+  @widget(new SliderWidget(0, 20, 0.5))
+  faceClearDeg: number = 8
+
+  @input
+  @hint("Before the person speaks, the phrase hangs this far above where the learner looks (deg): the upper part of the view, clear of what they look at")
+  @widget(new SliderWidget(0, 12, 0.5))
+  prepUpDeg: number = 6
 
   @input
   @hint("Seconds of silence after a question before a suggested reply appears")
@@ -216,6 +231,8 @@ export class WbwOrderController extends BaseScriptComponent {
     if (st === "idle" || (st === "done" && this.waitingFor !== "server")) return false
     return this.nearHim
   }
+  /** Direction the phrase hangs in before the person speaks (eases after the gaze); null = not placed yet. */
+  private prepDir: vec3 | null = null
   /** Direction the strip hangs in (eases toward stripTarget while talking); null = not placed yet. */
   private stripDir: vec3 | null = null
   private nearHim = false // within serverNoticeCm; let go 40 cm further out, so a swaying head does not flip it
@@ -425,6 +442,7 @@ export class WbwOrderController extends BaseScriptComponent {
   /** Before the person notices the learner: nothing on screen unless the learner asked how to ask for something. */
   enterPrep(): void {
     this.stripDir = null
+    this.prepDir = null
     if (!this.active) return
     this.epoch++
     this.barista.reset()
@@ -726,17 +744,33 @@ export class WbwOrderController extends BaseScriptComponent {
       this.placeStrip()
       return
     }
-    // before the person speaks: the phrase in front of the learner, a little below eye level
+    // before the person speaks: the phrase in the upper part of the view, where the learner looks — never at
+    // eye height while they look down at the counter (6 Dec, learner: it was cut off at the top of the view)
     if (this.phrases.isVisible) {
       this.phrases.getSceneObject().getTransform().setLocalScale(vec3.one())
-      // a tall card (with its action) moves up a little, so nothing is cut off at the bottom of the view
-      // (looking up at the person's face tilts the view up, so its bottom edge is nearer the horizon then);
-      // nobody is listening yet, so there is no listening line under it
-      const below = this.phrases.sizeCm.y / 2
-      const up = Math.max(0, Math.asin(Math.max(-1, Math.min(1, camLook().y)))) // radians
-      const drop = Math.min(this.prepDropCm, Math.tan(this.stripLowestDeg * Math.PI / 180 - up) * this.prepDistanceCm - below)
-      placeFacingUser(this.phrases.getSceneObject(), camPos().add(camLookFlat().uniformScale(this.prepDistanceCm)).add(new vec3(0, -drop, 0)))
+      if (!this.prepDir) this.prepDir = this.prepTarget()
+      placeFacingUser(this.phrases.getSceneObject(), camPos().add(this.prepDir.uniformScale(this.prepDistanceCm)))
     }
+  }
+
+  /** Where the phrase hangs before the person speaks: prepUpDeg above where the learner looks, so it sits in
+   *  the upper part of the view, clear of the thing they are looking at, and fully inside the view. */
+  private prepTarget(): vec3 {
+    const look = camLook()
+    const fl = flat(look)
+    const right = (fl.length > 1e-3 ? fl.normalize() : camLookFlat()).cross(vec3.up()).normalize()
+    const up = right.cross(look).normalize()
+    const a = this.prepUpDeg * Math.PI / 180
+    return look.uniformScale(Math.cos(a)).add(up.uniformScale(Math.sin(a))).normalize()
+  }
+
+  /** Every frame while the phrase waits before the person speaks: it eases after the learner's gaze. */
+  private followPrep(): void {
+    const want = this.prepTarget()
+    const cur = this.prepDir
+    if (!cur) this.prepDir = want
+    else this.prepDir = cur.add(want.sub(cur).uniformScale(Math.min(1, getDeltaTime() * STRIP_FOLLOW))).normalize()
+    this.placeSurface()
   }
 
   /** The conversation strip: one column in the line of sight to the person's face, starting just below
@@ -750,17 +784,19 @@ export class WbwOrderController extends BaseScriptComponent {
     const d = this.stripDistanceCm
     const right = flatDir.cross(vec3.up()).normalize()
     const up = right.cross(dir).normalize()
-    const topDrop = Math.tan(this.stripTopDeg * Math.PI / 180) * d
+    const topDrop = Math.tan(this.faceClearDeg * Math.PI / 180) * d
     const top = cam.add(dir.uniformScale(d)).sub(up.uniformScale(topDrop))
     const stack: {so: SceneObject; h: number}[] = []
     if (this.caption.isVisible) stack.push({so: this.caption.getSceneObject(), h: this.caption.sizeCm.y})
     if (this.phrases.isVisible) stack.push({so: this.phrases.getSceneObject(), h: this.phrases.sizeCm.y})
-    if (this.speakPrompt && this.speakPrompt.isVisible) stack.push({so: this.speakPrompt.getSceneObject(), h: this.speakPrompt.sizeCm.y})
+    // 6 Dec (learner): the listening line is for the learner only, not the priority: it sits in the corner
+    // of the view (placeListening), not under the phrase
     // subtitle, phrase (with its action) and listening line together can be taller than the
     // view below his face: scale the whole column down a little instead of hiding or cutting any of it
     const total = stack.reduce((a, it) => a + it.h, 0) + Math.max(0, stack.length - 1) * this.stripSpaceCm
     const room = Math.tan(this.stripLowestDeg * Math.PI / 180) * d - topDrop
-    this.surfaceScale = total > 0 ? Math.max(0.75, Math.min(1, room / total)) : 1
+    // 6 Dec (learner: "a little too big, covering the face"): never above STRIP_MAX_SCALE
+    this.surfaceScale = total > 0 ? Math.max(0.65, Math.min(STRIP_MAX_SCALE, room / total)) : STRIP_MAX_SCALE
     const k = this.surfaceScale
     let y = 0
     for (const it of stack) {
@@ -771,7 +807,7 @@ export class WbwOrderController extends BaseScriptComponent {
   }
 
   /** Where the strip hangs: under his face while the learner looks at him; when they look away (down at the
-   *  counter, at the menu board), it comes along, at most stripOffAxisDeg from where they look — the upper
+   *  counter, at the menu board), it comes along, at most stripFollowMaxDeg from where they look — the upper
    *  part of the view, above what they look at, never over it — so the subtitle and the phrase never leave
    *  the narrow view (6 Dec, learner: "sometimes the subtitles are out
    *  of the view"). */
@@ -781,11 +817,26 @@ export class WbwOrderController extends BaseScriptComponent {
     const face = toFace.length > 1 ? toFace.normalize() : camLook()
     const look = camLook()
     const ang = Math.acos(Math.max(-1, Math.min(1, face.dot(look))))
-    const max = this.stripOffAxisDeg * Math.PI / 180
+    const max = this.stripFollowMaxDeg * Math.PI / 180
     if (ang <= max) return face
     // a step from where they look toward his face, max degrees long
     const t = max / ang
     return look.uniformScale(Math.sin((1 - t) * ang)).add(face.uniformScale(Math.sin(t * ang))).uniformScale(1 / Math.sin(ang)).normalize()
+  }
+
+  /** The listening line in the top-right corner of the view: information for the learner, out of the way
+   *  (6 Dec, learner: "it doesn't need to be in the middle under the translation"). */
+  private placeListening(): void {
+    const sp = this.speakPrompt
+    if (!sp || !sp.isVisible) return
+    const so = sp.getSceneObject(), t = so.getTransform()
+    const tr = camTransform()
+    const w = sp.sizeCm.x * LISTEN_SCALE, h = sp.sizeCm.y * LISTEN_SCALE
+    const pos = tr.getWorldPosition().add(tr.back.uniformScale(LISTEN_DIST))
+      .add(tr.right.uniformScale(LISTEN_RIGHT_EDGE - w / 2)).add(tr.up.uniformScale(LISTEN_TOP - h / 2))
+    t.setLocalScale(new vec3(LISTEN_SCALE, LISTEN_SCALE, LISTEN_SCALE))
+    t.setWorldPosition(pos)
+    t.setWorldRotation(tr.getWorldRotation())
   }
 
   /** Every frame while talking: the strip eases toward where it should hang. */
@@ -874,8 +925,9 @@ export class WbwOrderController extends BaseScriptComponent {
       const moved = horizDist(camPos(), this.placedFrom)
       if (this.talking && this.nearHim) {
         this.followStrip()
-      } else if (this.phrases.isVisible && moved > 120) this.placeSurface() // a phrase asked for elsewhere comes along
+      } else if (this.phrases.isVisible) this.followPrep() // the phrase stays in view wherever the learner looks
     }
+    this.placeListening()
     if (this.speakPrompt && this.speakPrompt.isVisible && !this.learnerSpoke) {
       const v = this.vad
       this.speakPrompt.setState(!v || !this.voiceDetection ? "off" : v.vadState, v ? v.pulse : 0, false)

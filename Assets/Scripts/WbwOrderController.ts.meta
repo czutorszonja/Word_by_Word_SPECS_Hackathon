@@ -31,6 +31,7 @@
   ScriptInputsHidden:
     caption: false
     captionLingerSec: false
+    faceClearDeg: false
     hesitationSec: false
     hint: false
     phraseHelper: false
@@ -38,6 +39,7 @@
     phrases: false
     prepDistanceCm: false
     prepDropCm: false
+    prepUpDeg: false
     replyPauseSec: false
     seating: false
     server: false
@@ -47,8 +49,8 @@
     serverNotices: false
     speakPrompt: false
     stripDistanceCm: false
+    stripFollowMaxDeg: false
     stripLowestDeg: false
-    stripOffAxisDeg: false
     stripSpaceCm: false
     stripTopDeg: false
     tableLookCm: false
@@ -78,7 +80,9 @@
       stripTopDeg: 3.500000
       stripSpaceCm: 0.500000
       stripLowestDeg: !<float> 16.000000
-      stripOffAxisDeg: !<float> 7.000000
+      stripFollowMaxDeg: !<float> 15.000000
+      faceClearDeg: !<float> 8.000000
+      prepUpDeg: !<float> 6.000000
       hesitationSec: !<float> 2.000000
       prepDistanceCm: !<float> 70.000000
       prepDropCm: !<float> 9.000000
@@ -113,7 +117,9 @@
     - "// @input float stripTopDeg = 3.5 {\"hint\":\"How far below the person's face the top of the strip sits (deg): the face stays clear above it\", \"widget\":\"slider\", \"min\":0, \"max\":25, \"step\":0.5}"
     - '// @input float stripSpaceCm = 0.5 {"hint":"Gap between the subtitle, the phrase and the listening line (cm)", "widget":"slider", "min":0, "max":4, "step":0.1}'
     - "// @input float stripLowestDeg = 16 {\"hint\":\"Lowest the strip may reach below the person's face (deg; the Specs view ends about 18 below its centre). A taller stack is scaled down evenly, so nothing is hidden or cut off\", \"widget\":\"slider\", \"min\":8, \"max\":30, \"step\":0.5}"
-    - "// @input float stripOffAxisDeg = 15 {\"hint\":\"Farthest the conversation strip may hang from where the learner looks (deg): looking away from him, it comes along, so it never leaves the narrow view. About the view's half-height, so it stays in the upper part of the view, above what is being looked at\", \"widget\":\"slider\", \"min\":0, \"max\":20, \"step\":0.5}"
+    - "// @input float stripFollowMaxDeg = 15 {\"hint\":\"Farthest the conversation strip may hang from where the learner looks (deg): looking away from him, it comes along, so it never leaves the narrow view. About the view's half-height, so it stays in the upper part of the view, above what is being looked at\", \"widget\":\"slider\", \"min\":0, \"max\":20, \"step\":0.5}"
+    - "// @input float faceClearDeg = 8 {\"hint\":\"How far below the person's face the subtitle starts (deg): his whole face stays clear above it\", \"widget\":\"slider\", \"min\":0, \"max\":20, \"step\":0.5}"
+    - '// @input float prepUpDeg = 6 {"hint":"Before the person speaks, the phrase hangs this far above where the learner looks (deg): the upper part of the view, clear of what they look at", "widget":"slider", "min":0, "max":12, "step":0.5}'
     - '// @input float hesitationSec = 2 {"hint":"Seconds of silence after a question before a suggested reply appears", "widget":"slider", "min":0, "max":6, "step":0.1}'
     - '// @input float prepDistanceCm = 70 {"hint":"Distance of the phrase in front of the learner before the person speaks (cm)", "widget":"slider", "min":45, "max":120, "step":1}'
     - '// @input float prepDropCm = 9 {"hint":"How far below eye level the phrase sits before the person speaks (cm)", "widget":"slider", "min":0, "max":30, "step":0.5}'

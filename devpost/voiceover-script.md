@@ -22,23 +22,23 @@ screen.
 
 | Time | On screen | Say |
 |---|---|---|
-| 0:00 | Across the road from the café | "Hi, my name is Sonia, and this is Word by Word, my language learning app for Snap Spectacles." |
-| 0:07 | Over the road: the car's label at 0:06, the bus stop's at 0:10 | "I learned to build for Specs at the Specs pop-up in LA, where I bought my own pair so I could develop this properly." |
-| 0:16 | To the café and in at the door (0:16 to 0:22) | "When I moved from Hungary to London, I couldn't speak English. So I learned the way children do." |
+| 0:00 | Across the road from the café; the car's label at 0:06, the bus stop's at 0:10 | "Hi, my name is Sonia, and this is Word by Word, my language learning app for Snap Spectacles." |
+| 0:07 | Over to the café | "I learned to build for Specs at the Specs pop-up in LA, where I bought my own pair so I could develop this properly." |
+| 0:16 | In at the door (0:16 to 0:22) | "When I moved from Hungary to London, I couldn't speak English. So I learned the way children do." |
 | 0:23 | Inside, a slow look along the glass case: each pastry's label, then the bread's | "A child doesn't open a grammar book. A parent points at something and says its name. The child copies them. Again and again, and eventually they know: that thing is called that." |
-| 0:36 | Still along the glass case | "In London, I did the same. Everything I couldn't name, I looked up right in front of it. And if I was lucky, someone nice would say it for me, until it stuck." |
-| 0:48 | Still along the glass case; the palm menu comes up at 0:57 | "But most of us learn languages at a desk, from a book, or on a phone. Then we step up to a real person in a real café, and the words are just… gone." |
-| 1:00 | The palm menu with the language (until about 1:06); then the cocoa roll: its card says “kakaós csiga” (1:09), Save; then the sandwich's card says “szendvics” (1:20) and How do I ask? plays the phrase (1:23) | "Here's how it works. The menu sits on my palm. Here it's Hungarian and English, but it's built to work with any two languages: you select the language you want to learn or translate, and move on with your day. Look at something, and its name appears right on it. Tap it, and you hear how it's pronounced, and you can save it to your dictionary." |
-| 1:26 | Up to the counter | "It's for anyone learning a new language, or anyone visiting a country where they speak a different language." |
-| 1:31 | Turning to the barista | "Let me order a sandwich." |
+| 0:35 | Still along the glass case | "In London, I did the same. Everything I couldn't name, I looked up right in front of it. And if I was lucky, someone nice would say it for me, until it stuck." |
+| 0:47 | Still along the glass case; the palm menu comes up at 0:55 | "But most of us learn at a desk, from a book or a phone. Then we step up to a real person in a real café, and the words are just… gone." |
+| 0:58 | The palm menu with the language (until about 1:04); the cocoa roll: its card says “kakaós csiga” (1:07), Save; the sandwich's card says “szendvics” (1:18), How do I ask? plays the phrase (1:21) | "Here's how it works. The menu sits on my palm. Here it's Hungarian and English, but it's built to work with any two languages: you select the language you want to learn, and move on with your day. Look at something, and its name appears on it. Tap it, and you hear how it's pronounced, and you can save it to your dictionary." |
+| 1:21 | Up to the counter | "It's for anyone learning a new language, or visiting a country where they speak a different one." |
+| 1:27 | Turning to the barista | "Let me order a sandwich." |
 
 ### Part B: the app speaks, Sonia is silent (1:32 to 2:05)
 
-- 1:34 He greets: "Jó napot! Mit kér?" The sandwich is said.
-- 1:38 "Mit kér bele?" Ham, cheese and tomato each say their word (1:40 to 1:46).
+- 1:32 He greets: "Jó napot! Mit kér?" Your reply plays: "Egy szendvicset kérek." (1:35)
+- 1:38 "Mit kér bele?" Ham, cheese and tomato each say their word (1:40 to 1:45).
 - 1:47 The phrase plays: "Kérek sonkát, sajtot és paradicsomot a szendvicsembe." (6 s)
-- 1:54 "Itt fogyasztja vagy elvitelre?" Then "Elvitelre, kérem." (2:00)
-- 2:03 "Jó étvágyat!"
+- 1:55 "Itt fogyasztja vagy elvitelre?" Then "Elvitelre, kérem." (2:01)
+- 2:04 "Jó étvágyat!"
 
 His words show under his face with their meaning, and the phrase card shows what to say.
 
@@ -46,10 +46,10 @@ His words show under his face with their meaning, and the phrase card shows what
 
 | Time | On screen | Say |
 |---|---|---|
-| 2:06 | Back from the counter, sitting down at table 8 | "It doesn't just teach. It's designed to show you what's said to you, and what to say back." |
-| 2:16 | Practice: all three pairs matched (2:19 to 2:24); from 2:28, Words saved by date, by category (Park), then A to Z | "While I wait, there's a quick round of matching: today's words and their meanings, mixed with words I saved before. And I can find my saved words by date, by category, or A to Z." |
-| 2:31 | The saved words, then a slow, quiet look across the café (from 2:42) | "This is the Lens Studio preview. The café is 3D and the barista is scripted. On real glasses, the café and the people would be real, and the subtitles could even help people who are deaf or hard of hearing." |
-| 2:47 | Still the café; the run ends at 2:56 | "That's Word by Word. Just a small thing for learning words where you actually need them. Thank you for watching." |
+| 2:07 | Back from the counter, sitting down at table 8 | "It doesn't just teach. It's designed to show you what's said to you, and what to say back." |
+| 2:18 | Practice: all three pairs matched (2:21 to 2:26); from 2:30, Words saved by date, by category (Park), then A to Z | "While I wait, there's a quick round of matching: today's words and their meanings, mixed with words I saved before. And I can find my saved words by date, by category, or A to Z." |
+| 2:33 | The saved words, then a slow, quiet look across the café (from 2:42) | "This is the Lens Studio preview. The café is 3D and the barista is scripted. On real glasses, the café and the people would be real, and the subtitles could even help people who are deaf or hard of hearing." |
+| 2:48 | Still the café; the run ends at 2:56 | "That's Word by Word. Just a small thing for learning words where you actually need them. Thank you for watching." |
 
 ## What each line stands on (so nothing is overclaimed)
 

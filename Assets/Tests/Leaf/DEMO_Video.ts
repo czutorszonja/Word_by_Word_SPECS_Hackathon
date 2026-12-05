@@ -52,7 +52,7 @@ const ALONG = [["kavegep"], ["csesze", "kavedaralo"]]
 
 /** Seconds of each stretch (6 Dec): Sonia's lines at a natural ~155 words a minute fall into these scenes; with the
  *  order (about 33-39 s) the run is about 2:57. */
-const SEC = {street: 16, tocafe: 6, browse: 34, palm: 11, save: 11, sandwich: 9, along: 5, sit: 9, practice: 14, words: 12, close: 14}
+const SEC = {street: 16, tocafe: 6, browse: 32, palm: 11, save: 11, sandwich: 9, along: 5, sit: 9, practice: 14, words: 12, close: 14}
 
 /** Seconds each story moment is held still (0 = the video itself). SHOTS_Story sets it for the screenshots. */
 let STORY_HOLD = 0
@@ -255,7 +255,10 @@ export class DEMO_Video extends Scenario {
       await waitFor(() => !!o.phrase && o.phrase.id === "ask_szendvics" && o.waitingFor === "user", "the sandwich phrase under his greeting", 8000)
       await sleep(900) // his line, its meaning under it, and the answer under that
       await this.shot("07-he-greets")
-      await t.sayIt() // heard at the pastry case: said now, not played again
+      // 6 Dec (learner: "did I just click a button to order, like in a game?"): the reply is heard, in the learner's
+      // voice, before the stand-in for him hearing it — as every other answer in the order
+      await hearPhrase("ask_szendvics")
+      await t.sayIt()
       await waitFor(() => o.lastServerLineId === "mit_ker_bele" && o.waitingFor === "user", "'Mit kér bele?'", 10000)
       // the fillings: each pointed at and asked for; the one phrase grows
       const asked: string[] = []

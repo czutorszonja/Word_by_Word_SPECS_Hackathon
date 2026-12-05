@@ -207,13 +207,21 @@ function tintPanelWhenReady(plate: BackPlate, root: SceneObject, solid: boolean,
     rect.cornerRadius = solid ? STRIP_RADIUS : PANEL_RADIUS
     return true
   }
-  // BackPlate applies its own (grey) style in its OnStart, so keep re-applying for a few frames
-  apply()
+  // BackPlate applies its own (grey) style in its OnStart, so keep re-applying for a few frames.
+  // 6 Dec (learner: "for a tiny bit the panel is grey, then turns into its colour"): the panel stays hidden
+  // (scale 0) until it has carried its own colour for two frames, so the grey default is never seen
+  const tr = root.getTransform()
+  tr.setLocalScale(vec3.zero())
+  let tinted = apply() ? 1 : 0
   const ev = plate.createEvent("UpdateEvent")
   let frames = 0
   ev.bind(() => {
-    apply()
-    if (++frames > 4) ev.enabled = false
+    if (apply()) tinted++
+    if (tinted >= 2 && !isNull(root)) tr.setLocalScale(vec3.one())
+    if (++frames > 4) {
+      if (!isNull(root)) tr.setLocalScale(vec3.one())
+      ev.enabled = false
+    }
   })
 }
 

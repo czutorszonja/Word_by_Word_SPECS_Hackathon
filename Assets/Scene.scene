@@ -11066,7 +11066,9 @@
     stripTopDeg: true
     stripSpaceCm: true
     stripLowestDeg: true
-    stripOffAxisDeg: true
+    stripFollowMaxDeg: true
+    faceClearDeg: true
+    prepUpDeg: true
     hesitationSec: true
     prepDistanceCm: true
     prepDropCm: true
@@ -11096,7 +11098,9 @@
       stripTopDeg: 3.500000
       stripSpaceCm: 0.500000
       stripLowestDeg: !<float> 16.000000
-      stripOffAxisDeg: !<float> 7.000000
+      stripFollowMaxDeg: !<float> 15.000000
+      faceClearDeg: !<float> 8.000000
+      prepUpDeg: !<float> 6.000000
       hesitationSec: !<float> 2.000000
       prepDistanceCm: !<float> 70.000000
       prepDropCm: !<float> 9.000000

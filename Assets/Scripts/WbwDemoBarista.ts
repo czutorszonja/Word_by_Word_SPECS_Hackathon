@@ -51,6 +51,7 @@ export class WbwDemoBarista {
       const kind = itemKind(u.itemId)
       if (this.state === "askFilling" && kind === "filling") {
         this.order.push(u.itemId)
+        for (const more of u.more ?? []) this.order.push(more) // "sonkát, sajtot és paradicsomot": all of them
         return this.nextQuestion()
       }
       if (kind === "sandwich") {

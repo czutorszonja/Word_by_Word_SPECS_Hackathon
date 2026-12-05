@@ -232,6 +232,21 @@ counter, pharmacy, zebra crossing, pavement, café). The demo's head turns are n
 
 - Not re-run: DC2 and DC7–DC9 (none of their code changed).
 
+## 5 Dec, later: the pitch run, several fillings in one phrase, back to the word
+
+`DEMO_Video` follows the new voice-over in three parts (see `voiceover-script.md` for the times). Asking for a
+second and third filling after "Mit kér bele?" grows one phrase, and the barista takes all of them. A phrase
+opened from a word card has a back arrow to that card (`DC4` taps it, finds Save and How do I ask? on the card, and asks again).
+
+| Scenario | Result | Time |
+|---|---|---|
+| DC3_CoffeeOnly | pass | 26.6 s |
+| DC4_RepeatAndChange (now also: the back arrow) | pass | 35.7 s |
+| DC12_AnyOrder | pass | 113.1 s |
+| DEMO_Prepare, then DEMO_Video | pass | 8.1 s, 169.4 s |
+
+- Not re-run: the other DC scenarios (their code did not change).
+
 ## Layout problems the preview showed, and the fixes (2 Dec)
 
 - The conversation strip (his subtitle with Repeat?, the phrase with its action, the listening line) ran off the

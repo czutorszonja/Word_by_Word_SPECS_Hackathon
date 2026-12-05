@@ -11,7 +11,9 @@
 //       Emits onAlt(actionId).
 // Must NOT: decide which phrases to offer, advance the order, play audio, or place itself.
 //       3 Dec: a small X closes the card (a phrase that was asked for must never be in the way); emits onClose.
-// Stable names: PhraseChoices, Head / Prompt, PhraseCloseButton, Cards, PhraseCard_<phraseId>
+//       5 Dec (learner: after How do I ask? "I cannot easily go back to the main menu of the word to save
+//       it"): a phrase asked for from a word card has a back arrow at the left of its head; emits onBack.
+// Stable names: PhraseChoices, Head / Prompt, PhraseBackButton, PhraseCloseButton, Cards, PhraseCard_<phraseId>
 //               (e.g. PhraseCard_szendvicset) with Face / Picture and Words / Hu / En; PhraseAltButton.
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {Button} from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button"
@@ -19,6 +21,7 @@ import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/L
 import {button, flexBox, image, item, lineHeightCm, obj, panel, register, retire, setToggleLater, styleWhenReady, text, textWidthCm, READ_BOOST, TEXT_SOFT, useTone, TONE_LIVE} from "./WbwSharedUI"
 
 const ICON_CLOSE = requireAsset("../Icons/close.png") as Texture
+const ICON_BACK = requireAsset("../Icons/arrow_forward.png") as Texture // turned round
 /** The X in the head (cm, also its pointing area). */
 const CLOSE_S = 3.4 // 5 Dec: easier to hit (was 2.8)
 
@@ -76,6 +79,11 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
   private _onClose = new Event<void>()
   /** The small X: the learner does not need this phrase. */
   get onClose(): PublicApi<void> { return this._onClose.publicApi() }
+  private _onBack = new Event<void>()
+  /** The back arrow: back to the word card the phrase was asked from. */
+  get onBack(): PublicApi<void> { return this._onBack.publicApi() }
+  /** True while the back arrow is shown. */
+  hasBack: boolean = false
   private _onAlt = new Event<string>()
   /** The small contextual action under the card was pressed (arg: its action id). */
   get onAlt(): PublicApi<string> { return this._onAlt.publicApi() }
@@ -92,7 +100,8 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
   /** Same as lastSizeCm, under the name every answer surface shares (the controller places with it). */
   get sizeCm(): vec2 { return this.lastSizeCm }
 
-  show(cards: PhraseCardData[], prompt: string): void {
+  /** `back`: the phrase was asked for from a word card, so a back arrow returns to it. */
+  show(cards: PhraseCardData[], prompt: string, back: boolean = false): void {
     this.hide()
     const gap = 1.3, pad = 0.8, cardPadX = 0.6, cardPadY = 0.6, picGap = 0.5
     const enBoost = READ_BOOST * EN_SCALE
@@ -146,7 +155,12 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
     const p = panel(this.sceneObject, "PhraseChoices", W, H, {gap: 0.4, padX: pad, padY: pad, justify: FlexJustify.Center, align: FlexAlign.Center})
     this.root = p.root
     const head = flexBox(p.content, "Head", "row", innerW, headH, {gap: 0.5, justify: FlexJustify.SpaceBetween, align: FlexAlign.Center})
-    text(head, "Prompt", prompt, "Caption", d, {w: innerW - CLOSE_S - 0.5, h: promptH, color: TEXT_SOFT, align: "left", onPanel: false, boost: enBoost})
+    this.hasBack = back
+    if (back) {
+      const b = button(head, "PhraseBackButton", CLOSE_S, CLOSE_S, "", d, () => this._onBack.invoke(), {icon: ICON_BACK, iconSize: 1.5})
+      if (b.icon) b.icon.getSceneObject().getTransform().setLocalRotation(quat.fromEulerAngles(0, 0, Math.PI))
+    }
+    text(head, "Prompt", prompt, "Caption", d, {w: innerW - CLOSE_S - 0.5 - (back ? CLOSE_S + 0.5 : 0), h: promptH, color: TEXT_SOFT, align: "left", onPanel: false, boost: enBoost})
     button(head, "PhraseCloseButton", CLOSE_S, CLOSE_S, "", d, () => this._onClose.invoke(), {icon: ICON_CLOSE, iconSize: 1.5})
     const row = flexBox(p.content, "Cards", "row", altBeside ? rowW + gap + altW : rowW, cardsH, {gap: gap, justify: FlexJustify.Center, align: FlexAlign.Center})
     this.cards = {}
@@ -187,6 +201,7 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
     this.chosenId = ""
     this.offeredIds = []
     this.altLabel = ""
+    this.hasBack = false
   }
 
   /** Single select: `id` becomes the chosen (selected) card and every other card is deselected; "" = none. */

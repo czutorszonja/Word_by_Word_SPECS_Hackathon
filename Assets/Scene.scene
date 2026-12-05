@@ -23264,7 +23264,7 @@
     toastSeconds: true
     raiseHandOpensMenu: true
     skipArrival: true
-    arrivalSuggestion: true
+    askOnArrival: true
     toastFallbackSec: true
     offerAtDoorCm: true
   ScriptTypesDefault:
@@ -23286,7 +23286,7 @@
       toastSeconds: !<float> 3.000000
       raiseHandOpensMenu: true
       skipArrival: false
-      arrivalSuggestion: true
+      askOnArrival: false
       toastFallbackSec: 1.500000
       offerAtDoorCm: !<float> 170.000000
   ScriptTypes:

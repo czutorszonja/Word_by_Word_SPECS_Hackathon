@@ -324,8 +324,8 @@ export class WbwTester {
   }
 
   // ── flows shared by several scenarios ───────────────────────────────────
-  /** The normal start (no start panel, 4 Dec) → inside the café: the pin chip "Kifli Kávézó · café" and the nudge
-   *  "Ordering?" (nothing starts by itself) → ✕ → Menu → Learn → head at the counter spot. The DEMO cards
+  /** The normal start (no start panel, 4 Dec) → inside the café: the pin chip "Kifli Kávézó · café" (6 Dec: no
+   *  "Ordering?" card; nothing starts by itself) → Menu → Learn → head at the counter spot. The DEMO cards
    *  are there all along (3 Dec). */
   async completeSetup(): Promise<void> {
     await waitFor(() => this.main.arrivalPhase !== "", "the app is on", 15000)
@@ -340,18 +340,16 @@ export class WbwTester {
     this.main.cafe.useCounterStart()
     // face the counter as a user standing at the start spot would
     await this.faceCounter()
-    // the arrival: the pin chip names the place, the nudge offers help ordering; nothing starts until it is answered
-    await waitFor(() => this.main.suggestionVisible && this.hasEnabledInteractable("SuggestLaterButton"), "arrival nudge", 8000)
+    // the arrival (6 Dec): the pin chip names the place; nothing is asked and nothing starts by itself
+    await waitFor(() => this.main.arrivalPhase === "done", "the café is noticed", 8000)
     if (this.toast.lastMessage !== `${CAFE_NAME} · café`) throw new Error(`the pin chip names the café: got '${this.toast.lastMessage}'`)
-    if (!this.hasEnabledInteractable("SuggestLiveButton")) throw new Error("the nudge has Help me order")
-    if (this.main.currentMode !== "none") throw new Error("no mode may start before the learner picks one")
-    await this.tap("SuggestLaterButton")
-    await waitFor(() => this.main.currentMode === "none" && !this.main.suggestionVisible && this.hud.isVisible, "✕: no mode, the Menu card stays", 4000)
+    if (this.main.suggestionVisible) throw new Error("no 'Ordering?' card on arrival (6 Dec)")
+    if (this.main.currentMode !== "none") throw new Error("no mode may start by itself")
     await this.setHead(this.eyeAt(0, 0), 0, -15) // tests expect the counter spot
     await this.switchModeViaMenu("ModeLearnButton", "learn")
     if (!this.learn.active) throw new Error("WbwLearnController.active is false after picking Learn")
     await waitFor(() => textOf("ModeLabel") === "Mode: Learn", "HUD ModeLabel 'Mode: Learn'", 3000)
-    log("start → nudge: ✕ → Menu → Learn")
+    log("start → pin chip → Menu → Learn")
   }
 
   /** Café-local (x, z, height) in the world, also when the café is turned for the outside start. */

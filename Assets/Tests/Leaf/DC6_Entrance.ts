@@ -3,7 +3,7 @@
 // Checks: the café starts turned around the user, who stands outside facing the door; pointing at the
 // sign from outside names NYITVA and selecting it opens the card with its clip; walking up to the door
 // opens it; once inside the door closes again and pointing at the sign names ZÁRVA.
-// Drives: real SIK triggers on MenuButton → PalmHomeButton (puts the arrival offer away), the menu → ModeLearnButton, Learnable_nyitva, Learnable_zarva, WordCardCloseButton; pointer hover via
+// Drives: real SIK triggers on the menu → ModeLearnButton, Learnable_nyitva, Learnable_zarva, WordCardCloseButton; pointer hover via
 //         WbwTester.pointHold. Head moves with WbwTester.setHead (world yaw from yawToward).
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {expect} from "Leaf.lspkg/Utils/common/Expect"
@@ -47,27 +47,16 @@ export class DC6_Entrance extends Scenario {
       expect(m.suggestionVisible, "no offer while standing back from the door").toBe(false)
       expect(m.place, "still on the street").toBe("street")
 
-      // ── toward the door: the pin chip "Kifli Kávézó · café", and under it, apart, "Ordering?" ──
+      // ── toward the door: the pin chip "Kifli Kávézó · café" says where you are; nothing is asked (6 Dec) ──
       await lookAt(at(-715, 20), signPos())
-      await waitFor(() => m.suggestionVisible && t.hasEnabledInteractable("SuggestLiveButton"), "the offer as the learner reaches the door", 4000)
+      await waitFor(() => m.arrivalPhase === "done" && t.toast.isVisible, "the pin chip as the learner reaches the door", 4000)
       expect(m.toastTrigger, "brought up by the door").toBe("door")
-      expect(t.toast.isVisible && t.toast.lastMessage === `${CAFE_NAME} · café`, `the pin chip names the place (${t.toast.lastMessage})`).toBe(true)
-      const chipY = t.toast.getSceneObject().getTransform().getWorldPosition().y, cardY = m.suggestion!.getSceneObject().getTransform().getWorldPosition().y
-      expect(chipY > cardY, "the chip above, the card under it").toBe(true)
-      expect(textOf("SuggestTitle", m.suggestion!.getSceneObject()), "one question").toBe("Ordering?")
-      expect(textOf("SuggestLead", m.suggestion!.getSceneObject()), "one offer").toBe("I can show you what to say.")
-      expect(t.hasEnabledInteractable("SuggestLiveButton") && t.hasEnabledInteractable("SuggestLaterButton"), "Help me order and the ✕").toBe(true)
-      expect(t.hasEnabledInteractable("SuggestPracticeButton") || t.hasEnabledInteractable("SuggestLanguageButton"), "nothing else to decide (Practice and the language are in the palm)").toBe(false)
-      await waitFor(() => !t.toast.isVisible, "the chip goes by itself", 9000)
-      expect(m.suggestionVisible, "the card stays a little longer").toBe(true)
+      expect(t.toast.lastMessage, "the pin chip names the place").toBe(`${CAFE_NAME} · café`)
+      expect(m.suggestionVisible, "no 'Ordering?' card: How do I ask? on any thing is the help").toBe(false)
       expect(textOf("FacadeName"), "the sign over the door names the café").toBe(CAFE_NAME.toUpperCase())
       expect(textOf("FacadeSub"), "the sign carries the café's own subtitle, not the app's name").toBe("Pékség · Kávé")
-      await t.tap("MenuButton")
-      await waitFor(() => m.palmOpen && !m.suggestionVisible, "the offer waits while the hand is up", 3000)
-      await t.tap("PalmHomeButton")
-      await waitFor(() => !m.palmOpen && m.arrivalPhase === "done", "Home is an answer too", 3000)
-      await sleep(800)
-      expect(!m.suggestionVisible && m.currentMode === "none" && t.hud.isVisible, "no offer, no mode, the Menu card stays").toBe(true)
+      await waitFor(() => !t.toast.isVisible, "the chip goes by itself", 9000)
+      expect(m.currentMode === "none" && t.hud.isVisible, "no mode, the Menu card stays").toBe(true)
       await t.switchModeViaMenu("ModeLearnButton", "learn")
 
       // ── NYITVA from the street ──

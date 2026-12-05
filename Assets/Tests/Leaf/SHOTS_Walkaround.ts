@@ -40,9 +40,7 @@ export class SHOTS_Walkaround extends Scenario {
       await shot("01-outside-door", at(-760, 20), posOf("Sign"))
       // the arrival nudge comes at the door: ✕, then Learn from the menu
       await t.setHead(at(-715, 20), t.yawToward(at(-715, 20), posOf("Sign")), 0)
-      await waitFor(() => m.suggestionVisible && t.hasEnabledInteractable("SuggestLaterButton"), "arrival offer", 20000)
-      await t.tap("SuggestLaterButton")
-      await waitFor(() => !m.suggestionVisible, "offer gone")
+      await waitFor(() => m.arrivalPhase === "done", "the café noticed (the pin chip)", 20000)
       await t.switchModeViaMenu("ModeLearnButton", "learn")
       // from the far edge of the pavement, at an angle: the narrow Specs view only fits the name board, the door
       // and both street windows (which show the café inside) when the shop front is seen obliquely

@@ -29,9 +29,7 @@ export class SHOTS_OutsideWords extends Scenario {
       }
       // at the door the "Ordering?" nudge comes: ✕, then a few steps back along the street
       await t.setHead(spot(-715, 20), t.yawToward(spot(-715, 20), spot(-553, 20)), 0)
-      await waitFor(() => m.suggestionVisible && t.hasEnabledInteractable("SuggestLaterButton"), "arrival offer", 20000)
-      await t.tap("SuggestLaterButton")
-      await waitFor(() => !m.suggestionVisible, "offer gone")
+      await waitFor(() => m.arrivalPhase === "done", "the café noticed (the pin chip)", 20000)
       await sleep(800)
       // the park is round the café's corner: a few steps along the pavement to see it
       for (const [id, name, x, z] of [["megallo", "left-tram-stop", -760, 20], ["posta", "behind-post-office", -760, 20],

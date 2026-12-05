@@ -92,8 +92,8 @@ export class WbwMain extends BaseScriptComponent {
   @ui.group_end
   @ui.group_start("Arrival")
   @input
-  @hint("On arrival, offer help (ordering, looking around, practising, another language). Off = only a short note")
-  arrivalSuggestion: boolean = true
+  @hint("On arrival, also ask \"Ordering?\" under the pin chip. Off (6 Dec, learner: How do I ask? already does this) = the pin chip only")
+  askOnArrival: boolean = false
 
   @input
   @hint("Inside the café: the café is detected this long after the start (s)")
@@ -354,7 +354,8 @@ export class WbwMain extends BaseScriptComponent {
       // the place is told by the pin chip; the one offer (help ordering) is a separate card under it
       // 5 Dec: no pop sound: arriving somewhere is quiet, as in real life
       this.showToast(`${CAFE_NAME} · café`, CHIP_SEC, CHIP_UP)
-      if (this.session.mode !== "none" || !this.arrivalSuggestion) {
+      // 6 Dec: told, not asked — the pin chip says where you are; "How do I ask?" on any thing is the help
+      if (this.session.mode !== "none" || !this.askOnArrival) {
         this.arrivalPhase = "done" // already doing something: told, not asked
         return
       }

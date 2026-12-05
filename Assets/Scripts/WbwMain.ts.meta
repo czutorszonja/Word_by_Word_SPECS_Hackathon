@@ -29,7 +29,7 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
-    arrivalSuggestion: false
+    askOnArrival: false
     audio: false
     cafe: false
     hud: false
@@ -71,7 +71,7 @@
       toastSeconds: !<float> 3.000000
       raiseHandOpensMenu: true
       skipArrival: false
-      arrivalSuggestion: true
+      askOnArrival: false
       toastFallbackSec: 1.500000
       offerAtDoorCm: !<float> 170.000000
   ScriptTypes:
@@ -100,7 +100,7 @@
     - '// @input bool skipArrival {"hint":"Skip the arrival: the café counts as detected (handy while iterating)"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"group_start", "label":"Arrival"}'
-    - '// @input bool arrivalSuggestion = true {"hint":"On arrival, offer help (ordering, looking around, practising, another language). Off = only a short note"}'
+    - '// @input bool askOnArrival {"hint":"On arrival, also ask \"Ordering?\" under the pin chip. Off (6 Dec, learner: How do I ask? already does this) = the pin chip only"}'
     - '// @input float toastFallbackSec = 1.5 {"hint":"Inside the café: the café is detected this long after the start (s)", "widget":"slider", "min":0, "max":6, "step":0.1}'
     - '// @input float offerAtDoorCm = 170 {"hint":"Outside: the café is detected when the learner comes this close to its door (cm). It never comes by time", "widget":"slider", "min":50, "max":400, "step":5}'
     - '// @ui {"widget":"group_end"}'

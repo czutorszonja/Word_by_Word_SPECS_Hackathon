@@ -249,9 +249,9 @@ them, choose where to sit, practise while waiting, then look through the saved w
 2. Run **`DEMO_Video`** right after it, alone, with the Preview large, the mouse off the Preview and the
    Preview mic off. LEAF restarts the Lens first, so this is a later visit and the two words are
    genuinely earlier saved words.
-3. The run (2 minutes 51 seconds), timed for the voice-over in `devpost/voiceover-script.md`: across the
-   road with the palm menu held up for a moment, the car's and the bus stop's labels; in at the door; a slow
-   look along the glass case at each pastry's label; the cocoa roll heard and saved; the sandwich heard and
+3. The run (2 minutes 56 seconds), timed for the voice-over in `devpost/voiceover-script.md`: across the
+   road, the car's and the bus stop's labels; in at the door; a slow look along the glass case at each
+   pastry's label; the palm menu with the language pair; the cocoa roll heard and saved; the sandwich heard and
    How do I ask?; the order with the barista (the app speaks: ham, cheese and tomato in one phrase, takeaway,
    "Jó étvágyat!"); at table 8, Practice with all three words and the saved words by date, by category (Park)
    and A to Z; a quiet view of the café to close.

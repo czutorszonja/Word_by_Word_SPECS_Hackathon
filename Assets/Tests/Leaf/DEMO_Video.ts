@@ -3,12 +3,12 @@
 // 6 Dec re-time for Sonia's own pitch (devpost/voiceover-script.md; learner: "the street does not need a slower
 // scene … the extra time can be in the café"). Each stretch is timed for her lines at a natural pace (~155 a minute):
 //   PART A  she talks, the app is silent (pointing plays no sound) except two short GAPs
-//     street    pitch 1-2: across the road from the café; the palm menu held up for about 11 s while she
-//               says where she learned Specs; then over the crossing the car, then the bus stop (no bus or
-//               tram in the street: the stop stands in) — brisk, then to the door
+//     street    pitch 1-3: across the road from the café; over the crossing the car, then the bus stop (no bus
+//               or tram in the street: the stop stands in) — brisk, then to the door
 //     tocafe    the door: the pin "Kifli Kávézó · café" shows by itself (nothing is asked any more, 6 Dec); in
 //     browse    pitch 3-4: a slow look along the glass case: the pastries' and the bread's labels one by one
-//     save      pitch 5: the cocoa roll is tapped (its card says "kakaós csiga", GAP 1) and saved (6 Dec, learner:
+//     palm      pitch 7, "Here's how it works": the palm menu with the language pair, held about 9 s
+//     save      pitch 7: the cocoa roll is tapped (its card says "kakaós csiga", GAP 1) and saved (6 Dec, learner:
 //               not the sandwich, "sandwich is sandwich in every language")
 //     sandwich  pitch 6: the sandwich's card says its word; How do I ask? → "Egy szendvicset kérek.", heard
 //     along     pitch 6, 8: up to the counter and to the barista ("Let me order a sandwich."). He has noticed
@@ -52,7 +52,7 @@ const ALONG = [["kavegep"], ["csesze", "kavedaralo"]]
 
 /** Seconds of each stretch (6 Dec): Sonia's lines at a natural ~155 words a minute fall into these scenes; with the
  *  order (about 33-39 s) the run is about 2:57. */
-const SEC = {street: 26, tocafe: 6, browse: 20, save: 12, sandwich: 10, along: 6, sit: 9, practice: 16, words: 14, close: 17}
+const SEC = {street: 16, tocafe: 6, browse: 34, palm: 11, save: 11, sandwich: 9, along: 5, sit: 9, practice: 14, words: 12, close: 14}
 
 /** Seconds each story moment is held still (0 = the video itself). SHOTS_Story sets it for the screenshots. */
 let STORY_HOLD = 0
@@ -154,17 +154,7 @@ export class DEMO_Video extends Scenario {
       await this.shot("01-street")
       await stretch("street: pitch 1-2", SEC.street, async () => {
         await sleep(1200)
-        await tour.glide({at: W(-1700, -150), look: door}, 2.0) // a few steps to the kerb
-        // the palm menu, held while she says where she learned Specs (6 Dec): the hand comes up with the menu
-        // in its palm (the DEMO Menu card stands in for raising the hand), then goes down again
-        await tour.tap("MenuButton")
-        await waitFor(() => m.palmOpen, "the palm menu", 3000)
-        log(`demo: the palm menu up at ${(getTime() - this.t0).toFixed(1)} s`)
-        await this.shot("01b-palm-menu")
-        await sleep(9500)
-        await tour.tap("MenuButton") // put down
-        await waitFor(() => !m.palmOpen, "the palm menu down", 3000)
-        await tour.glide({at: W(-1640, -150), look: door}, 1.4) // onto the road
+        await tour.glide({at: W(-1640, -150), look: door}, 3.0) // to the kerb, onto the road
         await passBy(car, 1.6, -1500, -146, -1360, -142, 2.0) // the car
         await passBy(bus, 1.6, -1250, -158, -1110, -172, 2.0) // the bus stop
         await this.shot("02-street-labels")
@@ -189,14 +179,28 @@ export class DEMO_Video extends Scenario {
       this.mark("browse")
       await stretch("browse: pitch 3-4", SEC.browse, async () => {
         const here = t.camPos()
-        for (const ids of PASTRIES) await showLabel(thing(ids, here, false), 1.2, 2.2, 3)
+        for (const ids of PASTRIES) await showLabel(thing(ids, here, false), 1.6, 4.0, 3)
         await this.shot("04-pastry-labels")
+      })
+
+      // ════════ "Here's how it works": the palm menu with the language pair (6 Dec, learner) ════════
+      // the hand comes up with the menu in its palm (the DEMO Menu card stands in for raising the hand): the pair
+      // is chosen here, Hungarian and English in the demo, any two languages by design; then it goes down again
+      this.mark("palm")
+      await stretch("palm: pitch 7, the menu and the languages", SEC.palm, async () => {
+        await tour.tap("MenuButton")
+        await waitFor(() => m.palmOpen, "the palm menu", 3000)
+        log(`demo: the palm menu up at ${(getTime() - this.t0).toFixed(1)} s`)
+        await this.shot("04b-palm-menu")
+        await sleep(8500)
+        await tour.tap("MenuButton") // put down
+        await waitFor(() => !m.palmOpen, "the palm menu down", 3000)
       })
 
       // ════════ the cocoa roll: tapped, heard and saved (pitch 5: "Tap it … save it") ════════
       this.mark("save")
       const roll = thing(["kakaos_csiga"], t.camPos(), false) || "Learnable_kakaos_csiga"
-      await stretch("save: pitch 5", SEC.save, async () => {
+      await stretch("save: pitch 7, look and tap", SEC.save, async () => {
         await tour.glide({look: roll, dPitch: 3}, 0.8)
         await tour.point(roll, 0.6)
         this.gap("the cocoa roll's word", 2.0)
@@ -215,7 +219,7 @@ export class DEMO_Video extends Scenario {
 
       // ════════ the sandwich: heard, and how to ask for it (pitch 6) ════════
       this.mark("sandwich")
-      await stretch("sandwich: pitch 6", SEC.sandwich, async () => {
+      await stretch("sandwich: pitch 8", SEC.sandwich, async () => {
         await tour.glide({look: "Learnable_szendvics", dPitch: 3}, 0.9)
         await tour.point("Learnable_szendvics", 0.8) // its label
         this.gap("the sandwich's word", 2.0)
@@ -316,7 +320,7 @@ export class DEMO_Video extends Scenario {
         log(`demo: round ${p.leftIds.join(",")} — this visit ${p.visitIdsInRound.join(",")}, earlier ${p.earlierIdsInRound.join(",")}`)
         if (p.earlierIdsInRound.length === 0) log("demo: WARNING no earlier word in the round")
         await this.shot("11-practice")
-        await sleep(1800)
+        await sleep(1200)
         // 6 Dec: all of them (today's cocoa roll and the two earlier words); three take hardly longer than two
         const pairs = p.visitIdsInRound.concat(p.earlierIdsInRound)
         for (const id of pairs) {
@@ -325,7 +329,7 @@ export class DEMO_Video extends Scenario {
           await sleep(500)
           await tour.tap(`PracticeEn_${id}`)
           await waitFor(() => p.pairsMatched === n + 1, `pair ${id}`)
-          await sleep(500)
+          await sleep(300)
         }
         await this.shot("12-two-pairs")
         await sleep(700)
@@ -348,7 +352,7 @@ export class DEMO_Video extends Scenario {
         await tour.tap("WordsPeriod_week")
         await waitFor(() => t.hasEnabledInteractable("WordsOldestFirst"), "this week, newest first", 3000)
         await this.shot("13-by-date")
-        await sleep(1300)
+        await sleep(900)
         await tour.tap("WordsBackButton")
         await sleep(250)
         await tour.tap("WordsBackButton")
@@ -361,7 +365,7 @@ export class DEMO_Video extends Scenario {
         await tour.tap("WordsCategory_Park")
         await waitFor(() => EARLIER_WORDS.some((e) => e.category === "Park" && t.hasEnabledInteractable(`WordTile_${e.id}`)), "the park words", 3000)
         await this.shot("14-cafe-words")
-        await sleep(1300)
+        await sleep(900)
         await tour.tap("WordsBackButton")
         await sleep(250)
         await tour.tap("WordsBackButton")
@@ -380,8 +384,8 @@ export class DEMO_Video extends Scenario {
       await stretch("close: pitch 11-12", SEC.close, async () => {
         await tour.glide({look: W(60, 40, 150)}, 3.0) // across the room toward the counter
         await this.shot("16-the-cafe")
-        await tour.glide({look: W(-90, 40, 150)}, 8.0, "inOut") // a very slow pan along it
-        await tour.glide({look: W(-20, 120, 150)}, 5.5, "inOut") // and slowly back over the room
+        await tour.glide({look: W(-90, 40, 150)}, 6.5, "inOut") // a very slow pan along it
+        await tour.glide({look: W(-20, 120, 150)}, 4.5, "inOut") // and slowly back over the room
       })
       const total = getTime() - this.t0
       log(`DEMO done in ${total.toFixed(1)} s${total > TARGET_SEC ? ` (over ${TARGET_SEC} s: shorten the stretches)` : ""}; saved now: ${s.saved.join(",")}`)

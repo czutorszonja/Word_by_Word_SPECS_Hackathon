@@ -74,7 +74,8 @@ cheese and tomato, "Elvitelre" (takeaway) is answered to "here or takeaway?", an
 Send this to the local Claude Code session that can run Lens Studio:
 
 ```
-I'm re-recording the demo video for Word by Word with a new voice-over pitch. Read
+I'm re-recording the demo video for Word by Word with a new voice-over pitch. Start from
+the branch claude/vigilant-thompson-m7gj6u (PR #1), or from main if PR #1 is merged. Read
 devpost/voiceover-script.md (the pitch, word for word), devpost/recording-sheet.md and the
 top of README.md first. Then rebuild the DEMO_Video LEAF run (Assets/Tests/Leaf/DEMO_Video.ts,
 prepared by DEMO_Prepare) so the picture matches what I'm saying. The video must be under

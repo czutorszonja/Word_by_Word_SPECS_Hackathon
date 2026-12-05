@@ -40,7 +40,7 @@ cheese and tomato, "Elvitelre" (takeaway) is answered to "here or takeaway?", an
 | # | On screen (planned) | Say |
 |---|---|---|
 | 9 | Stepping back, sitting at a table | "It doesn't only teach. It's designed to show what's said to you, and what to say back. Help to get by today, and words to keep." |
-| 10 | The palm menu, Practice: two pairs matched, the board closed; then Words saved by date, by category (Café), A to Z | "While I wait, there's a quick round of matching: today's words and their meanings, mixed with older ones. Here it's Hungarian and English, but it's designed for any language pair. Each word comes back after a day, three days, a week and two weeks. And to find a word again, I can look by the day I saved it, by category, or A to Z." |
+| 10 | The palm menu, Practice: two pairs matched, the board closed; then Words saved by date, by category (Café), A to Z | "While I wait, there's a quick round of matching: today's words and their meanings, mixed with older ones. Here it's English to Hungarian. For now it starts from English, but it's built to work between any two languages. Each word comes back after a day, three days, a week and two weeks. And to find a word again, I can look by the day I saved it, by category, or A to Z." |
 | 11 | A slow, quiet view across the café | "Today it runs in the Lens Studio preview: the café is 3D and the barista is scripted. Next, real glasses and a real microphone. Then the same subtitles could help people who are deaf or hard of hearing." |
 | 12 | (continues) | "Word by Word. The way children learn, the way I learned English, now for any language, anywhere." |
 
@@ -64,8 +64,8 @@ cheese and tomato, "Elvitelre" (takeaway) is answered to "here or takeaway?", an
   about 1, 3, 7 and 14 days, and a mistake makes it due again. This is a simple starting schedule, not a
   proven method, so don't say "learned" or "mastered". The saved words open By date added, By category
   or A to Z. The demo goes from English into five languages (Hungarian, German, Spanish, French,
-  Italian); the design is for any pair, and the words, phrases and voices are content, but other pairs
-  are not built.
+  Italian), so "for now it starts from English" is true. The design is for any pair: the words, phrases
+  and voices are content. Other starting languages are not built.
 - **11:** everything was tested in the Lens Studio preview with automated LEAF scenarios, not yet on
   glasses. Subtitles for people who are deaf or hard of hearing are a possible future use, not a feature.
 

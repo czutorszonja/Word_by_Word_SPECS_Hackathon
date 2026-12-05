@@ -44,7 +44,7 @@ import {WbwSession} from "./WbwSession"
 import {WbwLearnController} from "./WbwLearnController"
 import {ServerLine, numberWord, tableByNum, wordIdOf} from "./WbwVocab"
 import {WbwSightLines} from "./WbwSightLines"
-import {AskPhrase, askPhrase, canAsk, canAskWithout, herePhrase, itemKind, requestBlank, tableBlank, tablePhrase, takeawayPhrase, Utterance, withoutPhrase} from "./WbwAskModel"
+import {AskPhrase, askPhrase, canAsk, canAskWithout, fillingsOf, fillingsPhrase, herePhrase, itemKind, requestBlank, tableBlank, tablePhrase, takeawayPhrase, Utterance, withoutPhrase} from "./WbwAskModel"
 import {WbwDemoBarista} from "./WbwDemoBarista"
 import {PICTURES} from "./WbwIllustrations"
 import {wordById} from "./WbwVocab"
@@ -295,6 +295,7 @@ export class WbwOrderController extends BaseScriptComponent {
     this.phrases.onPick.add((id) => this.onPhraseTap(id))
     this.phrases.onAlt.add((a) => this.onAlt(a))
     this.phrases.onClose.add(() => this.closePhrase())
+    this.phrases.onBack.add(() => this.backToCard())
     if (this.speakPrompt) this.speakPrompt.onSaidIt.add(() => this.saidIt())
     for (let i = 0; i < this.seating.getChildrenCount(); i++) {
       const t = this.seating.getChild(i)
@@ -359,6 +360,18 @@ export class WbwOrderController extends BaseScriptComponent {
     this.hesitating = false
     this.hidePhrase()
     if (this.talking && this.nearHim) this.placeStrip()
+  }
+
+  /** The word whose card the shown phrase was asked from ("" = none): the phrase's back arrow returns to it. */
+  private backWordId = ""
+
+  /** The back arrow on a phrase asked for from a word card (5 Dec, learner: "a button to go backwards"):
+   *  the phrase goes, the word's card opens again (Save, Listen, How do I ask?), without saying the word. */
+  private backToCard(): void {
+    if (!this.learn || !this.backWordId) return
+    this.closePhrase()
+    this.backWordId = ""
+    this.learn.reopenAskedCard()
   }
 
   /** True when a new conversation may start (none yet, or the last one ended). */
@@ -438,9 +451,18 @@ export class WbwOrderController extends BaseScriptComponent {
     if (this.barista.state === "done" && this.waitingFor === "done") this.enterPrep() // the last order is over: a new one
     const st = this.barista.state
     const change = (st === "askHere" || st === "askTable") && this.barista.order.length > 0
-    const p = askPhrase(id, change)
+    let p = askPhrase(id, change)
+    // 5 Dec: he asked what goes in the sandwich and a filling is already on the phrase: the next filling
+    // pointed at joins it ("Kérek sonkát, sajtot és paradicsomot a szendvicsembe."), one phrase as before
+    const have = st === "askFilling" ? fillingsOf(this.phrase) : []
+    if (have.length > 0 && itemKind(id) === "filling") {
+      const joined = have.indexOf(id) >= 0 ? this.phrase : fillingsPhrase(have.concat([id]))
+      if (joined) p = joined
+    }
     if (!p) return false
     if (st === "idle" || st === "done") this.prepared = id
+    // asked from the word card: the phrase can go back to it (to save the word, or listen again)
+    this.backWordId = this.learn && this.learn.askedFromWordId === id ? id : ""
     this.showPhrase(p, "ask", TO_ASK)
     return true
   }
@@ -564,7 +586,7 @@ export class WbwOrderController extends BaseScriptComponent {
     if (!u) return undefined
     if (u.kind === "here") return {id: "takeaway", label: "Takeaway instead"}
     if (u.kind === "takeaway") return {id: "here", label: "Eat here instead"}
-    if (u.kind === "request" && !u.change && canAskWithout(u.itemId)) return {id: "without:" + u.itemId, label: "Without it"}
+    if (u.kind === "request" && !u.change && !(u.more && u.more.length) && canAskWithout(u.itemId)) return {id: "without:" + u.itemId, label: "Without it"}
     if (u.kind === "without") return {id: "with:" + u.itemId, label: "With it"}
     return undefined
   }
@@ -598,7 +620,9 @@ export class WbwOrderController extends BaseScriptComponent {
     this.learnerSpoke = false
     const w = p.says && p.says.kind === "request" ? wordById(p.says.itemId) : null
     const card: PhraseCardData = {id: p.id, hu: p.hu, en: p.en, picture: this.pictureFor(p, w), chosen: false, blank: !!p.blank, alt: this.altFor(p)}
-    this.phrases.show([card], prompt)
+    if (source !== "ask") this.backWordId = ""
+    const back = source === "ask" && this.backWordId !== "" && !!this.learn && this.learn.canReopenAsked
+    this.phrases.show([card], prompt, back)
     this.showListeningLine()
     if (p.says) this.armMic()
     this.placeSurface()

@@ -334,10 +334,10 @@ export class WbwLearnController extends BaseScriptComponent {
   }
 
   // ── selection & card ──
-  private select(t: Tracked, hit: vec3 | null): void {
+  private select(t: Tracked, hit: vec3 | null, silent: boolean = false): void {
     const w = learnableWord(t.l.id)
     if (!w || this.quiet(t.l.id)) return
-    this.audio.playSfx("UiClick")
+    if (!silent) this.audio.playSfx("UiClick")
     // Selecting the object whose card is open replays the word; the card is not rebuilt or moved.
     if (this.wordCard.isVisible && this.activeCardKey === t.l.id) {
       this.speak(w.audio, "word")
@@ -386,7 +386,7 @@ export class WbwLearnController extends BaseScriptComponent {
     const pos = cam.add(dir.uniformScale(D))
     placeFacingUser(this.wordCard.getSceneObject(), pos)
     this.openedAt = cam
-    this.speak(w.audio, "word")
+    if (!silent) this.speak(w.audio, "word") // back from How do I ask?: the card returns without saying it again
     this.applyBrackets()
     // a label that is up for ANOTHER word keeps clear of the new card (this word's own label is
     // hidden by the arbiter's suppress source in this frame's LateUpdate)
@@ -418,6 +418,24 @@ export class WbwLearnController extends BaseScriptComponent {
     this.wordCard.setSaved()
   }
 
+  /** The thing whose card "How do I ask?" was pressed on ("" = none): the phrase's back arrow returns to it. */
+  askedFromKey: string = ""
+  /** Its word id (the phrase shows the back arrow only for a phrase asked for this word). */
+  askedFromWordId: string = ""
+  /** True if the card How do I ask? came from can be opened again (the thing is still there to answer). */
+  get canReopenAsked(): boolean {
+    const t = this.askedFromKey ? this.trackedById(this.askedFromKey) : null
+    return !!t && !this.quiet(t.l.id)
+  }
+  /** The phrase's back arrow (5 Dec): the word card it was asked from opens again, quietly, with Save and
+   *  Listen as before. */
+  reopenAskedCard(): boolean {
+    const t = this.askedFromKey ? this.trackedById(this.askedFromKey) : null
+    if (!t || this.quiet(t.l.id)) return false
+    this.select(t, null, true)
+    return this.wordCard.isVisible
+  }
+
   /** Close the word card (its X, walking away, a mode change, a list or menu taking its place). */
   closeCard(): void {
     const wasOpen = this.wordCard.isVisible
@@ -433,6 +451,8 @@ export class WbwLearnController extends BaseScriptComponent {
   /** "How do I ask?" on the card: close it and hand the word to WbwMain (the help shows how to ask for it). */
   private useLiveFromCard(): void {
     const id = this.activeCardWordId
+    this.askedFromKey = this.activeCardKey
+    this.askedFromWordId = id
     this.closeCard()
     this._onUseLive.invoke(id)
   }

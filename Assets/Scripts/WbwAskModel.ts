@@ -10,11 +10,11 @@
 //       3 Dec: a sandwich filling also has "Without it" ("Uborka nélkül, kérem.") as one contextual action.
 // Must NOT: play audio, touch the scene, or know about the demo script.
 import {PHRASES, wordById, WordEntry} from "./WbwVocab"
-import {canUseInPhrase, PhraseHelperModel} from "./WbwPhraseHelperModel"
+import {buildPhrase, canUseInPhrase, MAX_SLOTS, PhraseHelperModel} from "./WbwPhraseHelperModel"
 
 /** What a phrase means, for whoever hears it. */
 export type Utterance =
-  | {kind: "request"; itemId: string; change: boolean}
+  | {kind: "request"; itemId: string; change: boolean; more?: string[]}
   | {kind: "without"; itemId: string}
   | {kind: "here"}
   | {kind: "takeaway"}
@@ -92,6 +92,27 @@ export function askPhrase(id: string, change: boolean = false): AskPhrase | null
     audio = ""
   }
   return {id: (change ? "change_" : "ask_") + id, hu, en, audio, says: kind === "table" ? null : {kind: "request", itemId: id, change}}
+}
+
+/**
+ * Several fillings in one request, in the order they were pointed at (5 Dec): after "Mit kér bele?" the
+ * learner points at the ham, then the cheese, then the tomato, and the one phrase grows into
+ * "Kérek sonkát, sajtot és paradicsomot a szendvicsembe." (the phrase model's grammar and clips). It is
+ * still one phrase, never a sentence to assemble. Null unless every id is a filling (at most MAX_SLOTS).
+ */
+export function fillingsPhrase(ids: string[]): AskPhrase | null {
+  if (ids.length === 0 || ids.length > MAX_SLOTS || ids.some((id) => itemKind(id) !== "filling")) return null
+  if (ids.length === 1) return askPhrase(ids[0])
+  const b = buildPhrase(ids, "want")
+  if (!b.valid || b.slotIds.length !== ids.length) return null
+  return {id: "ask_" + ids.join("_"), hu: b.hu, en: b.en, audio: b.audioKey, says: {kind: "request", itemId: ids[0], change: false, more: ids.slice(1)}}
+}
+
+/** The fillings a phrase asks for (several after fillingsPhrase), or [] if it asks for none. */
+export function fillingsOf(p: AskPhrase | null): string[] {
+  const u = p ? p.says : null
+  if (!u || u.kind !== "request" || u.change || itemKind(u.itemId) !== "filling") return []
+  return [u.itemId].concat(u.more ?? [])
 }
 
 /**

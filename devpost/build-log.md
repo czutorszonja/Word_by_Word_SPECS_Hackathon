@@ -791,3 +791,28 @@ that you think I would be unhappy with").**
 - *Left for the learner:* the voice-over is not yet in their own words (a cloud session is rewriting it); the README
   has no demo-video link or copyright line yet; `n_10.wav` still seems to be the old voice; "Try again" in amber and
   the demo samples' invented "yesterday" dates were kept on purpose and are open to change.
+
+**Stage 35, 5 Dec (learner: "rebuild the DEMO_Video LEAF run so the picture matches what I'm saying … aim for the
+run to be about 2:50"; then "when i click on a word, and then i click on how do i use, i cannot easily go back to
+the 'main' menu of the word to save it"; then "at the beginning don't need to aimlessly look left and right on the
+street … walking towards the café, and then go in, check out some of the pastries, click on the sandwitch, how do
+i order, hear it, go up and order a sandwitch").**
+- *The pitch run.* `DEMO_Video` rebuilt for the new voice-over (a pitch in three parts, PR #1). Part A (the learner
+  talks, 0:00-1:15): across the road from the café, over the road while the car's and the bus stop's labels show
+  (there is no bus in the street: the stop stands in), the bicycle and the door's "Nyitva" sign, "Ordering?" closed,
+  two pastry labels, the sandwich's card heard and saved, How do I ask? heard, up to the counter. The barista
+  cannot notice anyone until part B (the run throws if he spoke). Part B (the app speaks, 1:15-1:48): greeting,
+  the sandwich said, "Mit kér bele?" answered with ham, cheese and tomato in one phrase, "Elvitelre, kérem.",
+  "Jó étvágyat!", no table question. Part C (the learner talks, app muted in the edit, 1:48-2:49): seated at
+  table 8, Mixed review with two pairs matched, Words saved by date, by category (Café) and A to Z, a slow view
+  across the café. Every stretch is timed for its lines at 150 words a minute and prints `QUIET`; the two short
+  app sounds in part A print `GAP`. 169.4 s.
+- *Several fillings in one phrase.* Asking for a second and third filling while he waits for "Mit kér bele?" now
+  grows the one phrase ("Kérek sonkát, sajtot és paradicsomot a szendvicsembe.", built by the phrase helper's
+  grammar, up to four), and the scripted barista takes all of them (`WbwAskModel.fillingsPhrase`,
+  `WbwOrderController.askFor`, `WbwDemoBarista.hear`). The barista's behaviour is otherwise unchanged.
+- *Back to the word.* A phrase opened with How do I ask? from a word card has a back arrow on its left; it closes
+  the phrase and reopens that word's card silently, so the word can still be saved (`WbwPhraseChoicesUI`,
+  `WbwOrderController.backToCard`, `WbwLearnController.reopenAskedCard`). `DC4` checks it.
+- *Tests:* DC3, DC4, DC12, DEMO_Prepare + DEMO_Video (169.4 s) pass. The voice-over script has the times next to
+  each section; the recording sheet describes the new run and the editing (part C muted).

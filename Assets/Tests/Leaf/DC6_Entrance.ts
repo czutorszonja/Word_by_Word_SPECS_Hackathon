@@ -47,15 +47,14 @@ export class DC6_Entrance extends Scenario {
       expect(m.suggestionVisible, "no offer while standing back from the door").toBe(false)
       expect(m.place, "still on the street").toBe("street")
 
-      // ── toward the door: the pin chip "Kifli Kávézó · café" says where you are; nothing is asked (6 Dec) ──
+      // ── toward the door: the café is noticed quietly; nothing shows and nothing is asked (6 Dec) ──
       await lookAt(at(-715, 20), signPos())
-      await waitFor(() => m.arrivalPhase === "done" && t.toast.isVisible, "the pin chip as the learner reaches the door", 4000)
-      expect(m.toastTrigger, "brought up by the door").toBe("door")
-      expect(t.toast.lastMessage, "the pin chip names the place").toBe(`${CAFE_NAME} · café`)
+      await waitFor(() => m.arrivalPhase === "done", "the café noticed as the learner reaches the door", 4000)
+      expect(m.toastTrigger, "noticed at the door").toBe("door")
+      expect(t.toast.isVisible, "no pin chip").toBe(false)
       expect(m.suggestionVisible, "no 'Ordering?' card: How do I ask? on any thing is the help").toBe(false)
       expect(textOf("FacadeName"), "the sign over the door names the café").toBe(CAFE_NAME.toUpperCase())
       expect(textOf("FacadeSub"), "the sign carries the café's own subtitle, not the app's name").toBe("Pékség · Kávé")
-      await waitFor(() => !t.toast.isVisible, "the chip goes by itself", 9000)
       expect(m.currentMode === "none" && t.hud.isVisible, "no mode, the Menu card stays").toBe(true)
       await t.switchModeViaMenu("ModeLearnButton", "learn")
 

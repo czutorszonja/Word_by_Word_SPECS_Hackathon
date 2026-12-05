@@ -340,16 +340,16 @@ export class WbwTester {
     this.main.cafe.useCounterStart()
     // face the counter as a user standing at the start spot would
     await this.faceCounter()
-    // the arrival (6 Dec): the pin chip names the place; nothing is asked and nothing starts by itself
+    // the arrival (6 Dec): the café is noticed quietly; nothing shows, nothing is asked, nothing starts by itself
     await waitFor(() => this.main.arrivalPhase === "done", "the café is noticed", 8000)
-    if (this.toast.lastMessage !== `${CAFE_NAME} · café`) throw new Error(`the pin chip names the café: got '${this.toast.lastMessage}'`)
+    if (this.toast.isVisible) throw new Error("no pin chip on arrival (6 Dec)")
     if (this.main.suggestionVisible) throw new Error("no 'Ordering?' card on arrival (6 Dec)")
     if (this.main.currentMode !== "none") throw new Error("no mode may start by itself")
     await this.setHead(this.eyeAt(0, 0), 0, -15) // tests expect the counter spot
     await this.switchModeViaMenu("ModeLearnButton", "learn")
     if (!this.learn.active) throw new Error("WbwLearnController.active is false after picking Learn")
     await waitFor(() => textOf("ModeLabel") === "Mode: Learn", "HUD ModeLabel 'Mode: Learn'", 3000)
-    log("start → pin chip → Menu → Learn")
+    log("start → Menu → Learn")
   }
 
   /** Café-local (x, z, height) in the world, also when the café is turned for the outside start. */

@@ -137,6 +137,8 @@ const BRACKET_MARGIN_CM = 1.2
 /** Live buttons: about 2.5° tall (Small Wins used 3.8 cm at 70 cm = 3.1°; the label is a compact strip). */
 const LIVE_BUTTON_DEG = 3.0 // 2026-11-25: taller with the larger label text (was 2.5)
 const LIVE_BUTTON_GAP_DEG = 0.8
+/** The label sits at most this fraction of the way from the eye to the thing it names (6 Dec). */
+const LABEL_DEPTH_FRAC = 0.6
 /** z offsets inside the label (cm, toward the user): words in front of the face, child buttons nearer still. */
 const WORDS_Z = 0.6
 const LIVE_BUTTON_Z = 0.7
@@ -602,7 +604,10 @@ export class WbwNameLabelUI extends BaseScriptComponent {
     // the bracket and the connector stay on this side of a wall or window pane too
     const mid = fromScreen(f, (objR.x0 + objR.x1) / 2, (objR.y0 + objR.y1) / 2, 100).sub(f.cam).normalize()
     dNear = Math.min(dNear, this.shell(f.cam, mid))
-    let dL = Math.min(this.maxLabelDistanceCm, Math.max(35, dNear - this.pullTowardEyeCm))
+    // 6 Dec (learner: labels showed inside the glass case): the label is in front of the eyes, not in the
+    // case, so it sits well toward the eye — at most 60 % of the way to the thing — and is sized for that
+    // distance, so it looks the same but nothing between the eye and the thing (glass, a tray) covers it
+    let dL = Math.min(this.maxLabelDistanceCm, Math.max(35, Math.min(dNear - this.pullTowardEyeCm, dNear * LABEL_DEPTH_FRAC)))
     this.layout(dL)
     const hw = (DEG * (this.surfaceW / 2)) / dL
     const hh = (DEG * (this.surfaceH / 2)) / dL

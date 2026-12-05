@@ -58,6 +58,9 @@ const FOLD_SEC = 6, FORGET_SEC = 90
 // 5 Dec: after the goodbye he no longer greets the same learner again a few seconds later (a real barista
 // who has just served you doesn't start over). A new order starts only when the learner asks for something.
 
+/** How quickly the strip follows a look away from him (higher = snappier). */
+const STRIP_FOLLOW = 6
+
 @component
 export class WbwOrderController extends BaseScriptComponent {
   @ui.label('<span style="color: #60A5FA;">WbwOrderController – Use it live: help with what you want to say</span>')
@@ -102,6 +105,11 @@ export class WbwOrderController extends BaseScriptComponent {
   @hint("Lowest the strip may reach below the person's face (deg; the Specs view ends about 18 below its centre). A taller stack is scaled down evenly, so nothing is hidden or cut off")
   @widget(new SliderWidget(8, 30, 0.5))
   stripLowestDeg: number = 16
+
+  @input
+  @hint("Farthest the conversation strip may hang from where the learner looks (deg): looking away from him, it comes along, so it never leaves the narrow view. About the view's half-height, so it stays in the upper part of the view, above what is being looked at")
+  @widget(new SliderWidget(0, 20, 0.5))
+  stripOffAxisDeg: number = 15
 
   @input
   @hint("Seconds of silence after a question before a suggested reply appears")
@@ -208,6 +216,8 @@ export class WbwOrderController extends BaseScriptComponent {
     if (st === "idle" || (st === "done" && this.waitingFor !== "server")) return false
     return this.nearHim
   }
+  /** Direction the strip hangs in (eases toward stripTarget while talking); null = not placed yet. */
+  private stripDir: vec3 | null = null
   private nearHim = false // within serverNoticeCm; let go 40 cm further out, so a swaying head does not flip it
   private tickNear(): void {
     const cam = camPos()
@@ -414,6 +424,7 @@ export class WbwOrderController extends BaseScriptComponent {
 
   /** Before the person notices the learner: nothing on screen unless the learner asked how to ask for something. */
   enterPrep(): void {
+    this.stripDir = null
     if (!this.active) return
     this.epoch++
     this.barista.reset()
@@ -733,8 +744,7 @@ export class WbwOrderController extends BaseScriptComponent {
   private placeStrip(): void {
     this.placedFrom = camPos()
     const cam = camPos()
-    const toFace = this.serverFace().sub(cam)
-    const dir = toFace.length > 1 ? toFace.normalize() : camLook()
+    const dir = this.stripDir ? this.stripDir : this.stripTarget()
     const fd = flat(dir)
     const flatDir = fd.length > 1e-3 ? fd.normalize() : camLookFlat()
     const d = this.stripDistanceCm
@@ -758,6 +768,37 @@ export class WbwOrderController extends BaseScriptComponent {
       placeFacingUser(it.so, top.sub(up.uniformScale(y + it.h * k / 2)))
       y += (it.h + this.stripSpaceCm) * k
     }
+  }
+
+  /** Where the strip hangs: under his face while the learner looks at him; when they look away (down at the
+   *  counter, at the menu board), it comes along, at most stripOffAxisDeg from where they look — the upper
+   *  part of the view, above what they look at, never over it — so the subtitle and the phrase never leave
+   *  the narrow view (6 Dec, learner: "sometimes the subtitles are out
+   *  of the view"). */
+  private stripTarget(): vec3 {
+    const cam = camPos()
+    const toFace = this.serverFace().sub(cam)
+    const face = toFace.length > 1 ? toFace.normalize() : camLook()
+    const look = camLook()
+    const ang = Math.acos(Math.max(-1, Math.min(1, face.dot(look))))
+    const max = this.stripOffAxisDeg * Math.PI / 180
+    if (ang <= max) return face
+    // a step from where they look toward his face, max degrees long
+    const t = max / ang
+    return look.uniformScale(Math.sin((1 - t) * ang)).add(face.uniformScale(Math.sin(t * ang))).uniformScale(1 / Math.sin(ang)).normalize()
+  }
+
+  /** Every frame while talking: the strip eases toward where it should hang. */
+  private followStrip(): void {
+    const want = this.stripTarget()
+    const cur = this.stripDir
+    if (!cur) {
+      this.stripDir = want
+    } else {
+      const k = Math.min(1, getDeltaTime() * STRIP_FOLLOW)
+      this.stripDir = cur.add(want.sub(cur).uniformScale(k)).normalize()
+    }
+    this.placeStrip()
   }
 
   // ── every frame ──
@@ -832,7 +873,7 @@ export class WbwOrderController extends BaseScriptComponent {
     if (this.placedFrom) {
       const moved = horizDist(camPos(), this.placedFrom)
       if (this.talking && this.nearHim) {
-        if (moved > 25) this.placeStrip()
+        this.followStrip()
       } else if (this.phrases.isVisible && moved > 120) this.placeSurface() // a phrase asked for elsewhere comes along
     }
     if (this.speakPrompt && this.speakPrompt.isVisible && !this.learnerSpoke) {

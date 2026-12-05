@@ -11066,6 +11066,7 @@
     stripTopDeg: true
     stripSpaceCm: true
     stripLowestDeg: true
+    stripOffAxisDeg: true
     hesitationSec: true
     prepDistanceCm: true
     prepDropCm: true
@@ -11095,6 +11096,7 @@
       stripTopDeg: 3.500000
       stripSpaceCm: 0.500000
       stripLowestDeg: !<float> 16.000000
+      stripOffAxisDeg: !<float> 7.000000
       hesitationSec: !<float> 2.000000
       prepDistanceCm: !<float> 70.000000
       prepDropCm: !<float> 9.000000
@@ -23265,6 +23267,7 @@
     raiseHandOpensMenu: true
     skipArrival: true
     askOnArrival: true
+    pinOnArrival: true
     toastFallbackSec: true
     offerAtDoorCm: true
   ScriptTypesDefault:
@@ -23287,6 +23290,7 @@
       raiseHandOpensMenu: true
       skipArrival: false
       askOnArrival: false
+      pinOnArrival: false
       toastFallbackSec: 1.500000
       offerAtDoorCm: !<float> 170.000000
   ScriptTypes:

@@ -96,6 +96,10 @@ export class WbwMain extends BaseScriptComponent {
   askOnArrival: boolean = false
 
   @input
+  @hint("On arrival, show the small pin chip with the café's name. Off (6 Dec, learner) = nothing shows")
+  pinOnArrival: boolean = false
+
+  @input
   @hint("Inside the café: the café is detected this long after the start (s)")
   @widget(new SliderWidget(0, 6, 0.1))
   toastFallbackSec: number = 1.5
@@ -351,9 +355,9 @@ export class WbwMain extends BaseScriptComponent {
       if (!trigger || this.panelOpen || this.palmOpen || this.learn.cardOpen) return
       this.toastTrigger = trigger
       print(`WbwMain: arrival → café detected (${trigger}, walked ${Math.round(this.walkedSinceStartCm)} cm)`)
-      // the place is told by the pin chip; the one offer (help ordering) is a separate card under it
-      // 5 Dec: no pop sound: arriving somewhere is quiet, as in real life
-      this.showToast(`${CAFE_NAME} · café`, CHIP_SEC, CHIP_UP)
+      // 6 Dec (learner): no pin chip either — it floated in front while looking at the pastries. The café is
+      // still noticed (arrivalPhase, toastTrigger); How do I ask? on any thing is the help
+      if (this.pinOnArrival) this.showToast(`${CAFE_NAME} · café`, CHIP_SEC, CHIP_UP)
       // 6 Dec: told, not asked — the pin chip says where you are; "How do I ask?" on any thing is the help
       if (this.session.mode !== "none" || !this.askOnArrival) {
         this.arrivalPhase = "done" // already doing something: told, not asked

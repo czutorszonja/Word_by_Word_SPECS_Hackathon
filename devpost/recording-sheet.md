@@ -2,17 +2,17 @@
 
 One page for recording day. The video must be under 3 minutes. The run **is** the whole video: it opens
 across the road from the café for your opening lines and ends on a quiet view of the café for your
-closing lines. It takes **2 min 50 s** (170.2 s on 5 Dec; takes vary by a second or two, and a slow PC can
-add a few seconds). Your last line ends about 6 s after it, so hold the final frame about 6 s.
+closing lines. It takes **2 min 53 s** (172.8 s on 5 Dec; takes vary by a second or two, and a slow PC can
+add a few seconds). Your closing line ends with it.
 The voice-over is in **[voiceover-script.md](voiceover-script.md)**: what to say, and when (the times
 are next to each line). The same lines as a page to read while recording: the "Word by Word Pitch" artifact
 (`recording-guide.html`).
 
 The video has three parts:
 
-- **A (0:00 to 1:18):** you talk; the app is silent except two short sounds (0:53 and 1:00).
-- **B (1:18 to 1:51):** the order. Only the app speaks; you are silent.
-- **C (1:51 to 2:50):** you talk; the app's sound is **muted in your editor**.
+- **A (0:00 to 1:22):** you talk; the app is silent except two short sounds (0:58 and 1:04).
+- **B (1:22 to 1:56):** the order. Only the app speaks; you are silent.
+- **C (1:56 to 2:53):** you talk; the app's sound is **muted in your editor**.
 
 ## Before you start
 
@@ -43,7 +43,7 @@ Lens Studio 5.25.1 has no LEAF panel, so the demo is started from the `LeafIndex
 2. **Start the recorder.**
 3. Type **`DEMO_Video`** into **Run at start** and press Enter. The preview restarts and the demo plays
    by itself. The Logger shows `DEMO done in … s` and `PASSED: DEMO_Video` at the end.
-4. Stop the recorder after the view of the café (about 2:50). When it finishes, the Lens jumps back to the
+4. Stop the recorder after the view of the café (about 2:53). When it finishes, the Lens jumps back to the
    street: trim that off.
 5. **Clear Run at start** (empty) before you save the project.
 
@@ -58,33 +58,34 @@ Lens plays. Times are from the start of `DEMO_Video`.
 
 | Time | Part | On screen |
 |---|---|---|
-| 0:00 | A | Across the road from the café; the car's label (*autó*, 0:07), then the bus stop's (*megálló*, 0:11) |
-| 0:21 | A | In at the door: the pin *Kifli Kávézó · café* shows by itself (nothing is asked) |
-| 0:27 | A | Along the glass case: the pastries' labels one by one, the bread, then the sandwich's label |
-| 0:53 | A | The sandwich's card says **"szendvics"** (0:53); Save; **How do I ask?**: *Egy szendvicset kérek.* plays (1:00) |
-| 1:10 | A | Up to the counter; turning to the barista (about 1:16) |
-| 1:18 | B | He greets: *Jó napot! Mit kér?* (1:19); the sandwich is said |
-| 1:23 | B | *Mit kér bele?*; ham, cheese and tomato each say their word (1:26 to 1:31); the phrase *Kérek sonkát, sajtot és paradicsomot a szendvicsembe.* (1:33) |
-| 1:39 | B | *Itt fogyasztja vagy elvitelre?*; *Elvitelre, kérem.* (1:46); *Jó étvágyat!* (1:49) |
-| 1:51 | C | Back from the counter, sitting at table 8 |
-| 2:00 | C | The menu, Practice: Mixed review; two pairs matched; the board closed |
-| 2:14 | C | Words saved → by date → by category (Café) → A to Z |
-| 2:27 | C | A slow, quiet look across the café |
-| 2:50 | – | End (hold the last frame about 6 s for your closing line) |
+| 0:00 | A | Across the road from the café |
+| 0:04 | A | The palm menu comes up and stays until about 0:15 |
+| 0:18 | A | Over the road: the car's label (*autó*), then the bus stop's (*megálló*, 0:23) |
+| 0:29 | A | In at the door: the pin *Kifli Kávézó · café* shows by itself (nothing is asked) |
+| 0:35 | A | Along the glass case: the pastries' labels one by one, the bread, then the sandwich's label |
+| 0:58 | A | The sandwich's card says **"szendvics"**; Save; **How do I ask?**: *Egy szendvicset kérek.* plays (1:04) |
+| 1:14 | A | Up to the counter; turning to the barista (about 1:19) |
+| 1:22 | B | He greets: *Jó napot! Mit kér?* (1:23); the sandwich is said |
+| 1:27 | B | *Mit kér bele?*; ham, cheese and tomato each say their word (1:29 to 1:35); the phrase *Kérek sonkát, sajtot és paradicsomot a szendvicsembe.* (1:37) |
+| 1:44 | B | *Itt fogyasztja vagy elvitelre?*; *Elvitelre, kérem.* (1:50); *Jó étvágyat!* (1:54) |
+| 1:56 | C | Back from the counter, sitting at table 8 |
+| 2:05 | C | The menu, Practice: Mixed review; two pairs matched; the board closed |
+| 2:18 | C | Words saved → by date → by category (Café) → A to Z |
+| 2:33 | C | A slow, quiet look across the café |
+| 2:53 | – | End |
 
 ## Editing
 
 1. **Lay the voice-over over the recording** using the times above (or the `QUIET` lines in the Logger).
    Each quiet stretch is timed for its lines at a calm 150 words a minute.
-2. **Part A (0:00 to 1:18):** keep the app's sound. It is silent apart from a few soft clicks and the two
-   short sounds: "szendvics" at 0:53 (1.4 s) and "Egy szendvicset kérek." at 1:00 (2 s).
+2. **Part A (0:00 to 1:22):** keep the app's sound. It is silent apart from a few soft clicks and the two
+   short sounds: "szendvics" at 0:58 (1.4 s) and "Egy szendvicset kérek." at 1:04 (2 s).
    Leave a breath in your lines there, or lower the app's sound under your voice.
-3. **Part B (1:18 to 1:51):** no voice-over. The app's voices carry it: the barista, each word, and the
+3. **Part B (1:22 to 1:56):** no voice-over. The app's voices carry it: the barista, each word, and the
    phrases.
-4. **Part C (1:51 to 2:50): mute the app's sound** (cut or silence the recording's audio from 1:51 to the
-   end). Practice says two words (about 2:06 and 2:08) and the menu clicks; the voice-over goes on top.
-5. Trim the jump back to the street after 2:50, and hold the last frame about 6 s for your closing line.
-   Keep the whole video under 3:00; if your take runs long, drop "so I can show the idea" first.
+4. **Part C (1:56 to 2:53): mute the app's sound** (cut or silence the recording's audio from 1:56 to the
+   end). Practice says two words (about 2:11 and 2:13) and the menu clicks; the voice-over goes on top.
+5. Trim the jump back to the street after 2:53. Keep the whole video under 3:00.
 6. Optional: a short fade in at 0:00 and out at the end.
 
 ## If something goes wrong
@@ -95,8 +96,7 @@ Lens plays. Times are from the start of `DEMO_Video`.
   `DEMO_Prepare`.
 - **A grey sky and a grid floor show:** the backdrop went back to "Plane". Pick `Plain Studio` again.
 - **The take ran over 3:00** (a slow PC): shorten the stretches in `SEC` at the top of `DEMO_Video.ts`
-  (the close, `close`, is 23 s; its lines need about 29 s at 155 words a minute, which is why the last
-  frame is held).
+  (the close, `close`, is 20 s; your last two lines start a few seconds before it).
 - **The Logger says `ran … s over`:** that stretch's moves took longer than its lines; the run goes on, the
   later times shift by that much.
 - **It fails with "demo profile not prepared":** `DEMO_Prepare` wasn't run just before it. Run it, then

@@ -3,8 +3,9 @@
 // 6 Dec re-time for Sonia's own pitch (devpost/voiceover-script.md; learner: "the street does not need a slower
 // scene … the extra time can be in the café"). Each stretch is timed for her lines at a natural pace (~155 a minute):
 //   PART A  she talks, the app is silent (pointing plays no sound) except two short GAPs
-//     street    pitch 1-2: across the road from the café; over the crossing the car, then the bus stop
-//               (no bus or tram in the street: the stop stands in) — brisk, then to the door
+//     street    pitch 1-2: across the road from the café; the palm menu held up for about 11 s while she
+//               says where she learned Specs; then over the crossing the car, then the bus stop (no bus or
+//               tram in the street: the stop stands in) — brisk, then to the door
 //     tocafe    the door: the pin "Kifli Kávézó · café" shows by itself (nothing is asked any more, 6 Dec); in
 //     browse    pitch 3-4: a slow look along the glass case: the pastries' labels one by one, the bread,
 //               then the sandwich's label
@@ -50,7 +51,7 @@ const ALONG = [["kavegep"], ["csesze", "kavedaralo"]]
 
 /** Seconds of each stretch (6 Dec): Sonia's lines at a natural ~155 words a minute fall into these scenes; with the
  *  order (about 33-39 s) the run is about 2:57. */
-const SEC = {street: 21, tocafe: 6, browse: 26, sandwich: 17, along: 8, sit: 9, practice: 13.5, words: 13.5, close: 23}
+const SEC = {street: 28, tocafe: 6, browse: 23, sandwich: 16, along: 8, sit: 9, practice: 13.5, words: 14, close: 20}
 
 /** Seconds each story moment is held still (0 = the video itself). SHOTS_Story sets it for the screenshots. */
 let STORY_HOLD = 0
@@ -151,13 +152,23 @@ export class DEMO_Video extends Scenario {
       await tour.start(eye0, a0.yaw, a0.pitch) // on the far pavement, facing the café
       await this.shot("01-street")
       await stretch("street: pitch 1-2", SEC.street, async () => {
-        await sleep(1500)
-        await tour.glide({at: W(-1640, -150), look: door}, 3.0) // to the kerb, onto the road
-        await passBy(car, 1.8, -1500, -146, -1360, -142, 2.6) // the car
-        await passBy(bus, 1.8, -1250, -158, -1110, -172, 2.6) // the bus stop
+        await sleep(1200)
+        await tour.glide({at: W(-1700, -150), look: door}, 2.4) // a few steps to the kerb
+        // the palm menu, held while she says where she learned Specs (6 Dec): the hand comes up with the menu
+        // in its palm (the DEMO Menu card stands in for raising the hand), then goes down again
+        await tour.tap("MenuButton")
+        await waitFor(() => m.palmOpen, "the palm menu", 3000)
+        log(`demo: the palm menu up at ${(getTime() - this.t0).toFixed(1)} s`)
+        await this.shot("01b-palm-menu")
+        await sleep(10000)
+        await tour.tap("MenuButton") // put down
+        await waitFor(() => !m.palmOpen, "the palm menu down", 3000)
+        await tour.glide({at: W(-1640, -150), look: door}, 1.4) // onto the road
+        await passBy(car, 1.6, -1500, -146, -1360, -142, 2.0) // the car
+        await passBy(bus, 1.6, -1250, -158, -1110, -172, 2.0) // the bus stop
         await this.shot("02-street-labels")
-        await tour.glide({at: W(-820, -40), look: door}, 3.6) // over the pavement to the café
-        await tour.glide({at: W(-760, 20), look: door}, 1.4)
+        await tour.glide({at: W(-820, -40), look: door}, 2.8) // over the pavement to the café
+        await tour.glide({at: W(-760, 20), look: door}, 1.0)
       })
 
       // ════════ the door: the pin chip says where you are; nothing is asked (6 Dec) ════════
@@ -190,7 +201,7 @@ export class DEMO_Video extends Scenario {
         await tour.tap("Learnable_szendvics") // the card opens and says "szendvics"
         await waitFor(() => t.card.isVisible && t.card.currentWordId === "szendvics", "the sandwich's card", 4000)
         await t.waitAudioIdle()
-        await sleep(900)
+        await sleep(700)
         await tour.tap("WordCardSaveButton")
         await waitFor(() => t.card.savedShown, "the sandwich saved")
         await this.shot("05-sandwich-saved")
@@ -350,8 +361,8 @@ export class DEMO_Video extends Scenario {
       await stretch("close: pitch 11-12", SEC.close, async () => {
         await tour.glide({look: W(60, 40, 150)}, 3.0) // across the room toward the counter
         await this.shot("16-the-cafe")
-        await tour.glide({look: W(-90, 40, 150)}, 10.0, "inOut") // a very slow pan along it
-        await tour.glide({look: W(-20, 120, 150)}, 8.0, "inOut") // and slowly back over the room
+        await tour.glide({look: W(-90, 40, 150)}, 9.0, "inOut") // a very slow pan along it
+        await tour.glide({look: W(-20, 120, 150)}, 7.0, "inOut") // and slowly back over the room
       })
       const total = getTime() - this.t0
       log(`DEMO done in ${total.toFixed(1)} s${total > TARGET_SEC ? ` (over ${TARGET_SEC} s: shorten the stretches)` : ""}; saved now: ${s.saved.join(",")}`)

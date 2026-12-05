@@ -23,7 +23,7 @@ screen.
 | Time | On screen | Say |
 |---|---|---|
 | 0:00 | Across the road from the café; the car's label at 0:06, the bus stop's at 0:10 | "Hi, my name is Sonia, and this is Word by Word, my language learning app for Snap Spectacles." |
-| 0:07 | Over to the café | "I learned to build for Specs at the Specs pop-up in LA, where I bought my own pair so I could develop this properly." |
+| 0:07 | Over to the café | "This week I tried Specs at the pop-up in LA, bought my own pair, and changed the app after wearing them." |
 | 0:16 | In at the door (0:16 to 0:22) | "When I moved from Hungary to London, I couldn't speak English. So I learned the way children do." |
 | 0:23 | Inside, a slow look along the glass case: each pastry's label, then the bread's | "A child doesn't open a grammar book. A parent points at something and says its name. The child copies them. Again and again, and eventually they know: that thing is called that." |
 | 0:35 | Still along the glass case | "In London, I did the same. Everything I couldn't name, I looked up right in front of it. And if I was lucky, someone nice would say it for me, until it stuck." |
@@ -53,8 +53,9 @@ His words show under his face with their meaning, and the phrase card shows what
 
 ## What each line stands on (so nothing is overclaimed)
 
-- **LA and the palm menu:** Sonia learned to build for Specs at the Specs pop-up in Los Angeles and bought
-  her own pair there to develop the app. The palm menu is real in the Lens (Home, the language, Sound,
+- **LA and the palm menu:** in early December Sonia tried Specs at the Specs pop-up in Los Angeles, bought
+  her own pair, and changed the app after wearing them (the palm menu, 4 Dec). She did not learn to build
+  for Specs there, and the app itself is not claimed to have been tested on the glasses. The palm menu is real in the Lens (Home, the language, Sound,
   Menu); in the preview the DEMO Menu card stands in for raising the hand. "Built to work with any two
   languages": the words, phrases and voices are content; this build goes from English into five languages.
 - **1–3:** Sonia's own story, in her words: she moved from Hungary to London without English and learned

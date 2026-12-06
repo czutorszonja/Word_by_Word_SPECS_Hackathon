@@ -31,7 +31,25 @@ import {DEMO_Video} from "./DEMO_Video"
 @component
 export class LeafIndex extends BaseScriptComponent {
   @input
-  @hint("Id of a scenario to run when the preview starts (empty = none)")
+  @hint("Pick a run: the preview restarts and plays it. For the demo: 1, then (recorder on) 2. Pick None between runs and before saving the scene")
+  @widget(new ComboBoxWidget([
+    new ComboBoxItem("None", ""),
+    new ComboBoxItem("Demo 1: prepare (the earlier visit)", "DEMO_Prepare"),
+    new ComboBoxItem("Demo 2: play the demo video", "DEMO_Video"),
+    new ComboBoxItem("Test: menu", "DC1_ModeMenu"),
+    new ComboBoxItem("Test: Learn", "DC2_Learn"),
+    new ComboBoxItem("Test: coffee only", "DC3_CoffeeOnly"),
+    new ComboBoxItem("Test: change the order", "DC4_RepeatAndChange"),
+    new ComboBoxItem("Test: Practice", "DC5_Practice"),
+    new ComboBoxItem("Test: entrance", "DC6_Entrance"),
+    new ComboBoxItem("Test: outside words", "DC7_OutsideWords"),
+    new ComboBoxItem("Test: save before restart", "DC8_SaveForRestart"),
+    new ComboBoxItem("Test: saved after restart", "DC9_SavedAfterRestart"),
+    new ComboBoxItem("Test: mixed review", "DC10_MixedReview"),
+    new ComboBoxItem("Test: small collections", "DC11_SmallCollections"),
+    new ComboBoxItem("Test: any order", "DC12_AnyOrder"),
+    new ComboBoxItem("Test: palm menu", "DC13_PalmMenu"),
+  ]))
   runAtStart: string = ""
 
   onAwake(): void {

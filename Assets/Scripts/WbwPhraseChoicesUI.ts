@@ -26,7 +26,8 @@ const ICON_BACK = requireAsset("../Icons/arrow_forward.png") as Texture // turne
 const CLOSE_S = 3.4 // 5 Dec: easier to hit (was 2.8)
 
 // English line and the prompt are secondary: ~80 % of the Hungarian size
-const EN_SCALE = 0.8
+// 6 Dec (learner: "You could say" and the smaller lines were hard to read): full Caption size, no longer 80 %
+const EN_SCALE = 1.0
 
 export interface PhraseCardData {
   id: string
@@ -84,6 +85,8 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
   get onBack(): PublicApi<void> { return this._onBack.publicApi() }
   /** True while the back arrow is shown. */
   hasBack: boolean = false
+  /** Widest row (cm): at least 40 since the 6 Dec larger text (the scene may keep an older value). */
+  private get rowLimit(): number { return Math.max(this.maxRowCm, 40) }
   private _onAlt = new Event<string>()
   /** The small contextual action under the card was pressed (arg: its action id). */
   get onAlt(): PublicApi<string> { return this._onAlt.publicApi() }
@@ -120,7 +123,7 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
       const enWs = cards.map((c) => (textWidthCm(c.en.length, "Caption", d, !!c.blank, enBoost) + 0.3) * fit(c.en.length))
       const single = cards.map((c, i) => Math.max(3.5, huWs[i], enWs[i]))
       const rowOf = (ws: number[]) => ws.reduce((a, b) => a + b + extra, 0) + (cards.length - 1) * gap
-      const oneLine = rowOf(single) <= this.maxRowCm
+      const oneLine = rowOf(single) <= this.rowLimit
       const textWs = oneLine ? single : cards.map((c, i) =>
         Math.max(3.5, Math.min(huWs[i], huWs[i] / 2 + 0.6), Math.min(enWs[i], enWs[i] / 2 + 0.6)))
       let huLines = 1, enLines = 1
@@ -131,20 +134,20 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
       return {d, picS, extra, textWs, huLines, enLines, rowW: rowOf(textWs)}
     }
     let m = measure(this.readDistanceCm)
-    while (m.rowW > this.maxRowCm && m.d - 5 >= this.minReadDistanceCm) m = measure(m.d - 5)
+    while (m.rowW > this.rowLimit && m.d - 5 >= this.minReadDistanceCm) m = measure(m.d - 5)
     const d = m.d, picS = m.picS, textWs = m.textWs, rowW = m.rowW
     const anyBlank = cards.some((c) => !!c.blank)
     const huH = m.huLines * lineHeightCm("Callout", d, anyBlank), enH = m.enLines * lineHeightCm("Caption", d, anyBlank, enBoost)
     const ch = 2 * cardPadY + huH + enH
     const widths = textWs.map((tw) => tw + m.extra)
-    const promptH = lineHeightCm("Caption", d, false, enBoost)
-    const promptW = textWidthCm(prompt.length, "Caption", d, false, enBoost) + 0.6
+    const promptH = lineHeightCm("Body", d, false, enBoost)
+    const promptW = textWidthCm(prompt.length, "Body", d, false, enBoost) + 0.6
     // The prompt has to fit the panel as well: a single short card ("Köszönöm!") is narrower than it.
     const alt = cards.length === 1 && cards[0].alt ? cards[0].alt : null
     const altH = alt ? 3.8 : 0
     const altW = alt ? textWidthCm(alt.label.length, "Caption", d, false, enBoost) + 2.6 : 0
     // the action sits beside a short phrase ("Itt eszem." · Takeaway instead) and under a long one
-    const altBeside = !!alt && rowW + gap + altW <= this.maxRowCm
+    const altBeside = !!alt && rowW + gap + altW <= this.rowLimit
     const cardsH = altBeside ? Math.max(ch, altH) : ch
     const headH = Math.max(promptH, CLOSE_S)
     const innerW = Math.max(altBeside ? rowW + gap + altW : rowW, promptW + 2 * (CLOSE_S + 0.5), altBeside ? 0 : altW)
@@ -160,7 +163,7 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
       const b = button(head, "PhraseBackButton", CLOSE_S, CLOSE_S, "", d, () => this._onBack.invoke(), {icon: ICON_BACK, iconSize: 1.5})
       if (b.icon) b.icon.getSceneObject().getTransform().setLocalRotation(quat.fromEulerAngles(0, 0, Math.PI))
     }
-    text(head, "Prompt", prompt, "Caption", d, {w: innerW - CLOSE_S - 0.5 - (back ? CLOSE_S + 0.5 : 0), h: promptH, color: TEXT_SOFT, align: "left", onPanel: false, boost: enBoost})
+    text(head, "Prompt", prompt, "Body", d, {w: innerW - CLOSE_S - 0.5 - (back ? CLOSE_S + 0.5 : 0), h: promptH, color: TEXT_SOFT, align: "left", onPanel: false, boost: enBoost})
     button(head, "PhraseCloseButton", CLOSE_S, CLOSE_S, "", d, () => this._onClose.invoke(), {icon: ICON_CLOSE, iconSize: 1.5})
     const row = flexBox(p.content, "Cards", "row", altBeside ? rowW + gap + altW : rowW, cardsH, {gap: gap, justify: FlexJustify.Center, align: FlexAlign.Center})
     this.cards = {}

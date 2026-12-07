@@ -19,7 +19,7 @@ Word by Word is a language learning Lens for Snap Spectacles, built in Lens Stud
 When I moved from Hungary to London I couldn't speak English, so I learned words the way children do: by naming the things in front of me. Word by Word puts that on the glasses.
 
 In this demo (recorded in the Lens Studio Preview for Spectacles):
-- Words on the things around you, with meaning and a native speaker's recording
+- Words on the things around you, with the meaning and the word spoken aloud
 - Save words to your own dictionary, per language pair
 - "How do I ask?" gives the sentence to say, e.g. "Egy szendvicset kérek." (I'd like a sandwich, please.)
 - Subtitles under the barista's face, with a suggested reply

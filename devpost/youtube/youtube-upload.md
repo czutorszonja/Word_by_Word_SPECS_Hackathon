@@ -1,5 +1,7 @@
 # YouTube upload: Word by Word
 
+Live at https://www.youtube.com/watch?v=3xIkErMdKm4 (title: "Word by Word | Snap Spectacles Lens built in Lens Studio").
+
 Video file: `devpost/demo-preview/Word by Word - final submission video with voiceover.mp4`
 Thumbnail: `devpost/youtube/youtube_thumbnail.png` (1280 × 720)
 

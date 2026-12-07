@@ -1,6 +1,8 @@
 # Word by Word
 
-![Word by Word: a Snap Spectacles Lens built in Lens Studio](devpost/gallery/00_thumbnail.png)
+[![Word by Word: a Snap Spectacles Lens built in Lens Studio. Click to watch the demo video](devpost/gallery/00_thumbnail.png)](https://www.youtube.com/watch?v=3xIkErMdKm4)
+
+**[Watch the demo video on YouTube (2:56)](https://www.youtube.com/watch?v=3xIkErMdKm4)**: a screen recording of the Lens running in the Lens Studio preview.
 
 **A Snap Spectacles Lens, built in Lens Studio, that shows you the names of the things around you in a
 language you want to learn.** You look at something and see its name, with the meaning in your own
@@ -48,6 +50,7 @@ The idea is much bigger than one café. The same thing works at home, in a shop,
 
 ### Submission materials
 
+- Demo video (2:56): [youtube.com/watch?v=3xIkErMdKm4](https://www.youtube.com/watch?v=3xIkErMdKm4)
 - Devpost write-up: [`devpost/devpost-about-the-project.md`](devpost/devpost-about-the-project.md)
 - Gallery images and captions: [`devpost/gallery/`](devpost/gallery/)
 - How it was built, step by step: [`devpost/build-log.md`](devpost/build-log.md), and about 290 dated

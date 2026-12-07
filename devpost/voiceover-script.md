@@ -9,16 +9,16 @@ screen.
   the demo shows practice and the saved words; the app's sound is muted in the editor.
 - **Length:** Sonia's own pitch (5 Dec): the LA pop-up near the start, and the palm menu with the language
   pair right after "Here's how it works". About 350 words at a natural, slightly brisk 158 words a minute,
-  plus about 33 s for the order. The run takes **2:56** (176.0 s) and the closing line ends with it.
-- **Times:** from the start of `DEMO_Video` (5 Dec run). Takes can shift by a second or two. The same
+  plus about 33 s for the order. The run takes **2:56** (176.3 s) and the closing line ends with it.
+- **Times:** from the start of `DEMO_Video` (6 Dec run). Takes can shift by a second or two. The same
   sheet as a page to read while recording: [`recording-guide.html`](recording-guide.html). How to record
   and edit: `recording-sheet.md`.
-- **Short sounds in part A:** "kakaós csiga" at 1:09, "szendvics" at 1:20 and the phrase "Egy szendvicset
-  kérek." at 1:23. Talk over them quietly, or leave a breath.
+- **Short sounds in part A:** "kakaós csiga" at 1:07, "szendvics" at 1:18 and the phrase "Egy szendvicset
+  kérek." at 1:21. Talk over them quietly, or leave a breath.
 
 ## The pitch
 
-### Part A: Sonia talks (0:00 to 1:32)
+### Part A: Sonia talks (0:00 to 1:30)
 
 | Time | On screen | Say |
 |---|---|---|
@@ -32,22 +32,22 @@ screen.
 | 1:21 | Up to the counter | "It's for anyone learning a new language, or visiting a country where they speak a different one." |
 | 1:27 | Turning to the barista | "Let me order a sandwich." |
 
-### Part B: the app speaks, Sonia is silent (1:32 to 2:05)
+### Part B: the app speaks, Sonia is silent (1:30 to 2:06)
 
 - 1:32 He greets: "Jó napot! Mit kér?" Your reply plays: "Egy szendvicset kérek." (1:35)
-- 1:38 "Mit kér bele?" Ham, cheese and tomato each say their word (1:40 to 1:45).
+- 1:38 "Mit kér bele?" Ham, cheese and tomato each say their word (1:40 to 1:46).
 - 1:47 The phrase plays: "Kérek sonkát, sajtot és paradicsomot a szendvicsembe." (6 s)
-- 1:55 "Itt fogyasztja vagy elvitelre?" Then "Elvitelre, kérem." (2:01)
+- 1:54 "Itt fogyasztja vagy elvitelre?" Then "Elvitelre, kérem." (2:01)
 - 2:04 "Jó étvágyat!"
 
 His words show under his face with their meaning, and the phrase card shows what to say.
 
-### Part C: Sonia talks, app muted (2:05 to 2:56)
+### Part C: Sonia talks, app muted (2:06 to 2:56)
 
 | Time | On screen | Say |
 |---|---|---|
-| 2:07 | Back from the counter, sitting down at table 8 | "It doesn't just teach. It's designed to show you what's said to you, and what to say back." |
-| 2:18 | Practice: all three pairs matched (2:21 to 2:26); from 2:30, Words saved by date, by category (Park), then A to Z | "While I wait, there's a quick round of matching: today's words and their meanings, mixed with words I saved before. And I can find my saved words by date, by category, or A to Z." |
+| 2:06 | Back from the counter, sitting down at table 8 | "It doesn't just teach. It's designed to show you what's said to you, and what to say back." |
+| 2:15 | Practice: all three pairs matched (2:20 to 2:25); from 2:29, Words saved by date, by category (Park), then A to Z | "While I wait, there's a quick round of matching: today's words and their meanings, mixed with words I saved before. And I can find my saved words by date, by category, or A to Z." |
 | 2:33 | The saved words, then a slow, quiet look across the café (from 2:42) | "This is the Lens Studio preview. The café is 3D and the barista is scripted. On real glasses, the café and the people would be real, and the subtitles could even help people who are deaf or hard of hearing." |
 | 2:48 | Still the café; the run ends at 2:56 | "That's Word by Word. Just a small thing for learning words where you actually need them. Thank you for watching." |
 

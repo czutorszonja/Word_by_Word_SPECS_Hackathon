@@ -53,6 +53,11 @@ const ALONG = [["kavegep"], ["csesze", "kavedaralo"]]
 /** Seconds of each stretch (6 Dec): Sonia's lines at a natural ~155 words a minute fall into these scenes; with the
  *  order (about 33-39 s) the run is about 2:57. */
 const SEC = {street: 16, tocafe: 6, browse: 32, palm: 11, save: 11, sandwich: 9, along: 5, sit: 9, practice: 14, words: 12, close: 14}
+/** When each stretch should end (s from the start): the 6 Dec run (176.3 s), the times the voice-over is laid on.
+ *  7 Dec: a take recorded on a busy PC ran slow (195 s) and every later line came late; now a stretch that starts
+ *  late holds still for less, so the run catches up wherever it has quiet time. */
+const DUE: {[k in keyof typeof SEC]: number} = {street: 16.3, tocafe: 22.4, browse: 54.4, palm: 65.4, save: 76.4, sandwich: 85.4,
+  along: 90.4, sit: 135.0, practice: 149.1, words: 162.2, close: 176.3}
 
 /** Seconds each story moment is held still (0 = the video itself). SHOTS_Story sets it for the screenshots. */
 let STORY_HOLD = 0
@@ -103,9 +108,14 @@ export class DEMO_Video extends Scenario {
         const s0 = getTime()
         this.quiet(name, secs)
         await body()
-        const left = secs - (getTime() - s0)
+        const key = name.split(":")[0] as keyof typeof SEC
+        const due = DUE[key]
+        // hold until the stretch's time on the voice-over's clock (less when the run is behind, so it catches up)
+        const own = secs - (getTime() - s0)
+        const left = due !== undefined ? due - (getTime() - this.t0) : own
         if (left > 0) await sleep(left * 1000)
-        else log(`demo: '${name}' ran ${(-left).toFixed(1)} s over its ${secs} s`)
+        if (own < 0) log(`demo: '${name}' ran ${(-own).toFixed(1)} s over its ${secs} s`)
+        if (due !== undefined && left <= 0) log(`demo: '${name}' ends ${(getTime() - this.t0 - due).toFixed(1)} s behind the voice-over`)
       }
       /** The nearest thing carrying one of these words that answers from here (one learnable per word list). */
       const thing = (ids: string[], from: vec3, outside?: boolean): string => {

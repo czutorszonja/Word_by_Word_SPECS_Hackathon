@@ -18,7 +18,7 @@
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {Button} from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
-import {button, flexBox, image, item, lineHeightCm, obj, panel, register, retire, setToggleLater, styleWhenReady, text, textWidthCm, READ_BOOST, TEXT_SOFT, useTone, TONE_LIVE} from "./WbwSharedUI"
+import {button, flexBox, image, item, lineHeightCm, obj, panel, register, retire, setToggleLater, styleWhenReady, text, textWidthCm, READ_BOOST, TEXT_LIGHT, TEXT_SOFT, useTone, TONE_LIVE} from "./WbwSharedUI"
 
 const ICON_CLOSE = requireAsset("../Icons/close.png") as Texture
 const ICON_BACK = requireAsset("../Icons/arrow_forward.png") as Texture // turned round
@@ -28,6 +28,10 @@ const CLOSE_S = 3.4 // 5 Dec: easier to hit (was 2.8)
 // English line and the prompt are secondary: ~80 % of the Hungarian size
 // 6 Dec (learner: "You could say" and the smaller lines were hard to read): full Caption size, no longer 80 %
 const EN_SCALE = 1.0
+// 7 Dec (learner: "To ask for it, say" is "so hard to read … make the typing bigger, but not the panel and the back
+// button and the closing button"): the prompt is drawn in a headline size, in the main text colour. The panel is
+// still sized for the old prompt, so it doesn't grow; where the panel is narrow the prompt shrinks to fit
+const PROMPT_ROLE = "Headline2", PROMPT_BOOST = READ_BOOST * 1.2
 
 export interface PhraseCardData {
   id: string
@@ -163,7 +167,8 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
       const b = button(head, "PhraseBackButton", CLOSE_S, CLOSE_S, "", d, () => this._onBack.invoke(), {icon: ICON_BACK, iconSize: 1.5})
       if (b.icon) b.icon.getSceneObject().getTransform().setLocalRotation(quat.fromEulerAngles(0, 0, Math.PI))
     }
-    text(head, "Prompt", prompt, "Body", d, {w: innerW - CLOSE_S - 0.5 - (back ? CLOSE_S + 0.5 : 0), h: promptH, color: TEXT_SOFT, align: "left", onPanel: false, boost: enBoost})
+    const pt = text(head, "Prompt", prompt, PROMPT_ROLE, d, {w: innerW - CLOSE_S - 0.5 - (back ? CLOSE_S + 0.5 : 0), h: headH, color: TEXT_LIGHT, align: "left", onPanel: false, boost: PROMPT_BOOST})
+    pt.horizontalOverflow = HorizontalOverflow.Shrink
     button(head, "PhraseCloseButton", CLOSE_S, CLOSE_S, "", d, () => this._onClose.invoke(), {icon: ICON_CLOSE, iconSize: 1.5})
     const row = flexBox(p.content, "Cards", "row", altBeside ? rowW + gap + altW : rowW, cardsH, {gap: gap, justify: FlexJustify.Center, align: FlexAlign.Center})
     this.cards = {}

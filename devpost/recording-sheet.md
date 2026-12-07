@@ -27,7 +27,8 @@ The video has three parts:
    (Parts A and C are muted or talked over in the edit.)
 6. Recorder: anything that records the Preview with the computer's sound, e.g. OBS (window capture of
    Lens Studio, cropped to the Preview), or Xbox Game Bar (**Win+Alt+R** records the active window with
-   its sound).
+   its sound). On 7 Dec a take recorded with the Snipping Tool ran slow (3:15 instead of 2:56): the
+   preview had less of the computer to itself. Use Game Bar or OBS, and close everything else.
 7. Show it is Lens Studio: the judges of an earlier project doubted a preview recording was really Lens
    Studio. Either record the whole Lens Studio window, or keep about 2 s of the full window at the start
    before cutting to the Preview.
@@ -95,8 +96,10 @@ Lens plays. Times are from the start of `DEMO_Video`.
 - **A grey sky and a grid floor show:** the backdrop went back to "Plane". Pick `Plain Studio` again.
 - **The take ran over 3:00** (a slow PC): shorten the stretches in `SEC` at the top of `DEMO_Video.ts`
   (the close, `close`, is 14 s; your last two lines start during the saved words).
-- **The Logger says `ran … s over`:** that stretch's moves took longer than its lines; the run goes on, the
-  later times shift by that much.
+- **The Logger says `ran … s over`:** that stretch's moves took longer than usual (a busy PC). The run then
+  holds still for less in its next quiet moments, so it catches up with the voice-over where it can.
+- **The Logger says `… behind the voice-over`:** it could not fully catch up, and the lines after that
+  point come late. Check the end time (`DEMO done in … s`); over 178 s, record it again with less running.
 - **It fails with "demo profile not prepared":** Demo 1 wasn't run just before it. Run Demo 1, then
   Demo 2.
 - **Picking the same demo again does nothing:** the dropdown only starts a run when its value changes.

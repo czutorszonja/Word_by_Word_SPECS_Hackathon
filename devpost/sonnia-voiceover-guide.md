@@ -1,8 +1,10 @@
 # Sonnia's voice-over: second by second
 
-The demo video is the `DEMO_Video` run, recorded straight from the Lens Studio preview (Demo 1, then
-Demo 2). It lasts **2:56**. All times below are from the run's own log (6 Dec, 176.3 s); a new take can
-drift by a second or so.
+The demo video is `devpost/demo-preview/WordByWord_demo_final.mp4` (7 Dec): the `DEMO_Video` run recorded
+from Lens Studio, opening on the whole Lens Studio window, then the Scene beside the Preview until the palm
+menu, then the Preview alone. It lasts **2:56**. The barista's lines and every beat sit exactly at the times
+below (the edit re-times the take onto this schedule). `WordByWord_demo_final_partC_muted.mp4` is the same
+video with the app's sound already muted from 2:06.
 
 ## When she talks
 
@@ -55,9 +57,9 @@ Without the trims, Sonnia would need about 175 words a minute in part A, which s
 | 4 | 0:22 | 0:35 | A slow look along the glass case. The labels appear one at a time: pretzel (about 0:24), scone (0:30), cake (0:35). | "A child doesn't open a grammar book. A parent points at something and says its name. The child copies them. Again and again, until they know: that thing is called that." |
 | 5 | 0:35 | 0:47.5 | Still along the glass case: bread (about 0:41), cocoa roll (0:46). | "In London, I did the same. Everything I couldn't name, I looked up in front of it. And if I was lucky, someone nice would say it for me, until it stuck." |
 | 6 | 0:48 | 0:58.5 | Still the glass case. **The palm menu comes up at 0:55** (Home, Hungarian, Sound, Menu). | "But most of us learn from a book or a phone. Then we step up to a real person in a real café, and the words are just… gone." |
-| 7 | 0:59 | 1:13 | The palm menu stays until 1:05. Then the cocoa roll's card opens; **"kakaós csiga" plays at 1:07** (1.5 s, under her voice) and it is saved. | "Here's how it works. The menu sits on my palm. Here it's Hungarian and English, but it works with any two languages: you select the language you want to learn, and move on with your day." |
-| 8 | 1:13.5 | 1:21.5 | The sandwich's card opens (1:16). **"szendvics" plays at 1:18.5**, right as she says "hear how it's pronounced". Then "How do I ask?" is tapped. | "Look at something, and its name appears on it. Tap it to hear how it's pronounced, and save it to your dictionary." |
-| 9 | 1:22 | 1:28 | **"Egy szendvicset kérek." plays at 1:21 to 1:23** (under her voice). Walking up to the counter (1:25). | "It's for anyone learning a new language, or visiting a country where they speak a different one." |
+| 7 | 0:59 | 1:13 | The palm menu stays until 1:05. Then the cocoa roll's card opens; **"kakaós csiga" plays at 1:09** (1.5 s, under her voice) and it is saved. | "Here's how it works. The menu sits on my palm. Here it's Hungarian and English, but it works with any two languages: you select the language you want to learn, and move on with your day." |
+| 8 | 1:13.5 | 1:21.5 | The sandwich's card opens (1:16). **"szendvics" plays at 1:19.5**, right as she says "hear how it's pronounced". Then "How do I ask?" is tapped. | "Look at something, and its name appears on it. Tap it to hear how it's pronounced, and save it to your dictionary." |
+| 9 | 1:22 | 1:28 | **"Egy szendvicset kérek." plays at 1:23 to 1:25** (under her voice). Walking up to the counter (1:25). | "It's for anyone learning a new language, or visiting a country where they speak a different one." |
 | 10 | 1:28.5 | **1:31** | Turning to the barista (1:30). | "Let me order a sandwich." |
 
 ## Part B: Sonnia is silent (1:31 to 2:06)
@@ -77,7 +79,8 @@ What the app says, to the second (from the log):
 | 2:00.8 to 2:02.8 | Her reply | "Elvitelre, kérem." (To take away, please.) |
 | 2:03.8 to 2:05.5 | Barista | "Jó étvágyat!" (Enjoy your meal!) |
 
-His words show under his face with their meaning, and the phrase card shows what to say back.
+His words show under his face with their meaning and fade a few seconds after he finishes; once he has
+finished, the suggested reply (marked with a speech-bubble symbol) appears above him, to the right.
 
 ## Part C: Sonnia talks again (2:06 to 2:56), app muted
 

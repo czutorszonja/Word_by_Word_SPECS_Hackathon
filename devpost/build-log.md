@@ -816,3 +816,27 @@ i order, hear it, go up and order a sandwitch").**
   `WbwOrderController.backToCard`, `WbwLearnController.reopenAskedCard`). `DC4` checks it.
 - *Tests:* DC3, DC4, DC12, DEMO_Prepare + DEMO_Video (169.4 s) pass. The voice-over script has the times next to
   each section; the recording sheet describes the new run and the editing (part C muted).
+
+**Stage 36, 7 Dec (learner: the suggestions are "too much for the eye to understand which one is important";
+"the translation right where it happens … above him, maybe on the right side … a specific symbol"; "it needs to
+be waiting for the barista to finish the sentence"; "the subtitles … are there for too long"; "the suggestion
+panels … look bigger than the translation panels"; and a final video that shows the Scene, not only the Preview).**
+- *Conversation layout.* His subtitle stays under his face and fades `captionLingerSec` (4 s) after each line.
+  The suggested reply hangs above his head on the right, kept inside the view, with a speech-bubble symbol
+  (`forum.png`) before its prompt; its words use the subtitle's size, it is drawn at 0.88 of the subtitle's scale
+  and has no picture while talking, so it never looks bigger. A reply asked for while he is still speaking waits
+  until his line ends. "Listening…" moved to the top-left corner (`WbwOrderController.placeReply`,
+  `WbwPhraseChoicesUI`).
+- *Recording problems and fixes.* (1) Takes ran 30-50 s slow: three extra, empty Lens Studio copies had been
+  started by the computer-use "open app" call (one per call) and used about half the CPU. Ended them; never use
+  open_application for Lens Studio, bring its window forward instead. (2) Even after a restart, the order and the
+  practice part run long (each tap in the preview takes almost a second), so the raw take is about 208 s.
+  (3) A small Claude window sat over the preview in one take; minimize it before recording.
+- *How the final video is made* (scratchpad scripts, not in the repo): ffmpeg `ddagrab` records the whole screen
+  (GPU, light on the preview) while Demo 2 runs; the first 3 s are the whole Lens Studio window; until the palm
+  menu (0:54) the Scene panel is shown beside the Preview as a slow "drone" flyover made from sharp Scene panel
+  shots (the Scene camera cannot be flown smoothly from outside); then the Preview alone. The take is re-timed
+  piece by piece onto the voice-over schedule (beats and the barista's lines land on Sonnia's guide; the gaps
+  between his lines and the saved-words browsing play up to about 2x), and the app sound is rebuilt from the
+  `AUDIO` log lines and the clips, so voices are never sped up. Result: 2:56.3,
+  `devpost/demo-preview/WordByWord_demo_final.mp4` (plus a copy with part C muted; videos not committed).

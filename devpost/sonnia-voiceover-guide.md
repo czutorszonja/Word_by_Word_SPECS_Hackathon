@@ -1,5 +1,7 @@
 # Sonnia's voice-over: second by second
 
+> **Superseded on 7 Dec:** the video was narrated with Sonia's cloned voice instead of a live recording, and the words and times changed. The final lines and times are in `voiceover-script.md`, section "The final narration".
+
 The demo video is `devpost/demo-preview/WordByWord_demo_final_v2.mp4` (7 Dec): the `DEMO_Video` run recorded
 from Lens Studio, opening on the whole Lens Studio window, then the Scene view flying down from above the
 street to the café door beside the Preview (0:03 to about 0:22), then the Preview alone. It lasts **2:56**. The barista's lines and every beat sit exactly at the times

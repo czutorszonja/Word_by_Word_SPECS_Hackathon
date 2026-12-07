@@ -862,3 +862,20 @@ panels … look bigger than the translation panels"; and a final video that show
   the pace was eased with short `<break>` pauses between sentences and a 5% slow-down (pitch kept) on the lines
   with room; every line ends inside its slot. Mix: app sound low in part A, full in part B (no voice), muted from
   2:06; about -16 LUFS overall. `devpost/demo-preview/WordByWord_demo_final_v2_voiceover.mp4` (not committed).
+- *The narration, redone (v4).* Learner: the first Telnyx voice was "lethargic": long pauses, big breaths, drawn-out
+  word endings, almost whispering; "more like a sales pitch". The voice is a clone of Sonia's own voice, and a clone
+  keeps the pacing of its source recording, so the speed setting (`telnyx.voice_speed`, found in the OpenAPI spec)
+  had no effect. What helped: the `happy` emotion (`telnyx.emotion`), no `<break>` tags, and long pauses
+  shortened afterwards. A first fix cut each line short at its pauses and clipped soft word endings. So part A and
+  part C were then generated as **one continuous take each** (more context, more natural intonation) and split only
+  at real pauses between sentences. Telnyx speech-to-text (segment timings, `distil-whisper`) finds the line
+  boundaries and checks every line's words (three cuts first landed on a comma pause and were moved to the sentence end).
+  Learner's other notes, all fixed: the voice talked over the app's own words ("Tap it to hear how it's pronounced"
+  while "szendvics" played), so the voice now stops for each app sound and each instruction lands on its demo
+  action; the palm menu hold looked stuck, so the L.A. story now plays over it; and she did not learn to build at
+  the L.A. pop-up: she got her pair there and asked for feedback, and the palm menu came from that. A
+  five-reviewer check of every line against frame strips (plus a verifier) found more: lines describing screens
+  that were not up yet (the saved-words sorts, "the café and the people" over lists), an overclaim ("works with any
+  two languages", now "built for any two languages"), a phrase that sounded AI-written ("It doesn't just
+  teach"), 4-5 s silences over a still picture, and 4 s of silence after "Thank you for watching". Final lines and
+  times: `voiceover-script.md`, "The final narration".

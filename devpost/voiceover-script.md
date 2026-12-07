@@ -17,7 +17,37 @@ screen.
 - **Short sounds in part A:** "kakaós csiga" at 1:07, "szendvics" at 1:18 and the phrase "Egy szendvicset
   kérek." at 1:21. Talk over them quietly, or leave a breath.
 
-## The pitch
+## The final narration (7 Dec)
+
+What the video actually says, in Sonia's cloned voice (Telnyx), in `devpost/demo-preview/WordByWord_demo_final_v4_voiceover.mp4` (not committed). Part A and part C were each generated as one continuous take, then split only at sentence ends. Every line was placed against the picture after a line-by-line review. In part A the voice stops for each app sound: "kakaós csiga" (1:09.6), "szendvics" (1:19.9) and "Egy szendvicset kérek." (1:23.6). The L.A. line plays over the palm menu (0:55 to 1:05), because the palm menu came from the feedback she asked for there. Part B (1:31 to 2:06) has no voice-over; from 2:06 the app is muted.
+
+| From | To | Says |
+|---|---|---|
+| 0:00.6 | 0:06.2 | "Hi, I'm Sonia, and this is Word by Word, my language learning app for Snap Spectacles." |
+| 0:06.9 | 0:14.3 | "I built it in Lens Studio. This Hungarian street and café stand in for the real world you'd see through the glasses." |
+| 0:14.9 | 0:20.5 | "When I moved from Hungary to London, I couldn't speak English. So I learned the way children do." |
+| 0:20.8 | 0:32.1 | "A child doesn't open a grammar book. A parent points at something and says its name. The child copies them. Again and again, until they know: that thing is called that." |
+| 0:32.4 | 0:42.6 | "In London, I did the same. Whatever I couldn't name, I looked up right there, in front of it. And if I was lucky, someone nice would say it for me, until it stuck." |
+| 0:43.6 | 0:52.3 | "But most of us learn from a book or a phone. Then we step up to a real person in a real café, and the words are just… gone." |
+| 0:53.8 | 1:02.1 | "Here's how it works. The menu sits on my palm. That came from the Specs pop-up in L.A., where I got my pair and asked for feedback." |
+| 1:02.5 | 1:06.6 | "Here it's Hungarian and English, but it's built for any two languages." |
+| 1:07.0 | 1:08.4 | "Tap a word to hear it." |
+| 1:11.6 | 1:13.2 | "And save it to your dictionary." |
+| 1:15.6 | 1:18.6 | "Look at something else, and its name appears on it." |
+| 1:21.0 | 1:22.4 | "And how do I ask for it?" |
+| 1:25.3 | 1:29.0 | "It's for anyone learning a language, or visiting a new country." |
+| 1:29.5 | 1:31.0 | "Let me order a sandwich." |
+| 2:06.5 | 2:10.2 | "So it's designed to show you what's said to you, and what to say back." |
+| 2:13.2 | 2:14.3 | "I find a seat." |
+| 2:16.5 | 2:22.3 | "Now there's a quick round of matching: today's words and their meanings, mixed with ones I saved earlier." |
+| 2:24.6 | 2:27.8 | "Words I get right come back over the next two weeks." |
+| 2:31.4 | 2:33.4 | "Here are my saved words, by date." |
+| 2:36.4 | 2:38.6 | "By category, like the park." |
+| 2:40.1 | 2:41.1 | "Or A to Z." |
+| 2:42.8 | 2:47.1 | "Subtitles like the barista's could also help people who are deaf or hard of hearing." |
+| 2:49.3 | 2:55.3 | "That's Word by Word. Just a small thing for learning words where you actually need them. Thank you for watching." |
+
+## The pitch as first written (for a live recording, before the final narration)
 
 ### Part A: Sonia talks (0:00 to 1:30)
 

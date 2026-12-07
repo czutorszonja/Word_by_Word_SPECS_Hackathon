@@ -49,7 +49,7 @@ I checked that the real version can be built. At the Specs pop-up in Los Angeles
 - **Audio:** 594 clips. The 190 Hungarian clips are Telnyx voice clones (my voice for the learner, a second voice for the barista). German, Spanish, French and Italian have 101 each, from Microsoft neural voices.
 - **The environment:** a Budapest-style street with a park and a café. The people are Microsoft Rocketbox avatars (MIT licence), prepared in Blender and animated in the Lens with breathing, blinking, eye contact and mouth shapes.
 - **Build history:** more than 110 commits between 17 Nov and 7 Dec 2026, a [build log](https://github.com/czutorszonja/Word_by_Word_SPECS_Hackathon/blob/main/devpost/build-log.md) with every problem and fix, and about 290 [dated screenshots](https://github.com/czutorszonja/Word_by_Word_SPECS_Hackathon/tree/main/devpost/development-timeline). The demo video is a screen recording of Lens Studio (a Scene panel flyover, then the preview), narrated with a clone of my own voice made with Telnyx text-to-speech.
-- **To try it:** open `Project.esproj` in Lens Studio 5.25.1 and start the Spectacles preview, then pinch the labels with the hand ray.
+- **To try it:** open `Word_by_Word_SPECS_Hackhaton.esproj` in Lens Studio 5.25.1 and start the Spectacles preview, then pinch the labels with the hand ray.
 
 ## Challenges I ran into
 

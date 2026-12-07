@@ -1,51 +1,81 @@
 # Word by Word
 
-**Learn a language where you use it.** Word by Word is a Lens for Snap Spectacles that puts the word in
-the language you are learning on the real thing you are looking at, lets you hear it, save it and use it
-in a sentence straight away, then practise it while you wait for your coffee.
+![Word by Word: a Snap Spectacles Lens built in Lens Studio](devpost/gallery/00_thumbnail.png)
 
-It is designed for any language pair: an English speaker in Berlin would see German, in Rome Italian. The
-demo's words can be learned in five languages (Hungarian, German, Spanish, French, Italian), all from
-English. There is nothing to set up first: it opens in the pair you used last, and you change it from the
-menu in your palm.
+**A Snap Spectacles Lens, built in Lens Studio, that shows you the names of the things around you in a
+language you want to learn.** You look at something and see its name, with the meaning in your own
+language. You pinch to hear it and save it, you get a ready sentence when you want to ask for it, and the
+words you save come back for a short practice over the next two weeks. Little by little, single words grow
+into sentences.
 
-**The demo is in Hungarian.** It is set in a Budapest bakery-café, explained in English. Hungarian is
-the maker's own language, and one most people have never heard spoken, which makes it a good test: if
-the glasses can get you through a café order in Hungarian, they can do it in any language.
+## Why I made it
 
-Point at the olives and you see *olívabogyó · olives*.
-Tap, and you hear it. Save it, and a minute later, when the barista asks *"Mit kér bele?"* ("What would you
-like in it?"), the sentence you need is ready in front of you. Sit down, and the words you collected
-come back for a short review while you wait.
+When I moved from Hungary to London, I didn't speak English. I learned the way a child does, one thing at a
+time: whatever was in front of me, I looked up what it was called.
+
+Children are the best language learners there are. A baby starts with no language at all and can learn any
+sound, because nothing means anything yet. People talk to them and point at things, and slowly they learn
+that this is called that. Nobody gives them a grammar book. The idea also draws on the Hungarian
+*Napszótár* books (ten everyday words a day), Krashen's comprehensible input and Willis's lexical syllabus:
+you learn from things you already half understand, and you learn whole phrases, not only single words.
+
+For adults, learning a language usually means finding extra time for a course or an app that nags you when
+you skip a day. But we look at things all day anyway. If you're even a little curious what something is
+called in another language, the word can just be there, on the thing, and learning happens while you're
+doing something else.
+
+It's for anyone who wants to learn a language, not only travellers or people who have just moved abroad.
+The Lens is designed for any language pair. This build teaches about 100 words in Hungarian, German,
+Spanish, French and Italian (from English); the sentences and the café conversation are in Hungarian.
+
+**The demo is set in a Hungarian street and a bakery-café**, because one place can show every part in
+three minutes: words on things, hearing and saving them, a simple exchange, practice and your saved words.
+The idea is much bigger than one café. The same thing works at home, in a shop, at work or on a walk.
 
 ![The word card: "uborka · cucumber" with Listen, Save and How do I ask?](docs/readme/learn-word-card.jpg)
 
-> **About the café in the preview.** On real glasses the café, the barista and the guests would be real
-> life. The 3D café in this project exists only so the experience can be shown in Lens Studio's preview.
-> The product is the learning layer on top of it: the labels, cards, phrase help, saved words and practice.
-> The café's objects carry their words in advance; that shows the interaction, not recognition of any food
-> or place. The barista is scripted. No microphone is connected in this build: a small **Said it (demo)**
-> card stands in for "you spoke". Everything was tested in the Lens Studio preview, not yet on glasses.
+> **What's real and what isn't.** The 3D street, café and people imitate the real world so the Lens can run
+> in Lens Studio's preview; on real glasses they would be real life. The product is the learning layer on
+> top: the labels, cards, sentences, saved words and practice. The objects carry their words in advance, so
+> there is no real object recognition yet. The barista is scripted. No microphone is connected in this
+> build: a small **Said it (demo)** card stands in for "you spoke". Everything was tested in the Lens Studio
+> preview, not yet on glasses.
+>
+> The real version can be built. At the Snap Specs pop-up in Los Angeles I tried the glasses, showed my
+> work in progress and asked a developer what Specs can do: real object recognition, spatial awareness,
+> scanning a room, understanding what's going on and suggesting words that fit. I was told all of it is possible on
+> Specs. The palm menu came out of the feedback I got there.
+
+### Submission materials
+
+- Devpost write-up: [`devpost/devpost-about-the-project.md`](devpost/devpost-about-the-project.md)
+- Gallery images and captions: [`devpost/gallery/`](devpost/gallery/)
+- How it was built, step by step: [`devpost/build-log.md`](devpost/build-log.md), and about 290 dated
+  screenshots in [`devpost/development-timeline/`](devpost/development-timeline/)
+- The demo video's narration: [`devpost/voiceover-script.md`](devpost/voiceover-script.md)
 
 ---
 
 ## Why on glasses
 
-On a phone you would look down, type or photograph the item, and break the conversation with the person in
-front of you. On glasses:
+If you wear glasses, you're looking at the world anyway. On a phone you would stop, look down, type or
+photograph the thing, and break the conversation with the person in front of you. Camera translation apps
+answer when you ask about one thing; flashcard apps teach words away from the things they name. On glasses:
 
 - **The word is on the thing.** Labels and cards sit next to the real object, so the word links to what
-  you see.
+  you see, and the words you save come back for practice.
 - **Your eyes stay up.** The barista's words show as a subtitle just below his face, and the one phrase
   you might say sits right under it.
 - **Your hands stay free.** A small pinch selects. No waving, no typing. The menu lives in your palm:
   look at your open hand, and it is there.
 
-The idea behind it is vocabulary-first learning, the way children learn: many words linked to real things
-and their sound, with grammar arriving through example sentences and real exchanges. It was inspired by
-the Hungarian *Napszótár* books (ten everyday words a day), Krashen's comprehensible input and Willis's
-lexical syllabus. None of this is specific to one language: the words, phrases and voices are content,
-and the Lens around them stays the same.
+It also helps with people. A few words and some body language get you a long way, and most people
+appreciate it when you try their language. When I didn't speak English yet, people were patient and kind
+because I was trying. Say "thank you" or "I'd like this" in Hungarian in a Budapest café and people warm
+to you straight away. The sentences and subtitles give you the confidence to try.
+
+None of this is specific to one language: the words, phrases and voices are content, and the Lens around
+them stays the same.
 
 ## What you can do
 
@@ -132,7 +162,7 @@ practise your own. The demo's sample words never fill a
 ### Saved words
 One step at a time: first choose how to look at them (**By category**, **By date added**, **A to Z**),
 then the category or time range, then the words. By date added can be **Newest first** or **Oldest
-first**. Every word has its own small picture, all in one hand-drawn style. Tap any word to hear it. Saved words are kept when you
+first**. Every word has its own small picture, all in one flat style drawn by our own scripts. Tap any word to hear it. Saved words are kept when you
 close and reopen the Lens, each with its history: when it was first saved, on which visit, when you last
 met it, its reviews and mistakes, and when it is due again. Words saved before this history existed keep
 their place and say *date unknown*; no date is made up. The street and park words in the demo are a

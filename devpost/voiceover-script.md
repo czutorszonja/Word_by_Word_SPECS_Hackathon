@@ -19,7 +19,7 @@ screen.
 
 ## The final narration (7 Dec)
 
-What the video actually says, in Sonia's cloned voice (Telnyx), in `devpost/demo-preview/WordByWord_demo_final_v4_voiceover.mp4` (not committed). Part A and part C were each generated as one continuous take, then split only at sentence ends. Every line was placed against the picture after a line-by-line review. In part A the voice stops for each app sound: "kakaós csiga" (1:09.6), "szendvics" (1:19.9) and "Egy szendvicset kérek." (1:23.6). The L.A. line plays over the palm menu (0:55 to 1:05), because the palm menu came from the feedback she asked for there. Part B (1:31 to 2:06) has no voice-over; from 2:06 the app is muted.
+What the video actually says, in Sonia's cloned voice (Telnyx), in `devpost/demo-preview/Word by Word - final submission video with voiceover.mp4` (not committed). Part A and part C were each generated as one continuous take, then split only at sentence ends. Every line was placed against the picture after a line-by-line review. In part A the voice stops for each app sound: "kakaós csiga" (1:09.6), "szendvics" (1:19.9) and "Egy szendvicset kérek." (1:23.6). The L.A. line plays over the palm menu (0:55 to 1:05), because the palm menu came from the feedback she asked for there. Part B (1:31 to 2:06) has no voice-over; from 2:06 the app is muted.
 
 | From | To | Says |
 |---|---|---|

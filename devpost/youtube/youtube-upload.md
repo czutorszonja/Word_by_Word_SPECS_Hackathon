@@ -27,7 +27,7 @@ In this demo (recorded in the Lens Studio Preview for Spectacles):
 - A quick matching round, with saved words coming back over the next two weeks
 - Saved words by date, by category or A to Z
 
-How it's built: Lens Studio 5.25, TypeScript, Spectacles Interaction Kit, tested with automated LEAF scenarios in the Lens Studio preview. The 3D street and café stand in for the real world you'd see through the glasses, and the barista is scripted for the demo. This build goes from English into Hungarian, German, Spanish, French and Italian.
+How it's built: Lens Studio 5.25, TypeScript, Spectacles Interaction Kit, tested with automated LEAF scenarios in the Lens Studio preview. The 3D street and café stand in for the real world you'd see through the glasses, and the barista is scripted for the demo. This build teaches words in Hungarian, German, Spanish, French and Italian (from English); the sentences and the café conversation are in Hungarian.
 
 Chapters
 0:00 Intro

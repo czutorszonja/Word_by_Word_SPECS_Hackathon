@@ -13,15 +13,19 @@
 //       3 Dec: a small X closes the card (a phrase that was asked for must never be in the way); emits onClose.
 //       5 Dec (learner: after How do I ask? "I cannot easily go back to the main menu of the word to save
 //       it"): a phrase asked for from a word card has a back arrow at the left of its head; emits onBack.
-// Stable names: PhraseChoices, Head / Prompt, PhraseBackButton, PhraseCloseButton, Cards, PhraseCard_<phraseId>
+// Stable names: PhraseChoices, Head / SuggestIcon, Prompt, PhraseBackButton, PhraseCloseButton, Cards, PhraseCard_<phraseId>
 //               (e.g. PhraseCard_szendvicset) with Face / Picture and Words / Hu / En; PhraseAltButton.
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {Button} from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
-import {button, flexBox, image, item, lineHeightCm, obj, panel, register, retire, setToggleLater, styleWhenReady, text, textWidthCm, READ_BOOST, TEXT_SOFT, useTone, TONE_LIVE} from "./WbwSharedUI"
+import {button, flexBox, image, item, lineHeightCm, obj, panel, register, retire, setToggleLater, styleWhenReady, text, textWidthCm, READ_BOOST, TEXT_SOFT, CYAN, useTone, TONE_LIVE} from "./WbwSharedUI"
 
 const ICON_CLOSE = requireAsset("../Icons/close.png") as Texture
 const ICON_BACK = requireAsset("../Icons/arrow_forward.png") as Texture // turned round
+/** 7 Dec (learner): a suggested reply carries its own symbol (speech bubbles), so it reads as "you could say this"
+ *  at a glance, apart from what the person said. */
+const ICON_SUGGEST = requireAsset("../Icons/forum.png") as Texture
+const SUGGEST_ICON_S = 2.4
 /** The X in the head (cm, also its pointing area). */
 const CLOSE_S = 3.4 // 5 Dec: easier to hit (was 2.8)
 
@@ -32,6 +36,12 @@ const EN_SCALE = 1.0
 // itself is more important than the suggestion"), in the softer colour; the panel and its buttons keep their size.
 // The English line is the same size as the Hungarian too (Body = 39, as Callout; Hungarian stays bold)
 const PROMPT_ROLE = "Body", PROMPT_BOOST = READ_BOOST
+// 7 Dec (learner: "make sure it is as readable as whatever the barista said"): the phrase in the subtitle's size
+// (Headline2; the subtitle is drawn straight on its panel, 15 % larger, so the card words get the same 15 %)
+const PHRASE_ROLE = "Headline2", PHRASE_BOOST = READ_BOOST * 1.15
+
+/** The English line: same size as the Hungarian, lighter weight (as in the subtitle). */
+function setWeight(t: Text, w: number): void { (t as Text & {weight?: number}).weight = w }
 
 export interface PhraseCardData {
   id: string
@@ -123,8 +133,8 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
       // A short word has few narrow letters to average out ("Köszönöm!" wrapped its "!"), so it gets more.
       const fit = (n: number) => n <= 12 ? 1.1 : 0.95
       // a blank card's words sit straight on the panel, where text is drawn 15 % larger: measure them so
-      const huWs = cards.map((c) => (textWidthCm(c.hu.length, "Callout", d, !!c.blank) + 0.3) * fit(c.hu.length))
-      const enWs = cards.map((c) => (textWidthCm(c.en.length, "Body", d, !!c.blank, enBoost) + 0.3) * fit(c.en.length))
+      const huWs = cards.map((c) => (textWidthCm(c.hu.length, PHRASE_ROLE, d, !!c.blank, c.blank ? READ_BOOST : PHRASE_BOOST) + 0.3) * fit(c.hu.length))
+      const enWs = cards.map((c) => (textWidthCm(c.en.length, PHRASE_ROLE, d, !!c.blank, c.blank ? READ_BOOST : PHRASE_BOOST) + 0.3) * fit(c.en.length))
       const single = cards.map((c, i) => Math.max(3.5, huWs[i], enWs[i]))
       const rowOf = (ws: number[]) => ws.reduce((a, b) => a + b + extra, 0) + (cards.length - 1) * gap
       const oneLine = rowOf(single) <= this.rowLimit
@@ -141,7 +151,8 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
     while (m.rowW > this.rowLimit && m.d - 5 >= this.minReadDistanceCm) m = measure(m.d - 5)
     const d = m.d, picS = m.picS, textWs = m.textWs, rowW = m.rowW
     const anyBlank = cards.some((c) => !!c.blank)
-    const huH = m.huLines * lineHeightCm("Callout", d, anyBlank), enH = m.enLines * lineHeightCm("Body", d, anyBlank, enBoost)
+    const wordBoost = anyBlank ? READ_BOOST : PHRASE_BOOST
+    const huH = m.huLines * lineHeightCm(PHRASE_ROLE, d, anyBlank, wordBoost), enH = m.enLines * lineHeightCm(PHRASE_ROLE, d, anyBlank, wordBoost)
     const ch = 2 * cardPadY + huH + enH
     const widths = textWs.map((tw) => tw + m.extra)
     const promptH = lineHeightCm("Body", d, false, enBoost)
@@ -154,7 +165,7 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
     const altBeside = !!alt && rowW + gap + altW <= this.rowLimit
     const cardsH = altBeside ? Math.max(ch, altH) : ch
     const headH = Math.max(promptH, CLOSE_S)
-    const innerW = Math.max(altBeside ? rowW + gap + altW : rowW, promptW + 2 * (CLOSE_S + 0.5), altBeside ? 0 : altW)
+    const innerW = Math.max(altBeside ? rowW + gap + altW : rowW, promptW + 2 * (CLOSE_S + 0.5) + SUGGEST_ICON_S + 0.5, altBeside ? 0 : altW)
     const W = innerW + 2 * pad
     const H = 2 * pad + headH + 0.4 + cardsH + (alt && !altBeside ? 0.4 + altH : 0)
     this.lastSizeCm = new vec2(W, H)
@@ -167,7 +178,8 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
       const b = button(head, "PhraseBackButton", CLOSE_S, CLOSE_S, "", d, () => this._onBack.invoke(), {icon: ICON_BACK, iconSize: 1.5})
       if (b.icon) b.icon.getSceneObject().getTransform().setLocalRotation(quat.fromEulerAngles(0, 0, Math.PI))
     }
-    const pt = text(head, "Prompt", prompt, PROMPT_ROLE, d, {w: innerW - CLOSE_S - 0.5 - (back ? CLOSE_S + 0.5 : 0), h: headH, color: TEXT_SOFT, align: "left", onPanel: false, boost: PROMPT_BOOST})
+    image(head, "SuggestIcon", ICON_SUGGEST, SUGGEST_ICON_S, SUGGEST_ICON_S, CYAN)
+    const pt = text(head, "Prompt", prompt, PROMPT_ROLE, d, {w: innerW - CLOSE_S - 0.5 - SUGGEST_ICON_S - 0.5 - (back ? CLOSE_S + 0.5 : 0), h: headH, color: TEXT_SOFT, align: "left", onPanel: false, boost: PROMPT_BOOST})
     pt.horizontalOverflow = HorizontalOverflow.Shrink
     button(head, "PhraseCloseButton", CLOSE_S, CLOSE_S, "", d, () => this._onClose.invoke(), {icon: ICON_CLOSE, iconSize: 1.5})
     const row = flexBox(p.content, "Cards", "row", altBeside ? rowW + gap + altW : rowW, cardsH, {gap: gap, justify: FlexJustify.Center, align: FlexAlign.Center})
@@ -232,8 +244,8 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
       const face = flexBox(so, "Face", "row", w, h, {gap: picGap, padX: padX, justify: FlexJustify.Center, align: FlexAlign.Center})
       face.getTransform().setLocalPosition(new vec3(0, 0, 0.08))
       const col = flexBox(face, "Words", "column", textW, huH + enH, {gap: 0, justify: FlexJustify.Center, align: FlexAlign.Center})
-      text(col, "Hu", c.hu, "Callout", d, {w: textW, h: huH, wrap: true, onPanel: true, align: "left"})
-      text(col, "En", c.en, "Body", d, {w: textW, h: enH, color: TEXT_SOFT, wrap: true, onPanel: true, align: "left", boost: enBoost})
+      text(col, "Hu", c.hu, PHRASE_ROLE, d, {w: textW, h: huH, wrap: true, onPanel: true, align: "left"})
+      setWeight(text(col, "En", c.en, PHRASE_ROLE, d, {w: textW, h: enH, color: TEXT_SOFT, wrap: true, onPanel: true, align: "left"}), 500)
       register(parent, item(so, w, h))
       return
     }
@@ -245,8 +257,8 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
     face.getTransform().setLocalPosition(new vec3(0, 0, 0.08))
     if (picS > 0 && c.picture) image(face, "Picture", c.picture, picS)
     const col = flexBox(face, "Words", "column", textW, huH + enH, {gap: 0, justify: FlexJustify.Center, align: FlexAlign.Center})
-    text(col, "Hu", c.hu, "Callout", d, {w: textW, h: huH, wrap: true, onPanel: false, align: "left"})
-    text(col, "En", c.en, "Body", d, {w: textW, h: enH, color: TEXT_SOFT, wrap: true, onPanel: false, align: "left", boost: enBoost})
+    text(col, "Hu", c.hu, PHRASE_ROLE, d, {w: textW, h: huH, wrap: true, onPanel: false, align: "left", boost: PHRASE_BOOST})
+    setWeight(text(col, "En", c.en, PHRASE_ROLE, d, {w: textW, h: enH, color: TEXT_SOFT, wrap: true, onPanel: false, align: "left", boost: PHRASE_BOOST}), 500)
     register(parent, item(so, w, h))
     btn.onTriggerUp.add(() => {
       // Every press is reported, also on the chosen card (listen again). UIKit flips the toggle on each

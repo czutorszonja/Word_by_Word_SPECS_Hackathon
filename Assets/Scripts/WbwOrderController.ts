@@ -62,9 +62,15 @@ const FOLD_SEC = 6, FORGET_SEC = 90
 const STRIP_FOLLOW = 6
 /** The conversation strip is drawn at most this size (6 Dec: smaller, so it covers less of the person). */
 const STRIP_MAX_SCALE = 0.82
-/** The listening line: in the top-right corner of the view (the conversation hangs low and the DEMO cards sit
- *  bottom-left), in the DEMO cards' plane (50 cm), small. */
-const LISTEN_DIST = 50, LISTEN_SCALE = 0.45, LISTEN_RIGHT_EDGE = 10.6, LISTEN_TOP = 13.2
+/** The listening line: in the top-left corner of the view (7 Dec: the suggested reply now hangs top right, above
+ *  the person), in the DEMO cards' plane (50 cm), small. */
+const LISTEN_DIST = 50, LISTEN_SCALE = 0.45, LISTEN_LEFT_EDGE = 10.6, LISTEN_TOP = 13.2
+/** 7 Dec (learner): what he said stays where it happens, under his face; the suggested reply hangs above him, to
+ *  the right, so the eye can tell the two apart. Half the Specs view (deg) the reply is kept inside, and the head's
+ *  radius (cm) it keeps clear of. */
+const VIEW_HALF_W_DEG = 15, VIEW_HALF_H_DEG = 17, HEAD_R_CM = 13
+/** The suggested reply's size next to his subtitle's (its words are the subtitle's size at 1). */
+const REPLY_SCALE = 0.88
 
 @component
 export class WbwOrderController extends BaseScriptComponent {
@@ -555,12 +561,20 @@ export class WbwOrderController extends BaseScriptComponent {
   /** The person's line has ended: react to what he asked. */
   private lineEnded(line: ServerLine): void {
     this.server.setSpeaking(false)
+    // 7 Dec (learner: "the subtitles are there for too long"): his words fade a few seconds after he has said them,
+    // not only after the goodbye; the suggested reply stays until it is answered
+    this.captionHideAt = getTime() + this.captionLingerSec
     if (this.barista.state === "done") {
       this.waitingFor = "done"
       this.captionHideAt = getTime() + this.captionLingerSec
       return
     }
     this.waitingFor = line.id === "hanyas_asztal" && this.chosenTable === 0 ? "table" : "user"
+    if (this.pendingReply) {
+      const r = this.pendingReply
+      this.pendingReply = null
+      this.phrases.show([r.card], r.prompt, r.back)
+    }
     // the learner already said what they want: their own phrase is the reply, at once
     // (unless they asked for another phrase while he talked: the newer one stays)
     if ((line.id === "mit_ker" || line.id === "mit_ker_bele") && this.prepared && !this.phrase) {
@@ -648,16 +662,28 @@ export class WbwOrderController extends BaseScriptComponent {
     this.hesitating = false
     this.learnerSpoke = false
     const w = p.says && p.says.kind === "request" ? wordById(p.says.itemId) : null
-    const card: PhraseCardData = {id: p.id, hu: p.hu, en: p.en, picture: this.pictureFor(p, w), chosen: false, blank: !!p.blank, alt: this.altFor(p)}
+    // 7 Dec (learner: the reply "looks bigger than the translation"): beside him it is words only, no picture
+    const inTalk = this.talking && this.nearHim
+    const card: PhraseCardData = {id: p.id, hu: p.hu, en: p.en, picture: inTalk ? null : this.pictureFor(p, w), chosen: false, blank: !!p.blank, alt: this.altFor(p)}
     if (source !== "ask") this.backWordId = ""
     const back = source === "ask" && this.backWordId !== "" && !!this.learn && this.learn.canReopenAsked
+    // 7 Dec (learner): while he is still speaking, the reply waits until he has finished his sentence
+    if (this.waitingFor === "server") {
+      this.pendingReply = {card, prompt, back}
+      return
+    }
+    this.pendingReply = null
     this.phrases.show([card], prompt, back)
     this.showListeningLine()
     if (p.says) this.armMic()
     this.placeSurface()
   }
 
+  /** A reply asked for while he was speaking, shown once his line has ended. */
+  private pendingReply: {card: PhraseCardData; prompt: string; back: boolean} | null = null
+
   private hidePhrase(): void {
+    this.pendingReply = null
     this.phrase = null
     this.phraseSource = ""
     this.phrases.hide()
@@ -788,7 +814,6 @@ export class WbwOrderController extends BaseScriptComponent {
     const top = cam.add(dir.uniformScale(d)).sub(up.uniformScale(topDrop))
     const stack: {so: SceneObject; h: number}[] = []
     if (this.caption.isVisible) stack.push({so: this.caption.getSceneObject(), h: this.caption.sizeCm.y})
-    if (this.phrases.isVisible) stack.push({so: this.phrases.getSceneObject(), h: this.phrases.sizeCm.y})
     // 6 Dec (learner): the listening line is for the learner only, not the priority: it sits in the corner
     // of the view (placeListening), not under the phrase
     // subtitle, phrase (with its action) and listening line together can be taller than the
@@ -804,6 +829,30 @@ export class WbwOrderController extends BaseScriptComponent {
       placeFacingUser(it.so, top.sub(up.uniformScale(y + it.h * k / 2)))
       y += (it.h + this.stripSpaceCm) * k
     }
+    if (this.phrases.isVisible) this.placeReply(cam, dir, right, up, d, k)
+  }
+
+  /** The suggested reply: above the person's head, to the right, at the subtitle's scale (so its words are as big as
+   *  his), kept fully inside the view. */
+  private placeReply(cam: vec3, dir: vec3, right: vec3, up: vec3, d: number, k: number): void {
+    const so = this.phrases.getSceneObject()
+    // a little smaller than his subtitle, so the suggestion never looks bigger than what he said
+    k *= REPLY_SCALE
+    const w = this.phrases.sizeCm.x * k, h = this.phrases.sizeCm.y * k
+    const toFace = this.serverFace().sub(cam).length
+    const headR = HEAD_R_CM * d / Math.max(d, toFace)
+    // left edge a little right of his face's middle, bottom just above his head
+    let x = headR * 0.3 + w / 2, y = headR * 1.15 + h / 2
+    // keep it inside the view: where the learner looks, at this distance
+    const tr = camTransform()
+    const centre = cam.add(dir.uniformScale(d)).sub(cam.add(camLook().uniformScale(d)))
+    const cx = centre.dot(tr.right), cy = centre.dot(tr.up)
+    const maxX = Math.tan(VIEW_HALF_W_DEG * Math.PI / 180) * d - w / 2 - 0.5
+    const maxY = Math.tan(VIEW_HALF_H_DEG * Math.PI / 180) * d - h / 2 - 0.5
+    x = Math.min(x, maxX - cx)
+    y = Math.min(y, maxY - cy)
+    so.getTransform().setLocalScale(new vec3(k, k, k))
+    placeFacingUser(so, cam.add(dir.uniformScale(d)).add(right.uniformScale(x)).add(up.uniformScale(y)))
   }
 
   /** Where the strip hangs: under his face while the learner looks at him; when they look away (down at the
@@ -824,8 +873,8 @@ export class WbwOrderController extends BaseScriptComponent {
     return look.uniformScale(Math.sin((1 - t) * ang)).add(face.uniformScale(Math.sin(t * ang))).uniformScale(1 / Math.sin(ang)).normalize()
   }
 
-  /** The listening line in the top-right corner of the view: information for the learner, out of the way
-   *  (6 Dec, learner: "it doesn't need to be in the middle under the translation"). */
+  /** The listening line in the top-left corner of the view: information for the learner, out of the way
+   *  (6 Dec, learner: "it doesn't need to be in the middle under the translation"; 7 Dec: left, the reply is right). */
   private placeListening(): void {
     const sp = this.speakPrompt
     if (!sp || !sp.isVisible) return
@@ -833,7 +882,7 @@ export class WbwOrderController extends BaseScriptComponent {
     const tr = camTransform()
     const w = sp.sizeCm.x * LISTEN_SCALE, h = sp.sizeCm.y * LISTEN_SCALE
     const pos = tr.getWorldPosition().add(tr.back.uniformScale(LISTEN_DIST))
-      .add(tr.right.uniformScale(LISTEN_RIGHT_EDGE - w / 2)).add(tr.up.uniformScale(LISTEN_TOP - h / 2))
+      .add(tr.right.uniformScale(-LISTEN_LEFT_EDGE + w / 2)).add(tr.up.uniformScale(LISTEN_TOP - h / 2))
     t.setLocalScale(new vec3(LISTEN_SCALE, LISTEN_SCALE, LISTEN_SCALE))
     t.setWorldPosition(pos)
     t.setWorldRotation(tr.getWorldRotation())

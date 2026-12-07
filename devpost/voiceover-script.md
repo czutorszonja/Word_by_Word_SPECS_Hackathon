@@ -49,13 +49,15 @@ His words show under his face with their meaning, and the phrase card shows what
 |---|---|---|
 | 2:06 | Back from the counter, sitting down at table 8 | "It doesn't just teach. It's designed to show you what's said to you, and what to say back." |
 | 2:15 | Practice: all three pairs matched (2:20 to 2:25); from 2:29, Words saved by date, by category (Park), then A to Z | "While I wait, there's a quick round of matching: today's words and their meanings, mixed with words I saved before. And I can find my saved words by date, by category, or A to Z." |
-| 2:33 | The saved words, then a slow, quiet look across the café (from 2:42) | "I learned to build for Specs at the Specs pop-up in LA. On real glasses, the café and the people would be real, and the subtitles could even help people who are deaf or hard of hearing." |
+| 2:33 | The saved words, then a slow, quiet look across the café (from 2:42) | "At the Specs pop-up in L.A., I got my own pair and asked for feedback. That's where the palm menu came from. On real glasses, the café and the people would be real, and the subtitles could even help people who are deaf or hard of hearing." |
 | 2:48 | Still the café; the run ends at 2:56 | "That's Word by Word. Just a small thing for learning words where you actually need them. Thank you for watching." |
 
 ## What each line stands on (so nothing is overclaimed)
 
-- **LA and the palm menu:** Sonia learned to build for Specs at the Specs pop-up in Los Angeles and bought
-  her own pair there to develop the app. The palm menu is real in the Lens (Home, the language, Sound,
+- **LA and the palm menu:** Sonia already knew how to build for Specs (she had been experimenting with Lens
+  Studio before). At the Specs pop-up in Los Angeles she got her own pair and asked for feedback on the app;
+  changes such as the palm menu came from that feedback. Don't say she learned Lens Studio or Specs there.
+  The palm menu is real in the Lens (Home, the language, Sound,
   Menu); in the preview the DEMO Menu card stands in for raising the hand. "Built to work with any two
   languages": the words, phrases and voices are content; this build goes from English into five languages.
 - **"I built it in Lens Studio…":** the street, the café, the barista and the guests are 3D models in the

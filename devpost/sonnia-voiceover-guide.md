@@ -90,7 +90,7 @@ finished, the suggested reply (marked with a speech-bubble symbol) appears above
 | 11 | 2:06.5 | 2:13 | Stepping back from the counter and sitting down at table 8. | "It doesn't just teach. It's designed to show you what's said to you, and what to say back." |
 | – | 2:13 | 2:15.5 | (breath) The menu opens. | – |
 | 12 | 2:15.5 | 2:29 | Practice opens (2:15). All three pairs are matched (2:20 to 2:25). The saved words open at 2:29 ("by date, by category, or A to Z" lands as they open). | "While I wait, there's a quick round of matching: today's words and their meanings, mixed with words I saved before. And I can find my saved words by date, by category, or A to Z." |
-| 13 | 2:29.5 | 2:45 | The saved words: by date, then by category (Park), then A to Z, until 2:42. Then a slow, quiet look across the café. | "I learned to build for Specs at the Specs pop-up in LA. On real glasses, the café and the people would be real, and the subtitles could even help people who are deaf or hard of hearing." |
+| 13 | 2:29.5 | 2:45 | The saved words: by date, then by category (Park), then A to Z, until 2:42. Then a slow, quiet look across the café. | "At the Specs pop-up in L.A., I got my own pair and asked for feedback. That's where the palm menu came from. On real glasses, the café and the people would be real, and the subtitles could even help people who are deaf or hard of hearing." |
 | 14 | 2:45.5 | 2:54 | Still the café. | "That's Word by Word. Just a small thing for learning words where you actually need them. Thank you for watching." |
 | – | 2:54 | 2:56 | The video ends. Trim the jump back to the street after 2:56. | – |
 

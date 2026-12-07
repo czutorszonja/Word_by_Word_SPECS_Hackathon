@@ -7,7 +7,8 @@ screen.
 - **Shape:** three parts. **A:** Sonia talks while the demo shows the small features, with no app speech.
   **B:** the app speaks (the order at the counter) and Sonia is silent. **C:** Sonia talks again while
   the demo shows practice and the saved words; the app's sound is muted in the editor.
-- **Length:** Sonia's own pitch (5 Dec): the LA pop-up near the start, and the palm menu with the language
+- **Length:** Sonia's own pitch (5 Dec): the LA pop-up near the end (moved there on 7 Dec, when the second
+  line became "I built it in Lens Studio…"), and the palm menu with the language
   pair right after "Here's how it works". About 350 words at a natural, slightly brisk 158 words a minute,
   plus about 33 s for the order. The run takes **2:56** (176.3 s) and the closing line ends with it.
 - **Times:** from the start of `DEMO_Video` (6 Dec run). Takes can shift by a second or two. The same
@@ -23,7 +24,7 @@ screen.
 | Time | On screen | Say |
 |---|---|---|
 | 0:00 | Across the road from the café; the car's label at 0:06, the bus stop's at 0:10 | "Hi, my name is Sonia, and this is Word by Word, my language learning app for Snap Spectacles." |
-| 0:07 | Over to the café | "I learned to build for Specs at the Specs pop-up in LA, where I bought my own pair so I could develop this properly." |
+| 0:07 | Over to the café | "I built it in Lens Studio. This street and café stand in for the real world you'd see through the glasses." |
 | 0:16 | In at the door (0:16 to 0:22) | "When I moved from Hungary to London, I couldn't speak English. So I learned the way children do." |
 | 0:23 | Inside, a slow look along the glass case: each pastry's label, then the bread's | "A child doesn't open a grammar book. A parent points at something and says its name. The child copies them. Again and again, and eventually they know: that thing is called that." |
 | 0:35 | Still along the glass case | "In London, I did the same. Everything I couldn't name, I looked up right in front of it. And if I was lucky, someone nice would say it for me, until it stuck." |
@@ -48,7 +49,7 @@ His words show under his face with their meaning, and the phrase card shows what
 |---|---|---|
 | 2:06 | Back from the counter, sitting down at table 8 | "It doesn't just teach. It's designed to show you what's said to you, and what to say back." |
 | 2:15 | Practice: all three pairs matched (2:20 to 2:25); from 2:29, Words saved by date, by category (Park), then A to Z | "While I wait, there's a quick round of matching: today's words and their meanings, mixed with words I saved before. And I can find my saved words by date, by category, or A to Z." |
-| 2:33 | The saved words, then a slow, quiet look across the café (from 2:42) | "This is the Lens Studio preview. The café is 3D and the barista is scripted. On real glasses, the café and the people would be real, and the subtitles could even help people who are deaf or hard of hearing." |
+| 2:33 | The saved words, then a slow, quiet look across the café (from 2:42) | "I learned to build for Specs at the Specs pop-up in LA. On real glasses, the café and the people would be real, and the subtitles could even help people who are deaf or hard of hearing." |
 | 2:48 | Still the café; the run ends at 2:56 | "That's Word by Word. Just a small thing for learning words where you actually need them. Thank you for watching." |
 
 ## What each line stands on (so nothing is overclaimed)
@@ -57,6 +58,9 @@ His words show under his face with their meaning, and the phrase card shows what
   her own pair there to develop the app. The palm menu is real in the Lens (Home, the language, Sound,
   Menu); in the preview the DEMO Menu card stands in for raising the hand. "Built to work with any two
   languages": the words, phrases and voices are content; this build goes from English into five languages.
+- **"I built it in Lens Studio…":** the street, the café, the barista and the guests are 3D models in the
+  Lens Studio scene, there only so the experience can be shown in the editor. On the glasses the learner's
+  real surroundings take their place; the words are attached to the objects in advance (see 5).
 - **1–3:** Sonia's own story, in her words: she moved from Hungary to London without English and learned
   by looking up the names of the things around her. The idea of vocabulary-first learning, the way
   children learn, is the design brief's (`design-brief.md`, top). On screen the street has a car and a bus

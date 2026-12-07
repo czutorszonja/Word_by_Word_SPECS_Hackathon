@@ -840,3 +840,19 @@ panels … look bigger than the translation panels"; and a final video that show
   between his lines and the saved-words browsing play up to about 2x), and the app sound is rebuilt from the
   `AUDIO` log lines and the clips, so voices are never sped up. Result: 2:56.3,
   `devpost/demo-preview/WordByWord_demo_final.mp4` (plus a copy with part C muted; videos not committed).
+- *The drone, flown for real (v2).* Learner: start high up, zoom in and come down, follow the street to the café
+  door, then the Preview alone; "not a slideshow", and not starting so far out that the block is a tiny spot.
+  The Scene camera *can* be flown smoothly after all: a script sends Windows mouse input straight into the Scene
+  view (right-drag orbits, Alt + right-drag dollies), using absolute cursor positions (relative moves get pointer
+  acceleration) and one continuous right-button drag made of eased segments: swoop, dive along the street, drift
+  over the road, on to the café corner, turn to face the door, push in to the glass. Lessons: reset the view to a
+  fixed start first (Reset to Home, then Zoom to Selection on `DoorGlass`; with nothing selected the flight goes
+  wrong); the mouse wheel is unreliable; Windows sleeps in 15.6 ms steps unless `timeBeginPeriod(1)` is set; the
+  Claude window must be minimized or the input lands on it; the Scene view redraws at only 6-10 fps, so the flight
+  is recorded at a third of the speed and played back 3x with motion interpolation. Result: the Scene flies down
+  beside the Preview from 0:03 to the door at about 0:20, then the Preview takes over (2:56.3,
+  `devpost/demo-preview/WordByWord_demo_final_v2.mp4`, not committed). Joint visualization and the counters were
+  hidden for the take and turned back on afterwards.
+- *Voice-over opening.* Line 2 is now "I built it in Lens Studio. This street and café stand in for the real
+  world you'd see through the glasses." The LA pop-up moved to line 13, with the note that on real glasses the
+  café and people would be real.

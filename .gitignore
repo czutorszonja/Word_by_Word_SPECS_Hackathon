@@ -53,3 +53,24 @@ agent/staging/mesh/urls*.json
 agent/staging/mesh/preview_img/
 __pycache__/
 /.font_tmp/
+
+# Kept on this computer only, not needed in the public repo (removed 7 Dec)
+/devpost/devpost-about-the-project.md
+/devpost/devpost-tech-requirement.md
+/devpost/devpost-where-stuck.md
+/devpost/youtube
+/devpost/gallery
+/devpost/voiceover-script.md
+/devpost/sonnia-voiceover-guide.md
+/devpost/recording-guide.html
+/devpost/recording-sheet.md
+/devpost/second-opinion-brief.md
+/devpost/references
+/agent/HANDOFF-build-resume.md
+/agent/REBUILD-CHECKPOINT.md
+/agent/phase-c
+/agent/cafe-visual-brief.md
+/agent/skills
+/agent/staging/mesh
+/agent/staging/shots
+/sonnia-voiceover-guide.md

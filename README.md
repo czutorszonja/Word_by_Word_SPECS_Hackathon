@@ -1,6 +1,6 @@
 # Word by Word
 
-[![Word by Word: a Snap Spectacles Lens built in Lens Studio. Click to watch the demo video](devpost/gallery/00_thumbnail.png)](https://www.youtube.com/watch?v=3xIkErMdKm4)
+[![Word by Word: a Snap Spectacles Lens built in Lens Studio. Click to watch the demo video](docs/readme/thumbnail.png)](https://www.youtube.com/watch?v=3xIkErMdKm4)
 
 **[Watch the demo video on YouTube (2:56)](https://www.youtube.com/watch?v=3xIkErMdKm4)**: a screen recording of the Lens running in the Lens Studio preview.
 
@@ -48,14 +48,11 @@ The idea is much bigger than one café. The same thing works at home, in a shop,
 > scanning a room, understanding what's going on and suggesting words that fit. I was told all of it is possible on
 > Specs. The palm menu came out of the feedback I got there.
 
-### Submission materials
+### Demo video and build history
 
 - Demo video (2:56): [youtube.com/watch?v=3xIkErMdKm4](https://www.youtube.com/watch?v=3xIkErMdKm4)
-- Devpost write-up: [`devpost/devpost-about-the-project.md`](devpost/devpost-about-the-project.md)
-- Gallery images and captions: [`devpost/gallery/`](devpost/gallery/)
 - How it was built, step by step: [`devpost/build-log.md`](devpost/build-log.md), and about 290 dated
   screenshots in [`devpost/development-timeline/`](devpost/development-timeline/)
-- The demo video's narration: [`devpost/voiceover-script.md`](devpost/voiceover-script.md)
 
 ---
 
@@ -282,7 +279,7 @@ them, choose where to sit, practise while waiting, then look through the saved w
 2. Run **`DEMO_Video`** right after it, alone, with the Preview large, the mouse off the Preview and the
    Preview mic off. LEAF restarts the Lens first, so this is a later visit and the two words are
    genuinely earlier saved words.
-3. The run (2 minutes 56 seconds), timed for the voice-over in `devpost/voiceover-script.md`: across the
+3. The run (2 minutes 56 seconds), timed for the voice-over: across the
    road, the car's and the bus stop's labels; in at the door; a slow look along the glass case at each
    pastry's label; the palm menu with the language pair; the cocoa roll heard and saved; the sandwich heard and
    How do I ask?; the order with the barista (the app speaks: ham, cheese and tomato in one phrase, takeaway,
@@ -291,10 +288,6 @@ them, choose where to sit, practise while waiting, then look through the saved w
 4. It hides the test tool's own overlay and prints `DEMO beat <name> at <seconds>` for each part, an
    `AUDIO <clip> start …` line for every sound the Lens plays, and `QUIET <name> …` for each gap left for a
    voice-over. To record again, run `DEMO_Prepare` again first (the run saves two words in the demo profile).
-
-The step-by-step sheet for recording day (preview settings and what happens when) is
-[`devpost/recording-sheet.md`](devpost/recording-sheet.md). The voice-over, fitted into the quiet gaps so it
-never talks over the Lens, is [`devpost/voiceover-script.md`](devpost/voiceover-script.md).
 
 A coffee-only visit (`DC3_CoffeeOnly`), takeaway (`DC4_RepeatAndChange`) and a restart (`DC8` then `DC9`)
 are checked separately.
@@ -315,8 +308,6 @@ bash agent/tests/run.sh
   solved, and the open items.
 - [`devpost/development-timeline/`](devpost/development-timeline/): dated screenshots of every stage
   ([`devpost/timeline/index.html`](devpost/timeline/index.html) shows them as a visual timeline).
-- [`devpost/recording-sheet.md`](devpost/recording-sheet.md): how to record the demo video, with beat times.
-- [`devpost/voiceover-script.md`](devpost/voiceover-script.md): the voice-over pitch, line by line, with cues.
 - [`devpost/audio-recording-list.md`](devpost/audio-recording-list.md): every voice clip and its file name.
 - [`devpost/acceptance-checks.md`](devpost/acceptance-checks.md): the acceptance checks, what does
   each one and how far it has been verified (latest run: 4 Dec, Lens Studio 5.25.1, all pass).

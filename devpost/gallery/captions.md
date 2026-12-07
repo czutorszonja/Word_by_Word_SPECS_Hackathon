@@ -1,6 +1,6 @@
 # Devpost images: thumbnail and gallery
 
-Upload `00_thumbnail.png` as the project thumbnail (3:2, 1280 × 853). Upload the rest to the image gallery
+Upload `00_thumbnail.png` as the project thumbnail (3:2, 1332 × 888). Devpost shrinks every thumbnail to 333 × 222, so it uses only big elements: the word card and the title. It is exactly 4× that size for a clean shrink. Upload the rest to the image gallery
 in this order (3:2, 1620 × 1080). Every screenshot is a frame from the Lens Studio Preview (Spectacles),
 taken from the demo run in the final video. Paste the caption under each image.
 

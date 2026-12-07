@@ -18,7 +18,7 @@
 import Event, {PublicApi} from "SpectaclesInteractionKit.lspkg/Utils/Event"
 import {Button} from "SpectaclesUIKit.lspkg/Scripts/Components/Button/Button"
 import {FlexAlign, FlexJustify} from "SpectaclesUIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
-import {button, flexBox, image, item, lineHeightCm, obj, panel, register, retire, setToggleLater, styleWhenReady, text, textWidthCm, READ_BOOST, TEXT_LIGHT, TEXT_SOFT, useTone, TONE_LIVE} from "./WbwSharedUI"
+import {button, flexBox, image, item, lineHeightCm, obj, panel, register, retire, setToggleLater, styleWhenReady, text, textWidthCm, READ_BOOST, TEXT_SOFT, useTone, TONE_LIVE} from "./WbwSharedUI"
 
 const ICON_CLOSE = requireAsset("../Icons/close.png") as Texture
 const ICON_BACK = requireAsset("../Icons/arrow_forward.png") as Texture // turned round
@@ -28,10 +28,10 @@ const CLOSE_S = 3.4 // 5 Dec: easier to hit (was 2.8)
 // English line and the prompt are secondary: ~80 % of the Hungarian size
 // 6 Dec (learner: "You could say" and the smaller lines were hard to read): full Caption size, no longer 80 %
 const EN_SCALE = 1.0
-// 7 Dec (learner: "To ask for it, say" is "so hard to read … make the typing bigger, but not the panel and the back
-// button and the closing button"): the prompt is drawn in a headline size, in the main text colour. The panel is
-// still sized for the old prompt, so it doesn't grow; where the panel is narrow the prompt shrinks to fit
-const PROMPT_ROLE = "Headline2", PROMPT_BOOST = READ_BOOST * 1.2
+// 7 Dec (learner): "To ask for it, say" the same size as the phrase it introduces, never bigger ("the information
+// itself is more important than the suggestion"), in the softer colour; the panel and its buttons keep their size.
+// The English line is the same size as the Hungarian too (Body = 39, as Callout; Hungarian stays bold)
+const PROMPT_ROLE = "Body", PROMPT_BOOST = READ_BOOST
 
 export interface PhraseCardData {
   id: string
@@ -124,7 +124,7 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
       const fit = (n: number) => n <= 12 ? 1.1 : 0.95
       // a blank card's words sit straight on the panel, where text is drawn 15 % larger: measure them so
       const huWs = cards.map((c) => (textWidthCm(c.hu.length, "Callout", d, !!c.blank) + 0.3) * fit(c.hu.length))
-      const enWs = cards.map((c) => (textWidthCm(c.en.length, "Caption", d, !!c.blank, enBoost) + 0.3) * fit(c.en.length))
+      const enWs = cards.map((c) => (textWidthCm(c.en.length, "Body", d, !!c.blank, enBoost) + 0.3) * fit(c.en.length))
       const single = cards.map((c, i) => Math.max(3.5, huWs[i], enWs[i]))
       const rowOf = (ws: number[]) => ws.reduce((a, b) => a + b + extra, 0) + (cards.length - 1) * gap
       const oneLine = rowOf(single) <= this.rowLimit
@@ -141,7 +141,7 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
     while (m.rowW > this.rowLimit && m.d - 5 >= this.minReadDistanceCm) m = measure(m.d - 5)
     const d = m.d, picS = m.picS, textWs = m.textWs, rowW = m.rowW
     const anyBlank = cards.some((c) => !!c.blank)
-    const huH = m.huLines * lineHeightCm("Callout", d, anyBlank), enH = m.enLines * lineHeightCm("Caption", d, anyBlank, enBoost)
+    const huH = m.huLines * lineHeightCm("Callout", d, anyBlank), enH = m.enLines * lineHeightCm("Body", d, anyBlank, enBoost)
     const ch = 2 * cardPadY + huH + enH
     const widths = textWs.map((tw) => tw + m.extra)
     const promptH = lineHeightCm("Body", d, false, enBoost)
@@ -167,7 +167,7 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
       const b = button(head, "PhraseBackButton", CLOSE_S, CLOSE_S, "", d, () => this._onBack.invoke(), {icon: ICON_BACK, iconSize: 1.5})
       if (b.icon) b.icon.getSceneObject().getTransform().setLocalRotation(quat.fromEulerAngles(0, 0, Math.PI))
     }
-    const pt = text(head, "Prompt", prompt, PROMPT_ROLE, d, {w: innerW - CLOSE_S - 0.5 - (back ? CLOSE_S + 0.5 : 0), h: headH, color: TEXT_LIGHT, align: "left", onPanel: false, boost: PROMPT_BOOST})
+    const pt = text(head, "Prompt", prompt, PROMPT_ROLE, d, {w: innerW - CLOSE_S - 0.5 - (back ? CLOSE_S + 0.5 : 0), h: headH, color: TEXT_SOFT, align: "left", onPanel: false, boost: PROMPT_BOOST})
     pt.horizontalOverflow = HorizontalOverflow.Shrink
     button(head, "PhraseCloseButton", CLOSE_S, CLOSE_S, "", d, () => this._onClose.invoke(), {icon: ICON_CLOSE, iconSize: 1.5})
     const row = flexBox(p.content, "Cards", "row", altBeside ? rowW + gap + altW : rowW, cardsH, {gap: gap, justify: FlexJustify.Center, align: FlexAlign.Center})
@@ -233,7 +233,7 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
       face.getTransform().setLocalPosition(new vec3(0, 0, 0.08))
       const col = flexBox(face, "Words", "column", textW, huH + enH, {gap: 0, justify: FlexJustify.Center, align: FlexAlign.Center})
       text(col, "Hu", c.hu, "Callout", d, {w: textW, h: huH, wrap: true, onPanel: true, align: "left"})
-      text(col, "En", c.en, "Caption", d, {w: textW, h: enH, color: TEXT_SOFT, wrap: true, onPanel: true, align: "left", boost: enBoost})
+      text(col, "En", c.en, "Body", d, {w: textW, h: enH, color: TEXT_SOFT, wrap: true, onPanel: true, align: "left", boost: enBoost})
       register(parent, item(so, w, h))
       return
     }
@@ -246,7 +246,7 @@ export class WbwPhraseChoicesUI extends BaseScriptComponent {
     if (picS > 0 && c.picture) image(face, "Picture", c.picture, picS)
     const col = flexBox(face, "Words", "column", textW, huH + enH, {gap: 0, justify: FlexJustify.Center, align: FlexAlign.Center})
     text(col, "Hu", c.hu, "Callout", d, {w: textW, h: huH, wrap: true, onPanel: false, align: "left"})
-    text(col, "En", c.en, "Caption", d, {w: textW, h: enH, color: TEXT_SOFT, wrap: true, onPanel: false, align: "left", boost: enBoost})
+    text(col, "En", c.en, "Body", d, {w: textW, h: enH, color: TEXT_SOFT, wrap: true, onPanel: false, align: "left", boost: enBoost})
     register(parent, item(so, w, h))
     btn.onTriggerUp.add(() => {
       // Every press is reported, also on the chosen card (listen again). UIKit flips the toggle on each

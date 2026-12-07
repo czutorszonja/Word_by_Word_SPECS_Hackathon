@@ -37,8 +37,10 @@ export class WbwServerCaptionUI extends BaseScriptComponent {
     this.currentEn = en
     const d = this.readDistanceCm
     const huW = textWidthCm(hu.length, "Headline2", d) + 0.6
-    const enW = textWidthCm(en.length, "Body", d) + 0.6
-    const huH = lineHeightCm("Headline2", d), enH = lineHeightCm("Body", d)
+    // 7 Dec (learner: the meaning is what a visitor understands, so it is as important): the English line is the
+    // same size as the Hungarian, only lighter (regular, not bold)
+    const enW = textWidthCm(en.length, "Headline2", d) + 0.6
+    const huH = lineHeightCm("Headline2", d), enH = lineHeightCm("Headline2", d)
     const inner = Math.max(huW, this.showEnglish ? enW : 0)
     const W = inner + 3
     const H = 2 + huH + (this.showEnglish ? 0.3 + enH : 0)
@@ -49,7 +51,10 @@ export class WbwServerCaptionUI extends BaseScriptComponent {
     const row = flexBox(p.content, "HuRow", "row", inner, huH, {gap: 1, justify: FlexJustify.Center, align: FlexAlign.Center})
     text(row, "CaptionHu", hu, "Headline2", d, {w: huW, h: huH})
     // the meaning underneath
-    if (this.showEnglish) text(p.content, "CaptionEn", en, "Body", d, {w: inner, h: enH, color: SOFT})
+    if (this.showEnglish) {
+      const t = text(p.content, "CaptionEn", en, "Headline2", d, {w: inner, h: enH, color: SOFT})
+      ;(t as Text & {weight?: number}).weight = 500
+    }
   }
 
   hide(): void {

@@ -104,8 +104,8 @@ doubles as a quick review.
 - About 100 words in all (counter ingredients, pastries, drinks, the menu board, furniture, the door's
   *NYITVA / ZÁRVA* sign, the street and park), each voiced in every language: Hungarian by cloned voices of
   real people (Telnyx), the other four languages by Microsoft neural voices.
-- **Human voices.** The first Hungarian clips sounded robotic, like a language app, every time you tapped a
-  word or heard a sentence. So I cloned my own voice and my brother Levente's on Telnyx, and my personal AI
+- **Human voices.** The first Hungarian clips sounded robotic, like Google Translate, every time you tapped
+  a word or heard a sentence. So I cloned my own voice and my brother Levente's on Telnyx, and my personal AI
   assistant, Sonnia, regenerated all 190 Hungarian words and sentences in those voices and swapped them into
   this repo (5 Dec; the `sonnia-bot` commits). My voice is the learner, his is the barista.
 

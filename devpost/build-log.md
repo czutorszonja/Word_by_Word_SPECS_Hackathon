@@ -856,3 +856,9 @@ panels … look bigger than the translation panels"; and a final video that show
 - *Voice-over opening.* Line 2 is now "I built it in Lens Studio. This street and café stand in for the real
   world you'd see through the glasses." The LA pop-up moved to line 13, with the note that on real glasses the
   café and people would be real.
+- *Voice-over with Telnyx.* Sonnia's recording fell through, so the 14 lines (with the guide's small trims) were
+  made with Telnyx text-to-speech (an Ultra voice the learner chose; the key lives in a user environment variable,
+  never in the repo). One clip per line, placed at its start time. `voice_settings.voice_speed` had no effect, so
+  the pace was eased with short `<break>` pauses between sentences and a 5% slow-down (pitch kept) on the lines
+  with room; every line ends inside its slot. Mix: app sound low in part A, full in part B (no voice), muted from
+  2:06; about -16 LUFS overall. `devpost/demo-preview/WordByWord_demo_final_v2_voiceover.mp4` (not committed).

@@ -1,71 +1,71 @@
 ## Inspiration
 
-**Word by Word is a Lens for Snap Spectacles that teaches you a language on the things around you.** I built it on my own in Lens Studio. I designed it, directed a coding agent and checked every step. The agent wrote the TypeScript and built the scene through Snap's CLAD tools. The whole Lens Studio project is public: [github.com/czutorszonja/Word_by_Word_SPECS_Hackathon](https://github.com/czutorszonja/Word_by_Word_SPECS_Hackathon).
+**Word by Word is a Snap Spectacles Lens, built in Lens Studio, that shows you the names of the things around you in a language you want to learn.** You look at something, you see its name, you hear it, and you can build up from single words to simple sentences.
 
-When I moved from Hungary to London, I didn't speak English. I learned the way a child does, one thing at a time, by looking up the name of whatever was in front of me. Most of us learn from a book or a phone app, and then at a real café counter the words are gone. I wanted the word to be right there on the object, at the moment I needed it.
+It comes from how I learn. When I moved from Hungary to London, I didn't speak English. I learned by naming things: whatever was in front of me, I looked up what it was called.
 
-The idea also comes from the Hungarian Napszótár books, which teach ten everyday words a day. From language teaching I took two simple ideas: you learn from things you already half understand, and you learn whole phrases, not single words. I had already built for Specs and experimented with Lens Studio, so this time I could spend my time on the learning: what to show, when, and how little.
+It's also how children learn any language. A baby starts with no language at all. They can learn any sound, because nothing means anything to them yet. Then people talk to them and point at things, and slowly they learn that this is called that, and that is called this. Nobody sits them down with a grammar book. I still think that's the best way to learn a language.
+
+For adults, learning a language usually means finding extra time: sitting down with a course or an app, while Duolingo sends you funny, slightly threatening notifications if you skip a day. But we look at things all day anyway. If you're even a little curious what something is called in another language, the word could just be there, on the thing. Then learning doesn't need extra time, because it happens while you're doing something else.
 
 ## What it does
 
-**You point at something through Specs and its name appears on it, in the language you're learning, with the English underneath.** You pinch to hear it and save it. For things you can order, you get a ready phrase to say at the counter. Then you practise your new words while you wait for your coffee.
+You choose the language you want to learn, look around, and the things you see show their name in that language, with the meaning in your own.
 
-It's for people who have just moved abroad, like I did, and for visitors who want to order without pointing at the menu. The demo is set in a Budapest bakery-café, Kifli Kávézó, in Hungarian, explained in English. Hungarian is my own language and it's hard for English speakers. If the idea works there, it should carry over to other languages.
+- **The name on the thing:** a small label sits on the object in 3D, with the word on top and the meaning underneath (perec · pretzel, autó · car, megálló · stop). Labels only show for things in your line of sight.
+- **Hear it, save it:** pinch a word to open its card. "Listen" plays it, "Save" puts it in your own dictionary, kept separately for each language pair.
+- **From words to sentences:** "How do I ask?" shows a ready-made sentence for that word, with the word already in the right form. In Hungarian the thing you ask for takes a -t, so the sandwich becomes "Egy szendvicset kérek." Words can also join up: "Kérek sonkát, sajtot és paradicsomot a szendvicsembe." (ham, cheese and tomato in my sandwich).
+- **Subtitles for people:** in the demo, the barista's lines appear under his face with the meaning, and after a moment a suggested reply appears. His lines are scripted for now. With the microphone, they would come from what people actually say.
+- **Practice:** a short matching round that mixes today's words with ones you saved earlier. Words you get right come back after about 1, 3, 7 and 14 days. That's a simple starting schedule, not a proven method.
+- **Your saved words:** by date, by category or A to Z, each with a small picture. Tap one to hear it again.
+- **Palm menu:** hold up your open palm for Home, your language, Sound and the full menu.
 
-A translate app gives you a word. Here the word comes with a phrase you can use straight away, the grammar is done for you, help waits until you need it, and practice fills the time you'd spend waiting anyway.
+It's for anyone who wants to learn a language, not only travellers or people who have moved abroad. You could pick French, Spanish, Chinese, Russian, anything, and start by naming the things around you, then basic sentences, then harder ones. Words and saved lists are stored per language pair, so a new language means adding its words and audio. This build teaches the words in Hungarian, German, Spanish, French and Italian (from English). The sentences and the café conversation are in Hungarian only.
 
-**Why glasses:** on a phone you look down, type or take a photo, and the conversation breaks. On Specs the labels sit in 3D on each object and stay there as you move. Your eyes stay on the barista, the menu comes up on your palm, and you pinch to choose.
+**Why glasses:** you already see the things around you. On a phone you have to stop, look down, and type or take a photo to translate something. Camera translation apps answer when you ask about one thing, and flashcard apps teach words away from the things they name. Here the word stays on the object while you look at it, the words you save come back for practice, and they grow into sentences you can use in the same place. Your hands stay free, so learning fits into what you're already doing. And in a real conversation you can get a long way with a few words and body language. Pointing at what you want works. So the main thing is the words on everything around you, and the sentences and subtitles are extra help.
 
-- **Point at things:** about 240 objects in the café and the street have a label. The olives say "olívabogyó · olives", the tram stop outside says "megálló · stop". A label only appears for things in your line of sight, not for things behind a wall.
-- **Word card:** a pinch opens the card and plays the word. It has "Listen" and "Save", and for things you can order, "How do I ask?".
-- **Use it live:** "How do I ask?" on the sandwich gives you one phrase: "Egy szendvicset kérek." Hungarian adds -t to the thing you ask for (uborka becomes uborkát), and the Lens does that for you. "Uborka nélkül, kérem." means "No cucumber, please."
-- **The barista:** his lines show as a subtitle just under his face, with the English beneath, like "Jó napot! Mit kér?" If you wait a couple of seconds, a small "You could say" hint appears.
-- **Choose a table:** he asks "Hányas asztalnál ül?", the tables say "szabad · free" or "foglalt · taken", and you answer "A nyolcas asztalnál ülök."
-- **Practise while you wait:** a quiet matching board of your saved words, like perec and kakaós csiga. It ends with "4 words reviewed.", never "learned". Words come back after about 1, 3, 7 and 14 days. That's a simple starting schedule, not a proven method.
-- **Saved words:** sort them by category, by date or A to Z. Each word has a small picture, all in one flat cartoon style drawn by my own scripts. Your words are kept between sessions, separately for each language pair.
-- **Palm menu:** hold up your open palm and four round buttons appear: Home, your language, Sound, Menu.
-- **Five languages:** the design works for any pair of languages. This build goes from English into Hungarian, German, Spanish, French and Italian. About 100 words have audio in every language. The barista only speaks Hungarian.
-
-**What's real and what isn't:** the 3D café, street and people stand in for real life, so I could show the Lens in the Lens Studio preview. The product is the learning layer. Labels are attached to objects in advance, so there's no object recognition yet. The barista follows a script. There's no microphone: a "Said it (demo)" card stands in for speaking. Everything was tested in the Lens Studio preview. Testing on my own Specs comes next.
+**About the demo:** I set it in a Hungarian street and a bakery-café because one place can show every part in three minutes. The same thing would work at home, in a shop or at work. The 3D street, café and people imitate the real world so the Lens can run in the Lens Studio preview. Labels are attached to the objects in advance, so there's no real object recognition yet. The barista is scripted, and with no microphone yet, a "Said it (demo)" card stands in for speaking. Everything was tested in the preview, not yet on the glasses.
 
 ## How I built it
 
-- **Lens Studio 5.25.1:** the whole project was built and recorded in it (I upgraded from 5.23 on 4 Dec). The first commit, on 17 Nov 2026, is the empty Specs template with the Interaction Kit and UI Kit. Every script came after that.
-- **Planning:** in the first two days I wrote a [design brief](https://github.com/czutorszonja/Word_by_Word_SPECS_Hackathon/blob/main/devpost/design-brief.md) with the Devpost Learn Specs skill pack (plan-lens).
-- **CLAD and the Lens Studio MCP:** I directed Claude Code, which worked inside Lens Studio through the CLAD plugin and the Lens Studio MCP tools. It built and changed the scene with Editor API code, imported assets, took preview screenshots to check layouts, drove the hand ray and pinch in the preview, and ran LEAF tests with `run_leaf_scenario`. I looked at every step in the preview and sent it back when something was wrong.
-- **TypeScript:** 50 scripts in [`Assets/Scripts`](https://github.com/czutorszonja/Word_by_Word_SPECS_Hackathon/tree/main/Assets/Scripts), about 14,700 lines. The scene parts are `BaseScriptComponent`s and the logic sits in plain modules. `WbwVocabStore` keeps your saved words, `WbwReviewModel` decides when a word comes back, and `WbwDemoBarista` runs the barista's script.
-- **Spectacles Interaction Kit and UI Kit:** the hand ray and pinch, hand tracking for the palm menu, and UI Kit panels and buttons. I raised the ray's reach from 5 m to 25 m so you can point at words out in the street. The Lens is also set up to register with the Specs system palm menu (not yet tried on glasses).
-- **LEAF tests in the Lens Studio preview:** 13 [scenarios](https://github.com/czutorszonja/Word_by_Word_SPECS_Hackathon/tree/main/Assets/Tests/Leaf) act out the café visit step by step, and all 13 passed in the last full run, on 4 Dec. Another scenario, `DEMO_Video`, plays the whole demo hands-free. 18 unit tests cover the word store, the review schedule and what can be seen from where. All 18 passed on 4 Dec.
-- **Audio:** 594 clips. 190 are Hungarian, made with Telnyx voice clones (my voice for the learner, a second voice for the barista). The other four languages have 101 each, from Microsoft neural voices.
-- **People and street:** Microsoft Rocketbox avatars (MIT licence), prepared in Blender and animated in the Lens with breathing, blinks, eye contact and mouth shapes. The street models come from Lens Studio's built-in generators.
-
-**Build history:** the repo has more than 110 commits between 17 Nov and 7 Dec 2026, a [build log](https://github.com/czutorszonja/Word_by_Word_SPECS_Hackathon/blob/main/devpost/build-log.md) with every problem and fix, and about 290 [dated screenshots](https://github.com/czutorszonja/Word_by_Word_SPECS_Hackathon/tree/main/devpost/development-timeline). The demo video is a screen recording of Lens Studio (a Scene panel flyover, then the preview), with slow parts sped up to fit the narration. It's narrated by a clone of my own voice, made with Telnyx text-to-speech.
+- **Lens Studio:** the whole project was built and recorded in Lens Studio (5.23, then 5.25.1 from 4 Dec). The first commit, on 17 Nov 2026, is the empty Specs template with the Spectacles Interaction Kit and UI Kit. Every script came after that.
+- **Planning:** in the first two days I wrote a [design brief](https://github.com/czutorszonja/Word_by_Word_SPECS_Hackathon/blob/main/devpost/design-brief.md) with the Learn Specs skill pack (plan-lens).
+- **CLAD and the Lens Studio MCP:** I designed the Lens and directed Claude Code, which worked inside Lens Studio through the CLAD plugin and the Lens Studio MCP. It wrote the TypeScript and changed the scene with `ExecuteEditorCode`. It used the CLAD skills for preview interaction (pinching words with the hand ray), preview inspection (a screenshot after each change) and LEAF (writing and running the test scenarios). I checked every step in the preview and sent it back when something was wrong.
+- **TypeScript:** 50 scripts in [`Assets/Scripts`](https://github.com/czutorszonja/Word_by_Word_SPECS_Hackathon/tree/main/Assets/Scripts), about 14,700 lines. For example, `WbwVocabStore` keeps your saved words, `WbwReviewModel` decides when a word comes back, and `WbwDemoBarista` runs the barista's script.
+- **Spectacles Interaction Kit and UI Kit:** hand ray and pinch, hand tracking for the palm menu, and UI Kit panels and buttons. I raised the ray's reach from 5 m to 25 m so you can point at words across the street.
+- **LEAF tests in the Lens Studio preview:** 13 [scenarios](https://github.com/czutorszonja/Word_by_Word_SPECS_Hackathon/tree/main/Assets/Tests/Leaf) act out the visit step by step, and all 13 passed in the last full run on 4 Dec. Another scenario plays the whole demo hands-free, and 18 unit tests cover the review schedule and what can be seen from where.
+- **Audio:** 594 clips. The 190 Hungarian clips are Telnyx voice clones (my voice for the learner, a second voice for the barista). German, Spanish, French and Italian have 101 each, from Microsoft neural voices.
+- **The environment:** a Budapest-style street with a park and a café, and Microsoft Rocketbox people (MIT licence) prepared in Blender and animated in the Lens with breathing, blinking, eye contact and mouth shapes.
+- **To try it:** open `Project.esproj` in Lens Studio 5.25.1 and start the Spectacles preview, then pinch the labels with the hand ray.
 
 ## Challenges I ran into
 
-- **"It feels like a game":** I kept feeling it while watching the demo. I asked for a second opinion, redesigned the café visit, and cut the chimes, success jingles, counters and mode labels.
-- **Lens Studio crashing:** on my laptop (RTX 3050, 4 GB), Blender renders next to Lens Studio caused hangs and a crash. My rule now: no Blender GPU renders while Lens Studio is open.
-- **Preview limits:** the preview stops when the PC locks, and it resets about every 50 minutes when the sign-in token refreshes, which cut long LEAF runs short. In 5.25.1 there was no LEAF panel, so I couldn't start tests from the editor. I added a "Run at start" option that launches a scenario when the preview loads.
-- **People that looked like toddlers:** my first generated people had big heads and short bodies, so I switched to Rocketbox avatars. Seating them was the hardest part, because their feet went through the table bases. I tuned each guest one at a time.
-- **Reading on a narrow see-through display:** I softened the colours, made the phrase boxes bigger twice, and fixed the conversation strip running off the bottom. My rule now: every card has one thing to read first, and everything else is smaller.
+While watching the demo I kept feeling it was a game. I asked for a second opinion, then cut the chimes, success jingles, counters and mode labels, and redesigned the café visit so it feels like a normal visit with help when you need it.
+
+A lot of it looked fake at first. The first café was made of blocks, and the first people had big heads and short bodies. I rebuilt the props and switched to Rocketbox people. Seating them was the hardest part, because their feet went through the table bases, so I tuned each guest one at a time.
+
+Lens Studio crashed when I ran Blender renders next to it on my laptop (RTX 3050, 4 GB), so now I never render in Blender while Lens Studio is open. The preview also stops when the PC locks and resets about every 50 minutes, which cut long LEAF runs short. In 5.25.1 there was no LEAF panel, so I added a "Run at start" option that launches a test when the preview loads.
+
+Reading on a narrow see-through display was harder than I expected. I softened the colours, made the phrase boxes bigger twice, and kept one main thing to read on every card.
 
 ## Accomplishments that I'm proud of
 
-- **A whole café visit:** point, hear, save, order, choose a table and practise, played in one automated run of about three minutes in the preview.
-- **Feedback at the Specs pop-up:** at the Snap Specs pop-up in Los Angeles I got my own pair, showed my work in progress and asked for feedback. I changed the Lens based on what I heard there. The palm menu is one of those changes.
-- **Your words stay yours:** each word is saved with when you last reviewed it, separately for each language pair. Tests and the demo use their own profiles, so they never touch your list.
+I care about things looking good, not only working. It wasn't strictly needed for a demo, but I spent a lot of time on the style of the street and the café, and on people who don't look AI-generated, built in Minecraft, or like a children's cartoon. Before, it was blocks of stuff. That can be fine for another idea, but if the Lens is meant to recognise a tomato, a red cube labelled "tomato" isn't good enough for me. Now it's clear what each word points at, and almost everything in view has a name.
+
+I'm also proud that I went to the Specs pop-up in Los Angeles. I'm not from the US. I was visiting my brother in Utah and travelled to LA just for the pop-up, with clear questions. I bought my own Specs and spent a good half hour with a developer, showing my work in progress and asking for feedback. I asked what's possible: real object recognition, spatial awareness, scanning a room, understanding what's going on and suggesting words that fit. The developer told me all of that is possible on Specs, and that's the plan for what's next. The palm menu came out of that feedback.
+
+And the whole flow works end to end: look, hear, save, ask, practise and review, played in one automated run in the preview.
 
 ## What I learned
 
-- Fewer words on screen help more than extra features. The interface got calmer every time I removed something.
-- Help that waits a moment works better than help that's always there. When the hint was always on, I read the card instead of looking at the barista.
-- The build log became my memory. Each new AI coding session starts blank, so it reads the log first.
-- Some things only the glasses can show. Palm detection can't really be tested in the preview.
+From my design background, I keep a timeline photo book of the work as it changes. For this project that's about 290 [dated screenshots](https://github.com/czutorszonja/Word_by_Word_SPECS_Hackathon/tree/main/devpost/development-timeline). It made each change easy to judge against the last one, and it shows anyone looking at the project, or my portfolio, how it grew. Nothing stayed as the first prompt built it: there are more than 110 commits and a [build log](https://github.com/czutorszonja/Word_by_Word_SPECS_Hackathon/blob/main/devpost/build-log.md) with every problem and fix.
+
+I learned that less on screen helps more. The interface got calmer every time I removed something. Help also works better when it waits a moment: when the hint was always on, I read the card instead of looking at the person. And some things only the glasses can show. The palm menu can't really be tested in the preview.
 
 ## What's next for Word by Word
 
-- Testing it on my own Specs, especially the palm menu.
-- Listening through the microphone instead of the "Said it (demo)" card.
-- Using location and the camera, with an AI model, to find real food and drink instead of labels attached in advance.
-- New word sets for other places: a restaurant, a gym, a shop.
-- Letting native speakers replace any clip with their own recording.
+- **Build it on my own Specs.** Now that I have them, I can test and build on the real device.
+- **Real object recognition and spatial understanding:** using the camera and AI to recognise what's around you and suggest words and sentences that fit the situation, instead of labels placed in advance.
+- **Listening through the microphone** instead of the "Said it (demo)" card.
+- **Any place, any language:** word sets for home, the street, the supermarket and the office, and sentences in every language, not only Hungarian.
+- **Growing with you:** from names of things, to basic sentences, to harder ones.

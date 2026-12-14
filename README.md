@@ -1,10 +1,10 @@
 # Word by Word
 
-[![Word by Word: a Snap Spectacles Lens built in Lens Studio. Click to watch the demo video](docs/readme/thumbnail.png)](https://www.youtube.com/watch?v=3xIkErMdKm4)
+[![Word by Word: a Snap Specs Lens built in Lens Studio. Click to watch the demo video](docs/readme/thumbnail.png)](https://www.youtube.com/watch?v=3xIkErMdKm4)
 
 **[Watch the demo video on YouTube (2:56)](https://www.youtube.com/watch?v=3xIkErMdKm4)**: a screen recording of the Lens running in the Lens Studio preview.
 
-**A Snap Spectacles Lens, built in Lens Studio, that shows you the names of the things around you in a
+**A Snap Specs Lens, built in Lens Studio, that shows you the names of the things around you in a
 language you want to learn.** You look at something and see its name, with the meaning in your own
 language. You pinch to hear it and save it, you get a ready sentence when you want to ask for it, and the
 words you save come back for a short practice over the next two weeks. Little by little, single words grow
@@ -210,7 +210,7 @@ A spacious Budapest bakery-café built at real scale (centimetres):
 
 | | |
 |---|---|
-| Platform | Snap Spectacles, Lens Studio 5.25.1 |
+| Platform | Snap Specs (the AR glasses formerly called Spectacles; the developer kits and packages still carry the old name), Lens Studio 5.25.1 |
 | Language | TypeScript (`BaseScriptComponent` components) |
 | Interaction | Spectacles Interaction Kit (hand ray, pinch, hand tracking for the palm menu), the system palm menu (SystemMenuModule), Spectacles UI Kit (panels, buttons, flex layout) |
 | Voice | Pre-made clips: 190 Hungarian clips (Telnyx Ultra clones: Szonja for the learner, Levente for the barista, with Hungarian language boost; `agent/tts/make_hu_voice.py`) and about 100 word clips each in German, Spanish, French and Italian (`agent/tts/lang_packs.py`); a native speaker can replace any clip with a recording under the same name |
@@ -239,11 +239,11 @@ not do.
 
 1. Install **Lens Studio 5.25.1** or newer (the project was moved to 5.25.1 on 4 Dec; 5.23 opened it before).
 2. Clone this repository and open `Word_by_Word_SPECS_Hackhaton.esproj`.
-3. In the Preview panel, choose the **Spectacles** device. For a clean view, pick the
+3. In the Preview panel, choose the **Spectacles** device (Lens Studio's name for Specs). For a clean view, pick the
    `PreviewStudio/Plain Studio` backdrop (a black studio, so only the Lens is drawn).
 4. Walk forward with the preview controls (WASD and the mouse); there is nothing to start. Hover to point,
    click to pinch. Click the **DEMO · Menu** card (or press **M**) for the palm menu.
-5. To try it on Specs, pair your Spectacles in Lens Studio and send the Lens to the device. On glasses the
+5. To try it on Specs, pair your glasses in Lens Studio and send the Lens to the device. On glasses the
    whole stand-in café appears as a full-size virtual walk-through, so you need room: about 7.6 m in front
    of you to start outside, or untick **Start outside** on the café builder to start at the counter. It has
    been tested in the Lens Studio preview only.

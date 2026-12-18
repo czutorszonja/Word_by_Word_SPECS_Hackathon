@@ -266,4 +266,4 @@ Less to decide at the door. A pin names the place and fades; under it, on its ow
 
 48 screenshots from the Lens Studio preview (Specs field of view). The overview of the whole café is a cutaway with the ceiling hidden, and the first two pictures of stage 04 show the whole editor window.
 
-This page is made from [`index.html`](index.html), the same timeline as an interactive web page (GitHub shows it as code; open it in a browser from a download of the repository). Every original screenshot, at full size, is in [`../development-timeline/`](../development-timeline/).
+This page is made from [`index.html`](index.html), the same timeline as an interactive web page: [open it here](https://czutorszonja.github.io/Word_by_Word_SPECS_Hackathon/devpost/timeline/). Every original screenshot, at full size, is in [`../development-timeline/`](../development-timeline/).

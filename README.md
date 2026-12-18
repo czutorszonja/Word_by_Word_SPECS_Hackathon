@@ -51,6 +51,8 @@ The idea is much bigger than one café. The same thing works at home, in a shop,
 ### Demo video and build history
 
 - Demo video (2:56): [youtube.com/watch?v=3xIkErMdKm4](https://www.youtube.com/watch?v=3xIkErMdKm4)
+- The development timeline, as a page to scroll: [Building Word by Word](devpost/timeline/) (16 stages,
+  48 screenshots)
 - How it was built, step by step: [`devpost/build-log.md`](devpost/build-log.md), and about 290 dated
   screenshots in [`devpost/development-timeline/`](devpost/development-timeline/)
 
@@ -311,7 +313,7 @@ bash agent/tests/run.sh
 - [`devpost/build-log.md`](devpost/build-log.md): the build history, every problem met and how it was
   solved, and the open items.
 - [`devpost/development-timeline/`](devpost/development-timeline/): dated screenshots of every stage
-  ([`devpost/timeline/index.html`](devpost/timeline/index.html) shows them as a visual timeline).
+  ([`devpost/timeline/`](devpost/timeline/) shows them as a visual timeline).
 - [`devpost/audio-recording-list.md`](devpost/audio-recording-list.md): every voice clip and its file name.
 - [`devpost/acceptance-checks.md`](devpost/acceptance-checks.md): the acceptance checks, what does
   each one and how far it has been verified (latest run: 4 Dec, Lens Studio 5.25.1, all pass).
